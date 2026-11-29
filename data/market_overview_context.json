@@ -9082,7 +9082,7 @@
         {
           "url": "https://frende.wrep.it/q3-2026-frende-holding-as/sec/6",
           "document_type": "quarterly_report",
-          "source_sha256": "bfe844a8999414b7d885d7be9b4b18ffd041b631a47c564e8c1ae6e8af25ab6c",
+          "source_sha256": "b18bd3f6edaadb073f81e820d4dc8fe53cd3069f439a7bef1145c7f45389d99b",
           "status": "verified_document",
           "source_pages_examined": 1,
           "format": "html",
@@ -9092,7 +9092,7 @@
         {
           "url": "https://frende.wrep.it/q3-2026-frende-holding-as/sec/7",
           "document_type": "quarterly_report",
-          "source_sha256": "d747d1e1bfc54abfb72c77d15bca044084719bfae83b8856644839c9b53b6a7b",
+          "source_sha256": "2bfb745f3066447572b5aa9fc65d9a66c7d09e05a0bad495fe41670e37f2d812",
           "status": "verified_document",
           "source_pages_examined": 1,
           "format": "html",
