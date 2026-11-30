@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-11-27T16:31:59.298075+00:00",
+  "updated_at": "2026-11-30T07:47:38.151447+00:00",
   "prices": {
     "Gjensidige": {
       "symbol": "GJF.OL",
@@ -8,8 +8,8 @@
       "close": 285.6,
       "trading_date": "2026-11-27",
       "observed_at": "2026-11-27T15:25:28+00:00",
-      "price_type": "delayed_daily_close",
-      "provisional": false,
+      "price_type": "delayed_daily_observation",
+      "provisional": true,
       "previous_close": 284.8,
       "previous_close_date": "2026-11-26",
       "history": [
@@ -1029,8 +1029,8 @@
       "close": 484.8,
       "trading_date": "2026-11-27",
       "observed_at": "2026-11-27T15:25:13+00:00",
-      "price_type": "delayed_daily_close",
-      "provisional": false,
+      "price_type": "delayed_daily_observation",
+      "provisional": true,
       "previous_close": 481.8,
       "previous_close_date": "2026-11-26",
       "history": [
@@ -2050,8 +2050,8 @@
       "close": 201.0,
       "trading_date": "2026-11-27",
       "observed_at": "2026-11-27T15:25:04+00:00",
-      "price_type": "delayed_daily_close",
-      "provisional": false,
+      "price_type": "delayed_daily_observation",
+      "provisional": true,
       "previous_close": 199.8,
       "previous_close_date": "2026-11-26",
       "history": [
