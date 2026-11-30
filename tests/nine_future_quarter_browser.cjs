@@ -30,6 +30,17 @@ const norm=v=>String(v).replace(/[\s\u00a0\u202f]/g,'').replace(/−/g,'-');
     const v=Number(norm(cell).replace('%','').replace(',','.'));
     assert.ok(Math.abs(v-c.metrics.combined_ratio)<0.11,c.company+' latest isolated CR graph mismatch');
    }
+   for(const [metric,key] of [['loss','loss_ratio'],['cost','expense_ratio']]){
+    await page.locator('[data-mo-trend-metric="'+metric+'"]').click();
+    assert.equal(await page.locator('.mo-line-svg').getAttribute('data-trend-metric'),metric);
+    assert.equal(await page.locator('.mo-line-quarter').count(),5);
+    for(const c of data.companies){
+     const values=await page.locator('.mo-line-point[data-latest="true"]').evaluateAll((els,name)=>els.filter(e=>e.dataset.company===name).map(e=>Number(e.dataset.value)),c.company);
+     assert.equal(values.length,1,c.company+' '+metric+' future component missing');
+     assert.ok(Math.abs(values[0]-c.metrics[key])<1e-8,c.company+' '+label+' '+metric+' future component mismatch');
+    }
+   }
+   await page.locator('[data-mo-trend-metric="cr"]').click();
    await page.evaluate(()=>show('methodology',true));
    const table=page.locator('#nine-company-kpi-comparison tbody');
    await table.waitFor({state:'visible',timeout:15000});

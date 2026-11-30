@@ -49,12 +49,22 @@ async function main(){
    await legend.tap();
    verify(await legend.getAttribute('aria-pressed')==='false','Touch legend resets '+width);
    await viewport(page,width+' interactive CR chart');
+   for(const [metric,label] of [['loss','Netto skadeprosent'],['cost','Kostnadsprosent']]){
+    await page.locator('[data-mo-trend-metric="'+metric+'"]').tap();
+    verify(await page.locator('[data-mo-trend-metric="'+metric+'"]').getAttribute('aria-pressed')==='true'&&await page.locator('.mo-line-svg').getAttribute('data-trend-metric')===metric,'Mobile metric selector '+label+' '+width);
+    verify((await page.locator('#mo-cr-history h2').innerText()).includes(label)&&await page.locator('.mo-line-quarter').count()===5,'Mobile five quarters '+label+' '+width);
+    await page.locator('.mo-line-point').first().focus();
+    verify((await page.locator('[data-cr-point-detail]').innerText()).includes(label)&&await page.locator('[data-cr-point-detail] a[href^="https://"]').count()===1,'Mobile metric point detail '+label+' '+width);
+    await viewport(page,width+' '+label+' chart');
+   }
+   await page.locator('[data-mo-trend-metric="cr"]').tap();
    // Actual menu navigation rather than programmatic show() for the first page.
    await page.locator('.exec-mobile-toggle').click();
    await page.locator('#nav-summary').click();
    await page.waitForFunction(()=>document.querySelector('#results-comparison table tbody tr'));
    await viewport(page,width+' summary');
    verify(await page.locator('#results-comparison td[data-mobile-label]').count()>0,'Comparison cards have visible metric labels');
+   verify(await page.locator('#results-comparison td[data-mobile-label="Netto skadeprosent"]').count()>0,'Mobile result table labels net loss ratio '+width);
    verify(await page.locator('#app table').count()===1&&await page.locator('#app .mon-calendar,#app .quarter-comment,#app .dynamic-kpis,#media-news,#nine-company-kpi-comparison').count()===0,'Only result comparison on phone '+width);
    for(const company of COMPANIES){
     await page.evaluate(c=>show(c,true),company);
@@ -64,6 +74,7 @@ async function main(){
      await viewport(page,title);
      verify(await page.locator('.company-profitability .profit-quarter').count()===5,title+' has five historical quarters');
      verify(await page.locator('.company-profitability select').count()===0,title+' chart is issuer locked');
+     verify(await page.locator('.company-financial-card[data-financial-metric="loss_ratio"]').innerText().then(x=>x.includes('Netto skadeprosent')),title+' uses net loss ratio label');
      const layout=await page.evaluate(()=>{
       const tables=[...document.querySelectorAll('.company-segments table')],grid=document.querySelector('.kpi-seven.dynamic-kpis');
       const overflow=el=>el.scrollWidth>el.clientWidth+2;

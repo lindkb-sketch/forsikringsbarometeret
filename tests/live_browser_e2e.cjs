@@ -132,6 +132,23 @@ async function main(){
   check('Focused data point displays period, CR and source', (await page.locator('[data-cr-point-detail]').innerText()).includes(pointPeriod)&&await page.locator('[data-cr-point-detail] a[href^="https://"]').count()===1);
   await legend.click();
   check('Legend selection can be reset',await legend.getAttribute('aria-pressed')==='false'&&await page.locator('.mo-line-series[data-muted="true"]').count()===0);
+  check('Market chart labels net loss ratio',await page.locator('.mo-legend').first().innerText().then(x=>x.includes('Netto skadeprosent')));
+  const quarterRows=marketArchive.periods[marketArchive.active_period].views['group/all/quarter'].model.eligible;
+  for(const [metric,label] of [['loss','Netto skadeprosent'],['cost','Kostnadsprosent']]){
+    await page.locator('[data-mo-trend-metric="'+metric+'"]').click();
+    check(label+' metric selected in full history',await page.locator('[data-mo-trend-metric="'+metric+'"]').getAttribute('aria-pressed')==='true'&&await page.locator('.mo-line-svg').getAttribute('data-trend-metric')===metric&&await page.locator('.mo-line-svg').getAttribute('data-cr-mode')==='all');
+    check(label+' title, five quarters and specific analysis',(await page.locator('#mo-cr-history h2').innerText()).includes(label)&&await page.locator('.mo-line-quarter').count()===5&&await page.locator('[data-cr-analysis]').getAttribute('data-metric')===metric);
+    check(label+' has no CR break-even reference',await page.locator('.mo-cr-reference').count()===0);
+    for(const row of quarterRows){
+      const actual=await page.locator('.mo-line-point[data-latest="true"]').evaluateAll((els,name)=>els.filter(e=>e.dataset.company===name).map(e=>Number(e.dataset.value)),row.company);
+      check(row.company+' exact plotted '+label+' or blank',Number.isFinite(row[metric])?actual.length===1&&Math.abs(actual[0]-row[metric])<1e-8:actual.length===0,JSON.stringify({actual,expected:row[metric]}));
+    }
+    const valuePoint=page.locator('.mo-line-point').first();
+    await valuePoint.focus();
+    check(label+' point detail and source',(await page.locator('[data-cr-point-detail]').innerText()).includes(label)&&await page.locator('[data-cr-point-detail] a[href^="https://"]').count()===1);
+  }
+  await page.locator('[data-mo-trend-metric="cr"]').click();
+  check('CR restored after metric filters',await page.locator('.mo-line-svg').getAttribute('data-trend-metric')==='cr'&&await page.locator('.mo-cr-reference').count()===1);
   check('Market report calendar partitions all nine issuers',marketSections.pending+marketSections.next===9,JSON.stringify(marketSections));
   if(marketArchive.periods[marketArchive.active_period].views['group/all/quarter'].model.reported===9)check('No pending calendar when all nine have reported',await page.locator('#mo-calendar-pending').count()===0&&marketSections.next===9);
   await page.locator('#mo-profitability-panel select').selectOption('Tryg');
@@ -144,6 +161,7 @@ async function main(){
        document.querySelector('#results-comparison tbody tr')&&
        window.FBNews?.editorial && window.FBReportCalendar?.ready,null,{timeout:35000});
   check('Resultatsammenligning menu label', (await page.locator('#nav-summary').innerText()).includes('Resultatsammenligning'));
+  check('Summary table uses explicit net loss label',await page.locator('#results-comparison thead').innerText().then(x=>x.includes('Netto skadeprosent')));
   check('Comparison has exactly its original table and no other content panels',await page.locator('#app table').count()===1&&await page.locator('#results-comparison').count()===1&&await page.locator('#app .quarter-comment,#app .dynamic-kpis,#app .mon-calendar,#media-news,#profitability-panel,#nine-company-kpi-comparison').count()===0);
   // A published broker summary must be visible on its company's page, not home.
   const brokerFeedResponse=await page.request.get(BASE+'data/broker_commentary.json?browser_audit='+Date.now());
