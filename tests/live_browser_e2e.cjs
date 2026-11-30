@@ -453,9 +453,11 @@ async function main(){
     const published=await page.evaluate(name=>FBQuarterly.isReportPublished(name,FBQuarterly.period),issuer);
     const rendered=await panel.innerText();
     if(published){
-      const reviewed=brief?.editorial_review?.verified&&brief.editorial_review.period===label;
+      const reviewed=brief?.editorial_review?.verified&&brief.editorial_review.period===label&&await page.evaluate(({text,label})=>FBMarketOverview.companyBriefIsQualitative(text,label),{text:brief.editorial_review.text,label});
       const actual=await panel.locator('p').allTextContents();
       check(issuer+' quarterly narrative is visible and developed',reviewed?displayed(rendered).includes(displayed(brief.editorial_review.text)):actual.length>=4&&actual.slice(0,3).every(x=>x.trim().length>25)&&!rendered.includes('Ingen kildeverifisert'),rendered.slice(0,600));
+      const prose=await panel.locator('p').evaluateAll(nodes=>nodes.filter(p=>!p.querySelector('a')).map(p=>p.textContent));
+      check(issuer+' quarterly prose contains no financial figures',prose.length>0&&await page.evaluate(({prose,label})=>prose.every(p=>FBMarketOverview.companyBriefIsQualitative(p,label)),{prose,label}),prose.join(' '));
       check(issuer+' quarterly official source is retained',await panel.locator('a[href^="https://"]').count()>0);
       check(issuer+' quarterly period is correct',rendered.includes(label),rendered.slice(0,120));
     }else{

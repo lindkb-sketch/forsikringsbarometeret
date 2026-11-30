@@ -73,6 +73,7 @@ const norm=v=>String(v).replace(/[\s\u00a0\u202f]/g,'').replace(/−/g,'-');
     assert.ok((await article.innerText()).includes(label),c.company+' stale article period');
     const paragraphs=await article.locator('p').allTextContents();
     assert.ok(paragraphs.length>=4&&paragraphs.slice(0,3).every(p=>p.trim().length>25),c.company+' article incomplete');
+    assert.ok(await page.evaluate(({paragraphs,label})=>paragraphs.slice(0,3).every(p=>FBMarketOverview.companyBriefIsQualitative(p,label)),{paragraphs,label}),c.company+' '+label+' quarterly article repeats KPI figures');
     assert.ok(await article.locator('a[href^="https://"]').count()>0,c.company+' article missing source');
     assert.match(await page.locator('.company-profitability h2').innerText(),/Gruppe\/konsern/);
     const graph=page.locator('.company-profitability .profit-quarter');
