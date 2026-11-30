@@ -56,7 +56,18 @@ class FutureTests(unittest.TestCase):
   from import_storebrand_reports import parse_group
   from unittest.mock import patch
   metrics={'Insurance premiums f.o.a.':2896,'Claims f.o.a.':-2001,'Operational cost':-509,'Claims ratio':69,'Cost ratio':18,'Combined ratio':87,'Cash return on equity, annualised (%)':14.4,'Solvency II ratio (%)':200}
-  def line(k,v):return k+' '+' '.join(str(v+i) for i in range(7))
+  # The mock's reported own-account amounts must reconcile with the
+  # reported ratios. Independent v+i increments produced inconsistent
+  # claims/premiums after the first column (and inconsistent CR splits).
+  premiums=[2896,2800,2700,2600,2500,10996,10000]
+  claims_ratios=[69,70,71,72,73,70,72]
+  cost_ratios=[18,17,16,15,14,17,15]
+  claims=[-round(p*r/100) for p,r in zip(premiums,claims_ratios)]
+  costs=[-round(p*r/100) for p,r in zip(premiums,cost_ratios)]
+  columns={'Insurance premiums f.o.a.':premiums,'Claims f.o.a.':claims,
+           'Operational cost':costs,'Claims ratio':claims_ratios,
+           'Cost ratio':cost_ratios,'Combined ratio':[a+b for a,b in zip(claims_ratios,cost_ratios)]}
+  def line(k,v):return k+' '+' '.join(str(x) for x in columns.get(k,[v+i for i in range(7)]))
   pages=['Storebrand Group Q4 2026']+['']*7
   pages[7]='Insurance – Results 2026 Q4 Q3 Q2 Q1\n'+'\n'.join(line(k,v) for k,v in list(metrics.items())[:6])
   pages[4]='Group - Key figures 2026\n'+'\n'.join(line(k,v) for k,v in list(metrics.items())[6:])
@@ -69,6 +80,15 @@ class FutureTests(unittest.TestCase):
   self.assertTrue(any(r['quarter']==4 and r['year']==2026 and r['metric']=='combined_ratio' for r in rows))
   self.assertTrue(all(r.get('source_document_period','Q4 2026') for r in rows))
   self.assertEqual(next(r['value'] for r in rows if r['year']==2026 and r['quarter']==4 and r['metric']=='combined_ratio' and r['period_type']=='quarter'),87)
+  self.assertEqual(next(r['value'] for r in rows if r['year']==2026 and r['quarter']==4 and r['metric']=='loss_ratio' and r['period_type']=='quarter'),69)
+  # A gross or otherwise inconsistent claim ratio must fail before any
+  # observations can be returned, even when the ratio label looks correct.
+  invalid=list(pages)
+  invalid[7]=invalid[7].replace('Claims ratio 69 70 71 72 73 70 72','Claims ratio 65 70 71 72 73 70 72')
+  self.assertNotEqual(invalid[7],pages[7])
+  with patch('import_storebrand_reports.pages',return_value=(invalid,'testsha')),patch('import_storebrand_reports.row',side_effect=mocked_row):
+   with self.assertRaisesRegex(ValueError,'does not reconcile'):
+    parse_group('fake.pdf',year=2026,quarter=4)
  def test_storebrand_future_period_not_silently_mislabelled(self):
   fixture=Path(__file__).resolve().parent/'fixtures/storebrand_asa_q3_2026.pdf'
   with self.assertRaisesRegex(ValueError,'header changed'):
