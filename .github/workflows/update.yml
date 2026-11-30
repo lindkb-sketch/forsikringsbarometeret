@@ -74,7 +74,7 @@ jobs:
           python -m json.tool data/financial_audit.json > /dev/null
       - name: Discover newly published official report files (diagnostic only)
         run: python scripts/discover_reports.py || echo "::warning::One or more official report indexes unavailable; no unverified data imported"
-      - name: Check all seven companies future-quarter regression suite
+      - name: Check seven standard-feed companies future-quarter regression suite
         run: |
           python -m unittest discover -s tests -p 'test_future_insurers.py' -v
           python -m unittest discover -s tests -p 'test_sampo_future.py' -v
@@ -82,6 +82,8 @@ jobs:
           python -m unittest discover -s tests -p 'test_frende_fremtind_discovery.py' -v
           python -m unittest discover -s tests -p 'test_gjensidige_report_check.py' -v
           python -m unittest discover -s tests -p 'test_discover_reports.py' -v
+      - name: Require integrated nine-company future-quarter and year-rollover source gates
+        run: python -m unittest discover -s tests -p 'test_nine_future_quarter_drill.py' -v
       - name: Simulate Q4 rollover and Q3 Sampo Frende source readiness (no publication)
         run: python -m unittest discover -s tests -p 'test_quarter_rollover_readiness.py' -v
       - name: Discover Frende Holding and Fremtind Holding official report candidates
