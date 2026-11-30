@@ -3,7 +3,7 @@
 'use strict';
 const ROOT='data/';
 const COMPANIES=['Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand'];
-const METRICS=[['insurance_revenue','Inntekter'],['insurance_service_result','Forsikringsresultat'],['combined_ratio','Combined ratio'],['loss_ratio','Skadeprosent'],['expense_ratio','Kostnadsprosent']];
+const METRICS=[['insurance_revenue','Inntekter'],['insurance_service_result','Forsikringsresultat'],['combined_ratio','Combined ratio'],['loss_ratio','Netto skadeprosent'],['expense_ratio','Kostnadsprosent']];
 const RATE=new Set(['combined_ratio','loss_ratio','expense_ratio','return_on_equity','solvency_ratio']);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>new Intl.NumberFormat('nb-NO',{maximumFractionDigits:1}).format(v);
