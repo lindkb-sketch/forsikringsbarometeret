@@ -133,7 +133,14 @@ def exercise():
                 next(r for r in damaged['companies'] if r['company']==c)[view]['insurance_revenue']=None
                 require(assess(damaged,calendar,now)[c]['status']=='incomplete',c+' missing '+view+' accepted')
             if q==1:
-                require(item['metrics']==item['ytd_metrics'],c+' Q1 and HIÅ differ')
+                for metric,value in item['metrics'].items():
+                    ytd_value=item['ytd_metrics'][metric]
+                    if c==KLP and metric in ('combined_ratio','loss_ratio','expense_ratio'):
+                        # Isolated Q1 ratios are calculated from precise report
+                        # amounts; the cumulative note reports rounded ratios.
+                        require(abs(value-ytd_value)<=0.11,c+' Q1 ratio/HIÅ rounding mismatch '+metric)
+                    else:
+                        require(value==ytd_value,c+' Q1 and HIÅ differ '+metric)
         # Every ordinary issuer must reject invalid original-report metadata.
         for c in SEVEN:
             for field,bad_value in [('source_sha256','not-a-digest'),('source_page',0),
