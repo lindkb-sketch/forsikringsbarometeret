@@ -36,6 +36,16 @@ def explain(company,y,q,doc,texts):
             # The verified current deck cover anchors results narrative slides,
             # but a clearly historical slide or a forecast is not a Q result.
             if re.search(r'\b(?:appendix|outlook|guidance|consensus|forecast)\b',' '.join(lines[:2]),re.I):continue
+            if company=='Sampo' and has(rf'\bQ{q}\s*/\s*{y}\b'):
+                add('growth_explanation','sampo_private_sme',group('all'),'quarter',103,
+                    [r'Top.line growth supported by broad.based and improved momentum across the private and SME lines|driven by continued momentum in private and SME lines'],
+                    'Privatforsikring og SMB-segmentet bidrar bredt til inntektsveksten.','volume')
+                add('loss_explanation','sampo_claims_discipline',group('all'),'quarter',105,
+                    [r'UW margins across all segments',r'favourable claims development and disciplined underwriting'],
+                    'Gunstig skadeutvikling og disiplinert risikoutvelgelse understøtter gode forsikringsmarginer på tvers av segmentene.','pricing')
+                add('cost_explanation','sampo_cost_efficiency',group('all'),'quarter',91,
+                    [r'Nordic Commercial',r'Higher UW result supported by strong top.line growth and improved cost efficiency'],
+                    'I nordisk bedriftsforsikring støttes resultatbedringen både av inntektsvekst og bedre kostnadseffektivitet.')
             if company=='Sampo' and re.search(r'^(?:Palette\s+)?Private UK:\s*Capturing growth with disciplined underwriting',head,re.I):
                 add('growth_explanation','uk_volume',group('all'),'quarter',67,
                     [r'LCP growth of [\d.,]+%\s+quarter-on-quarter and ([\d.,]+)%\s+year-on-year'],
@@ -207,6 +217,23 @@ def explain(company,y,q,doc,texts):
                 add('event_explanation','motor_distribution',norway('all'),'quarter',100,
                     [r'In Norway, a partnership with',r'car brand XPENG was',r'launched on'],
                     'Nytt bilforsikringssamarbeid med XPENG i Norge er lansert for å understøtte videre salg. Resultatvirkningen er ikke tallfestet i kvartalet.')
+        elif company=='KLP Skadeforsikring':
+            # Only issuer-verified subsidiary reports, with the actual
+            # relevant narrative on the same original document page.
+            if not has(r'KLP Skadeforsikring|Kvartalsrapport|Forsikring'):continue
+            add('loss_explanation','klp_reserve_pressure',both('all'),'quarter',105,
+                [r'tidligere års reserver.{0,100}(?:negativt|negativ utvikling|svak negativ)',r'(?:i dette kvartalet|i kvartalet|tredje kvartal).{0,110}yrkesskade'],
+                'Tidligere skadeårs reserver utvikler seg negativt, med en særskilt belastning knyttet til yrkesskader i kvartalet.','adverse')
+            add('loss_explanation','klp_frequency',both('all'),'ytd',99,
+                [r'Frekvensskadeutviklingen innen motor.{0,80}eiendomsforsikringer.{0,50}positive|positiv frekvensskadeutvikling.{0,90}motor.{0,60}eiendom',r'negativ utvikling.{0,100}yrkesskade.{0,60}ufør'],
+                'Gunstig frekvensskadeutvikling innen motor og eiendom motvirkes av svakere utvikling innen yrkesskade og uføredekninger hittil i år.','temporary')
+            add('event_explanation','klp_portfolio_transfer_ytd',both('all'),'ytd',105,
+                [r'(?:overtakelsen|overtakelse) av.{0,100}kollektive forsikring(?:s|ene\b|er\b)',r'Norsk Sykepleierforbund',r'(?:bestandsøkningen|bestandsveksten|veksten) skyldes'],
+                'Overtakelsen av Norsk Sykepleierforbunds kollektive forsikringsordninger har gitt en betydelig økning i forsikringsbestanden hittil i år.')
+            if q==1:
+                add('growth_explanation','klp_portfolio_transfer',both('all'),'quarter',110,
+                    [r'(?:overtakelse|overtakelsen) av forsikringsordningene',r'Norsk Sykepleierforbund',r'(?:veksten|premieveksten).{0,150}(?:kunder|bestands)'],
+                    'Overtakelsen av Norsk Sykepleierforbunds forsikringsordninger har gitt ekstraordinær bestandsvekst.','distribution')
         elif company=='Alm. Brand':
             if has(rf'Q{q} PERFORMANCE') and has(rf'Q1-Q{q} PERFORMANCE') and has(r'Alm\.? Brand Group'):
                 add('growth_explanation','bm_soft_market',group('bm'),'ytd',93,

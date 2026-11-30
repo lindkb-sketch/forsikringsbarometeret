@@ -32,6 +32,7 @@ async function main(){
    });
    verify(home.bar==='column'&&home.rows>0&&home.allFit&&home.mobileValues,'All market rows fit phone '+width,JSON.stringify(home));
    verify(home.lineFit&&home.chartWidth===320&&home.labels===5&&home.labelsFit,'CR chart and all five labels fit phone '+width,JSON.stringify(home));
+   verify(await page.evaluate(()=>{const a=document.querySelector('#mo-profitability-panel').getBoundingClientRect(),b=document.querySelector('#mo-cr-history').getBoundingClientRect();return b.top>=a.bottom-1&&Math.abs(b.width-a.width)<=1;}),'CR below profitability '+width);
    if(width===390)await screenshot(page,'market_390');
    const toggle=page.locator('#mo-cr-history [data-mo-cr-toggle]');
    if(await toggle.count()){await toggle.click();await viewport(page,width+' full CR chart');await toggle.click();}
@@ -40,7 +41,8 @@ async function main(){
    await page.locator('#nav-summary').click();
    await page.waitForFunction(()=>document.querySelector('#results-comparison table tbody tr'));
    await viewport(page,width+' summary');
-   verify(await page.locator('#results-comparison td[data-mobile-label]').count()>0,'Summary cards have visible metric labels');
+   verify(await page.locator('#results-comparison td[data-mobile-label]').count()>0,'Comparison cards have visible metric labels');
+   verify(await page.locator('#app table').count()===1&&await page.locator('#app .mon-calendar,#app .quarter-comment,#app .dynamic-kpis,#media-news,#nine-company-kpi-comparison').count()===0,'Only result comparison on phone '+width);
    for(const company of COMPANIES){
     await page.evaluate(c=>show(c,true),company);
     for(const type of ['Q3','H3']){

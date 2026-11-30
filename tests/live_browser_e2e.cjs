@@ -98,6 +98,9 @@ async function main(){
       points:document.querySelectorAll('.mo-line-point').length};
   });
   check('Market supplementary panels in requested order',marketSections.order,JSON.stringify(marketSections));
+  const stacked=await page.evaluate(()=>{const a=document.querySelector('#mo-profitability-panel').getBoundingClientRect(),b=document.querySelector('#mo-cr-history').getBoundingClientRect();return b.top>=a.bottom-1&&Math.abs(b.left-a.left)<=1&&Math.abs(b.width-a.width)<=1;});
+  check('CR history is directly below profitability at the same full width',stacked);
+
   check('Both market charts display the same five consecutive periods',marketSections.labels.length===5&&JSON.stringify(marketSections.labels)===JSON.stringify(marketSections.left)&&marketSections.labels.at(-1)===marketArchive.active_period,JSON.stringify(marketSections));
   check('CR source table preserves all nine issuers',marketSections.allCompanies.length===9&&new Set(marketSections.allCompanies).size===9,JSON.stringify(marketSections));
   check('Adaptive CR chart contains every visible source point',marketSections.companies.length>0&&marketSections.points>0&&marketSections.axis&&marketSections.pointValues.every(v=>v>=marketSections.axis.low&&v<=marketSections.axis.high),JSON.stringify(marketSections.axis));
@@ -123,8 +126,9 @@ async function main(){
   await page.locator('#nav-summary').click();
   await page.waitForFunction(()=>window.FBQuarterly?.period&&
        document.querySelector('#results-comparison tbody tr')&&
-       window.FBNews?.editorial && window.FBReportCalendar?.ready &&
-       document.querySelector('.mon-calendar'),null,{timeout:35000});
+       window.FBNews?.editorial && window.FBReportCalendar?.ready,null,{timeout:35000});
+  check('Resultatsammenligning menu label', (await page.locator('#nav-summary').innerText()).includes('Resultatsammenligning'));
+  check('Comparison has exactly its original table and no other content panels',await page.locator('#app table').count()===1&&await page.locator('#results-comparison').count()===1&&await page.locator('#app .quarter-comment,#app .dynamic-kpis,#app .mon-calendar,#media-news,#profitability-panel,#nine-company-kpi-comparison').count()===0);
   // A published broker summary must be visible on its company's page, not home.
   const brokerFeedResponse=await page.request.get(BASE+'data/broker_commentary.json?browser_audit='+Date.now());
   check('Approved broker feed reachable',brokerFeedResponse.status()===200,'HTTP '+brokerFeedResponse.status());
@@ -158,7 +162,7 @@ async function main(){
   }
   // The news surface must be present for every insurer, even when no
   // recent source-backed article exists. Homepage always shows the sector feed.
-  await page.locator('#nav-summary').click();
+  await page.locator('#nav-home').click();
   check('Insurance news section exists on homepage',
     await page.locator('#media-news').count()===1);
   for(const insurer of ['Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand']){
@@ -183,6 +187,7 @@ async function main(){
   if(nineResponse.ok()){
     const nine=await nineResponse.json();
     if(nine.companies?.every(c=>c.ytd_metrics)){
+      await page.locator('#nav-methodology').click();
       await page.locator('#nine-company-kpi-comparison').waitFor({state:'visible',timeout:15000});
       const quarterButton=page.locator('#nine-kpi-view-quarter');
       const ytdButton=page.locator('#nine-kpi-view-ytd');
@@ -203,7 +208,8 @@ async function main(){
         }
       }
       await quarterButton.click();
-      check('Nine-company quarter view restored',await quarterButton.getAttribute('aria-pressed')==='true');
+      check('Nine-company quarter view restored in methodology',await quarterButton.getAttribute('aria-pressed')==='true');
+      await page.locator('#nav-summary').click();
     }
   }
   // Publication diagnostics remain machine-readable; they are never a reader-facing
@@ -226,23 +232,29 @@ async function main(){
   const [year,quarter]=periods[0].split('-').map(Number);
   const selected=await page.evaluate(()=>FBQuarterly.period);
   check('Latest verified period selected automatically',selected?.year===year&&selected?.quarter===quarter,JSON.stringify(selected));
+  // Comparison table stays on its dedicated page. Other content is verified on its new page.
+  const tableRows=await page.locator('#results-comparison tbody tr').count();
+  await page.evaluate(()=>show('Fremtind',true));
+  const companyKpis=await page.locator('.dynamic-kpis .metric').count();
+  await page.evaluate(()=>show('home',true));
   const view=await page.evaluate(()=>({
      active:FBQuarterly.period,
      quarter:JSON.parse(JSON.stringify(MON_Q3)),
      ytd:JSON.parse(JSON.stringify(MON_YTD_Q3)),
      graph:profitabilityQuarters.slice(),
-     plotLabels:[...document.querySelectorAll('.profit-quarter')].map(el=>el.textContent),
-     tableRows:document.querySelectorAll('#results-comparison tbody tr').length,
-     kpis:document.querySelectorAll('.dynamic-kpis .metric').length,
+     plotLabels:[...document.querySelectorAll('#mo-profitability-panel .profit-quarter')].map(el=>el.textContent),
+     tableRows:0,
+     kpis:0,
      oldReplacement:!!document.querySelector('#live-primary-dashboard'),
      media:document.querySelector('#media-news')?.innerText||'',
      strategic:document.querySelector('.quarter-changes')?.innerText||'',
-     brief:document.querySelector('.quarter-comment')?.innerText||'',
-     calendar:[...document.querySelectorAll('.mon-calendar')].map(el=>el.innerText).join('\n'),
+     brief:document.querySelector('#market-overview-comments')?.innerText||'',
+     calendar:[...document.querySelectorAll('.mo-report-calendar')].map(el=>el.innerText).join('\n'),
      newsGroups:FBNews.newsGroups(),
      technical:!!document.querySelector('#verified-financial-panel, #automated-editorial, .live-market-updates')
   }));
-  check('Original KPI card/grid design remains intact',!view.oldReplacement&&view.kpis>=6&&view.tableRows>=7,JSON.stringify({kpis:view.kpis,rows:view.tableRows}));
+  view.tableRows=tableRows;view.kpis=companyKpis;
+  check('Comparison and company KPI design remain intact on their dedicated pages',!view.oldReplacement&&view.kpis>=6&&view.tableRows>=7,JSON.stringify({kpis:view.kpis,rows:view.tableRows}));
   // Frende Skade figures belong inside the EXISTING Norway segment table,
   // not in a second standalone table lower down the company page.
   await page.evaluate(()=>show('Frende',true));
@@ -373,103 +385,48 @@ async function main(){
   check('Five chronological quarters on chart',view.graph.length===5&&view.graph[4]==='Q'+quarter+' '+year,JSON.stringify(view.graph));
   check('Five quarter labels remain when data are missing',view.plotLabels.length===5,view.plotLabels.join(','));
   check('One unified media and market insight section',!view.strategic&&view.media.includes('Forsikring i mediebildet')&&view.media.includes('Nyheter og innsikt'),view.media.slice(0,200));
-  check('Quarterly brief actually rendered',editorial.brief.length===0||editorial.brief.some(x=>displayed(view.brief).includes(displayed(x.text))),view.brief.slice(0,250));
-  if(year===2026 && quarter===3 && editorial.period==='Q3 2026' &&
-     ['Protector','Storebrand'].every(c=>editorial.periods?.['Q3 2026']?.by_company?.[c])){
-    check('Q3 brief excludes redundant financial-only insurer commentary',
-      !view.brief.includes('Utviklingen er basert på sammenlignbare rapporterte måltall') &&
-      !(editorial.brief||[]).some(x=>x.theme==='additional_insurers'),
-      view.brief.slice(0,900));
-    check('Q3 brief is concise and free from raw PDF excerpts',
-      (editorial.brief||[]).length<=4 &&
-      (editorial.brief||[]).reduce((sum,x)=>sum+x.text.trim().split(' ').length,0)<=220 &&
-      !view.brief.includes('omtaler i kvartalsrapporten:'),
-      view.brief.slice(0,550));
-  }
-  const calendarColumns=await page.evaluate(()=>{
-    const pending=document.querySelector('.mon-cal-column[data-calendar-group="pending"]');
-    const reported=document.querySelector('.mon-cal-column[data-calendar-group="reported"]');
-    return {pending:pending?.querySelectorAll('.mon-cal-row').length||0,
-      reported:reported?.querySelectorAll('.mon-cal-row').length||0,
-      total:document.querySelectorAll('.mon-cal-split .mon-cal-row').length,
-      dates:[...document.querySelectorAll('.mon-cal-split .mon-cal-row')]
-        .map(x=>x.querySelector('.mon-cal-countdown')?.textContent?.trim())};
-  });
-  check('Calendar separates reported and pending companies',calendarColumns.total===9 &&
-    calendarColumns.pending+calendarColumns.reported===9,
-    JSON.stringify(calendarColumns));
+  // The consolidated market narrative and calendar now live on Markedsoversikt.
+  // Keep original editorial data checks separately, without requiring the retired UI.
+  check('Quarterly editorial remains source-verified and concise',
+    (editorial.brief||[]).length<=4&&(editorial.brief||[]).reduce((n,x)=>n+x.text.split(/\s+/).length,0)<=220&&
+    !(editorial.brief||[]).some(x=>x.theme==='additional_insurers'||x.text.includes('omtaler i kvartalsrapporten:')));
+  await page.evaluate(()=>show('home',true));
   const calendarMembership=await page.evaluate(()=>{
     const p=FBQuarterly.available[0],names=['Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand','KLP Skadeforsikring','Alm. Brand'];
-    const read=kind=>[...document.querySelectorAll('[data-calendar-group="'+kind+'"] .mon-cal-company strong')].map(el=>el.textContent==='Sampo / If'?'Sampo':el.textContent).sort();
-    return {actualPending:read('pending'),actualReported:read('reported'),
+    const read=kind=>[...document.querySelectorAll('#mo-calendar-'+kind+' .mon-cal-row')].map(el=>el.dataset.company).sort();
+    return {actualPending:read('pending'),actualReported:read('next'),
       expectedPending:names.filter(n=>!FBQuarterly.isReportPublished(n,p)).sort(),
-      expectedReported:names.filter(n=>FBQuarterly.isReportPublished(n,p)).sort()};
+      expectedReported:names.filter(n=>FBQuarterly.isReportPublished(n,p)).sort(),
+      labels:[...document.querySelectorAll('.mo-report-calendar .mon-cal-row small')].map(el=>el.textContent)};
   });
-  check('Summary calendar agrees with verified group reports for all nine',
+  check('Market calendar agrees with verified group reports for all nine',
     JSON.stringify(calendarMembership.actualPending)===JSON.stringify(calendarMembership.expectedPending)&&
     JSON.stringify(calendarMembership.actualReported)===JSON.stringify(calendarMembership.expectedReported),JSON.stringify(calendarMembership));
-  check('Every insurer has a report countdown or explicit unknown date',
-    calendarColumns.total===9 && calendarColumns.dates.length===9 &&
-    calendarColumns.dates.every(x=>x&&x.length>0),
-    JSON.stringify(calendarColumns.dates));
+  check('Every calendar row has a period and a date or explicit unknown date',
+    calendarMembership.labels.length===9&&calendarMembership.labels.every(x=>/Q[1-4] 20\d{2}/.test(x)&&/(\d{2}\.\d{2}\.\d{4}|Ingen dato oppgitt)/.test(x)),JSON.stringify(calendarMembership.labels));
   check('Technical duplicate sections removed',!view.technical);
   check('Source-backed market insight appears only in unified media section',view.newsGroups.official.length===0||
      view.newsGroups.official.some(n=>view.media.includes(n.text)),view.media.slice(0,280));
   check('News visible in original media cards',view.newsGroups.other.length===0||
      view.newsGroups.other.some(n=>view.media.includes(n.headline)),view.media.slice(0,280));
   check('No separate strategic headline cards',view.newsGroups.strategic.length===0&&!view.strategic);
-  const missing=companies.filter(c=>['combined_ratio','insurance_revenue'].some(metric=>
-    !feed.observations.some(r=>r.company===c&&r.scope==='group'&&
-      r.year===year&&r.quarter===quarter&&r.period_type==='quarter'&&
-      r.metric===metric&&['reported','calculated'].includes(r.status)&&r.source_url)));
-  const calendarName=c=>c==='Sampo'?'Sampo / If':c;
-  check('All missing issuers shown, including those without dates',
-    missing.every(c=>view.calendar.includes(calendarName(c))),view.calendar.slice(0,400));
-  const announced=Object.entries(calendarFeed.companies||{});
-  const futureScheduled=announced.filter(([name,config])=>{
-    // The original seven-company feed does not certify KLP/Alm Brand as published.
-    // Their nine-company comparison has a separate verified source and status.
-    if(!companies.includes(name))return false;
-    const next=config.next_event;
-    const match=/^Q([1-4]) (\d{4})$/.exec(next?.period||'');
-    return next&&!next.locked&&match&&Number(match[2])*4+Number(match[1])>year*4+quarter;
-  });
-  check('Future reports are preserved when current results are published',
-    futureScheduled.every(([name,config])=>view.calendar.includes(name+'\n'+config.next_event.period)),
-    view.calendar.slice(0,400));
-  const alreadyPublished=announced.filter(([name,config])=>
-    config.next_event?.period==='Q'+quarter+' '+year&&
-    !missing.includes(name==='Sampo / If'?'Sampo':name));
-  check('Published current quarter is not repeated in calendar',
-    alreadyPublished.every(([name])=>!view.calendar.includes(name+'\nQ'+quarter+' '+year)),
-    view.calendar.slice(0,400));
-  // Test actual rendered copy and source links for every issuer, not JS text fragments.
-  for(const issuer of ['Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand']){
+  // Check the same article structure for all nine, not the obsolete short summary.
+  for(const issuer of ['Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand','KLP Skadeforsikring','Alm. Brand']){
     await page.evaluate(name=>show(name,true),issuer);
     const panel=page.locator('.quarter-comment').first();
+    const label='Q'+quarter+' '+year;
+    const brief=editorial.periods?.[label]?.by_company?.[issuer];
+    const published=await page.evaluate(name=>FBQuarterly.isReportPublished(name,FBQuarterly.period),issuer);
     const rendered=await panel.innerText();
-    const brief=editorial.periods?.['Q'+quarter+' '+year]?.by_company?.[issuer];
-    const notes=(brief?.qualitative_notes||[]).filter(x=>x.text&&/^https:\/\//.test(x.source_url||'')&&x.source_page);
-    if(brief){
-      const expected=brief.editorial_review?.verified ? [brief.editorial_review.text] : [brief.reader_summary,notes[0]?.text].filter(Boolean);
-      check(issuer+' quarterly narrative is visible',
-        expected.length>0 && expected.every(x=>displayed(rendered).includes(displayed(x))),
-        rendered.slice(0,450));
-      const urls=await panel.locator('a[href]').evaluateAll(nodes=>nodes.map(n=>n.href));
-      check(issuer+' quarterly official source is retained',
-        /^https:\/\//.test(brief.editorial_review?.source_url||brief.source_url) &&
-        urls.some(url=>url.startsWith('https://')),urls.join(','));
-      check(issuer+' quarterly period is correct',
-        rendered.includes('Q'+quarter+' '+year),rendered.slice(0,120));
+    if(published){
+      const reviewed=brief?.editorial_review?.verified&&brief.editorial_review.period===label;
+      const actual=await panel.locator('p').allTextContents();
+      check(issuer+' quarterly narrative is visible and developed',reviewed?displayed(rendered).includes(displayed(brief.editorial_review.text)):actual.length>=4&&actual.slice(0,3).every(x=>x.trim().length>25)&&!rendered.includes('Ingen kildeverifisert'),rendered.slice(0,600));
+      check(issuer+' quarterly official source is retained',await panel.locator('a[href^="https://"]').count()>0);
+      check(issuer+' quarterly period is correct',rendered.includes(label),rendered.slice(0,120));
     }else{
-      check(issuer+' missing quarter is honestly marked',
-        rendered.includes('Ingen kildeverifisert')||rendered.includes('avventer'),rendered.slice(0,200));
+      check(issuer+' missing quarter is honestly marked',/Ingen kildeverifisert|avventer/i.test(rendered),rendered.slice(0,200));
     }
-  }
-  for(const name of ['KLP Skadeforsikring','Alm. Brand']){
-    await page.evaluate(c=>show(c,true),name);
-    const panel=page.locator('.quarter-comment').first();
-    check(name+' source-based current-quarter narrative',!(await panel.innerText()).includes('Ingen kildeverifisert')&&await panel.locator('a[href^="https://"]').count()>0,(await panel.innerText()).slice(0,400));
   }
   for(const name of ['Gjensidige','Tryg']){
     await page.evaluate(c=>show(c,true),name);
@@ -667,6 +624,7 @@ async function main(){
   await page.route('**/data/verified_financial_feed.json*',route=>route.fulfill({
       status:200,contentType:'application/json',body:JSON.stringify(synthetic)}));
   await page.evaluate(()=>FBQuarterly.refresh());
+  await page.evaluate(()=>show('Fremtind',true));
   const future=await page.evaluate(()=>({
     active:FBQuarterly.period,quarters:profitabilityQuarters.slice(),
     options:[...document.querySelectorAll('.mon-period select option')].map(x=>x.textContent),
@@ -708,9 +666,9 @@ async function main(){
     return {selected:FBQuarterly.period,calendarCount:document.querySelectorAll('.mon-calendar').length,
       html:monCalendar()};
   });
-  check('Returning to active quarter restores financial calendar',
+  check('Returning to active quarter restores calendar data without mounting it on the company tab',
     restored.selected?.year===year+1&&restored.selected?.quarter===1&&
-    restored.calendarCount===2&&restored.html.includes('Neste rapporter'),
+    restored.calendarCount===0&&restored.html.includes('Neste rapporter'),
     JSON.stringify(restored).slice(0,500));
   check('Rolling graph includes next-year Q1',future.quarters.includes('Q1 '+(year+1)),future.quarters.join(','));
   check('Next quarter and year in dropdown',future.options.some(x=>x.includes('Q1 '+(year+1))),future.options.join(','));

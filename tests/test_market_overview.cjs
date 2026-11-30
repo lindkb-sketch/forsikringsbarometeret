@@ -140,7 +140,7 @@ test('scoped commentary is period, company, geography and business-line specific
  assert.ok(c.includes('Relevant PM hendelse'));assert.ok(!c.includes('BAD'));
 });
 
-test('trend commentary uses fixed headings, medians, matched periods and names isolated issuer drivers',()=>{
+test('trend commentary uses fixed headings, medians and qualified ordinary drivers without company labels',()=>{
  const make=(mode,values)=>({period:{year:2026,quarter:3},mode,eligible:values.map(([company,growth,delta])=>({company,growth,cr:80,revenueBasis:'Forsikringsinntekter',deltas:{combined_ratio:delta,loss_ratio:delta,expense_ratio:0}}))});
  const q=make('quarter',[['Fremtind',8,-3],['Gjensidige',10,-4],['Tryg',12,-5]]);
  const y=make('ytd',[['Fremtind',6,-2],['Gjensidige',7,-2],['Tryg',8,-2],['Sampo',99,-2]]);
@@ -150,8 +150,8 @@ test('trend commentary uses fixed headings, medians, matched periods and names i
  assert.deepEqual(c.map(x=>x.label),['Inntektsvekst','CR – skade- og kostnadsprosent','Enkelthendelser og særtrekk']);
  assert.match(t,/Medianveksten blant aktørene er \+10,0/);
  assert.match(t,/3,0 prosentpoeng over HIÅ/);
- assert.match(t,/Fremtind rapporterer premie- og prisjusteringer/);
- assert.match(t,/Gjensidige rapporterer økt forsikringsvolum/);
+ assert.match(t,/I deler av markedet knyttes inntektsutviklingen til premie- og prisjusteringer og økt forsikringsvolum/);
+ assert.doesNotMatch(t,/Fremtind|Gjensidige/);
  assert.doesNotMatch(t,/kundetilgang|lavere volum|Tryg|\d+ av \d+|\d+\/\d+|høyest vekst/);
  assert.match(t,/4,0 prosentpoeng lavere CR/);
  const bad={insights:[{...evidence('Fremtind','price',['group/all']),source_sha256:'bad'}]};
@@ -203,7 +203,7 @@ test('causal commentary prioritises why, covers the expense ratio and selects ma
  assert.equal(c[0].paragraphs.length,1);
  assert.match(c[0].paragraphs[0],/Prisøkninger.*volum.*risikoutvelgelse/);
  assert.match(c[1].paragraphs[0],/skadefrekvens.*omklassifisering/);
- assert.match(c[2].paragraphs[0],/Fremtind: Brannen.*176 mill/);
+ assert.match(c[2].paragraphs[0],/Brannen.*Fremtind.*176 mill/);
  assert.doesNotMatch(JSON.stringify(c),/FORBIDDEN|175 mill|Rapporterte vekstdrivere omfatter/);
 });
 
@@ -225,7 +225,10 @@ test('causal editorial selection retains contrasting drivers and avoids repeatin
  ]};
  const c=comments(m,{},'group','all',ctx),s=JSON.stringify(c);
  assert.doesNotMatch(s,/GJENTATT/);
- assert.match(c[1].paragraphs[0],/Dansk avsetning.*Lavere skadefrekvens.*Kostnadskontrollen.*Lavere værskader/);
+ assert.match(c[1].paragraphs[0],/lavere skadefrekvens/i);
+ assert.match(c[1].paragraphs[0],/avsetning hos Tryg/i);
+ assert.match(c[1].paragraphs[0],/Kostnadskontrollen/);
+ assert.match(c[1].paragraphs[0],/Lavere værskader/);
  assert.ok(c[1].paragraphs[0].split(/\s+/).length<=125);
  assert.match(c[2].paragraphs[0],/176 mill.*inntektsføring/);
 });
@@ -358,18 +361,43 @@ test('commentary names each exceptional issuer and puts shared trends first',()=
   {...explain('Gjensidige','event_explanation','stale','FORBIDDEN',120),source_document_period:'Q2 2026'}
  ]};
  const c=comments(m,{},'group','all',ctx),g=c[0].paragraphs.join(' '),cr=c[1].paragraphs.join(' '),events=c[2].paragraphs.join(' ');
- assert.match(g,/Medianveksten.*Flere selskaper rapporterer premie- og prisjusteringer/);
- assert.doesNotMatch(g,/Gjensidige: Premiejusteringer/);
- assert.match(events,/Tryg: Nye bilforsikringspartnerskap med Mercedes-Benz/);
- assert.match(events,/Fremtind: Brannen i Krokstadelva/);
- assert.match(cr,/Tryg: Dansk yrkesskadeavsetning/);
+ assert.match(g,/Medianveksten.*På tvers av selskapene er premie- og prisjusteringer/);
+ assert.doesNotMatch(g,/Gjensidige|Fremtind|Protector|Tryg/);
+ assert.match(events,/Trygs nye bilforsikringspartnerskap med Mercedes-Benz/);
+ assert.match(events,/Brannen i Krokstadelva ga Fremtind storskader/);
+ assert.match(cr,/yrkesskadeavsetning hos Tryg/);
+ assert.doesNotMatch(JSON.stringify(c),/(?:Tryg|Gjensidige|Fremtind|Protector)\s*:/);
  assert.doesNotMatch(JSON.stringify(c),/FORBIDDEN/);
  const one={insights:[driver('Tryg','price'),{...driver('Tryg','price'),source_page:12,source_type:'official_results_presentation'}]};
  const singleton=comments(m,{},'group','all',one)[0].paragraphs.join(' ');
- assert.match(singleton,/Tryg rapporterer premie- og prisjusteringer/);
- assert.doesNotMatch(singleton,/Flere selskaper rapporterer/);
+ assert.match(singleton,/I deler av markedet knyttes inntektsutviklingen til premie- og prisjusteringer/);
+ assert.doesNotMatch(singleton,/På tvers av selskapene|Tryg/);
  const fallback={insights:[{...base,company:'Tryg',theme:'material_event',text:'Samarbeid med Mercedes-Benz.'}]};
- assert.match(comments(m,{},'group','all',fallback)[2].paragraphs.join(' '),/Tryg: Samarbeid med Mercedes-Benz/);
+ assert.match(comments(m,{},'group','all',fallback)[2].paragraphs.join(' '),/Tryg.*Samarbeid med Mercedes-Benz/);
  const later={...m,period:{year:2026,quarter:4}};
  assert.doesNotMatch(JSON.stringify(comments(later,{},'group','all',ctx)),/Mercedes-Benz|Krokstadelva|yrkesskadeavsetning|premie- og prisjusteringer/);
+});
+
+test('all nine issuers use three paragraphs and never reuse stale quarter causes',()=>{
+ const {companyQuarterNarrative}=require('../scripts/market_overview.js');
+ const companies=['Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand','KLP Skadeforsikring','Alm. Brand'];
+ const make=(year,q,rev,cr)=>companies.flatMap(c=>rows(c,rev,cr,cr-20,20,'NOKm','group',null,year,q).concat({...rows(c,rev,cr,cr-20,20,'NOKm','group',null,year,q)[0],metric:'insurance_service_result',value:rev*(100-cr)/100}));
+ const f={observations:[...make(2026,4,1200,81),...make(2025,4,1000,85)]};
+ const event={company:'Sampo',period:'Q4 2026',source_document_period:'Q4 2026',period_type:'quarter',views:['group/all'],theme:'growth_explanation',topic:'sampo_private_sme',priority:100,text:'Privatforsikring og SMB-segmentet bidrar bredt til inntektsveksten.',evidence:'verified source fragment',source_type:'official_quarterly_report',source_url:'https://issuer.invalid/report.pdf',source_sha256:'a'.repeat(64),source_page:5};
+ const cx={insights:[event,{...event,period:'Q3 2026',source_document_period:'Q3 2026',text:'FORBIDDEN OLD QUARTER',priority:200}]};
+ for(const c of companies){
+   const x=companyQuarterNarrative(c,'Q4 2026',f,cx);
+   assert.equal(x.period,'Q4 2026');assert.equal(x.paragraphs.length,3);
+   assert.ok(x.paragraphs.every(p=>p.trim().length>25));
+   assert.ok(x.sources.length);assert.match(x.paragraphs[0],/Q4 2026/);
+   assert.doesNotMatch(x.paragraphs.join(' '),/FORBIDDEN/);
+   assert.equal(companyQuarterNarrative(c,'Q1 2027',f,cx),null);
+ }
+ const sam=companyQuarterNarrative('Sampo','Q4 2026',f,cx);
+ assert.match(sam.paragraphs[1],/SMB-segmentet/);
+ assert.ok(sam.sources.some(s=>s.page===5));
+ const nf={observations:[...f.observations,...make(2027,1,1300,77)]};
+ const later=companyQuarterNarrative('Sampo','Q1 2027',nf,cx);
+ assert.match(later.paragraphs[0],/Q1 2027/);
+ assert.doesNotMatch(later.paragraphs.join(' '),/SMB-segmentet|FORBIDDEN|Q4 2026/);
 });

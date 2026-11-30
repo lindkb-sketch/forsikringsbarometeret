@@ -146,7 +146,20 @@ jobs:
           for(const [key,view] of Object.entries(v)){
             const text=view.comments.map(x=>x.paragraphs.join(' '));
             assert.ok(text.every(x=>x.trim().length>0&&x.split(/\s+/).length<=125),key+' prose length');
+            assert.ok(text.every(x=>!/(?:^|[.!?]\s+)(?:Fremtind|Gjensidige|Tryg|Sampo(?: \/ If)?|Frende|Protector|Storebrand|KLP Skadeforsikring|Alm\. Brand)\s*:/i.test(x)),key+' no issuer labels');
             console.log('MARKET_COMMENTARY_QUALITY',key,JSON.stringify(view.comments));
+          }
+          if(a.active_period==='Q3 2026'){
+            const report=v['group/all/quarter'].comments;
+            assert.match(report[2].paragraphs.join(' '),/Trygs.*Mercedes-Benz/);
+            assert.match(report[2].paragraphs.join(' '),/Krokstadelva.*Fremtind/);
+            assert.doesNotMatch(report[0].paragraphs.join(' '),/Gjensidige:|Fremtind:/);
+            for(const name of ['Sampo','KLP Skadeforsikring','Alm. Brand']){
+              const x=require('./scripts/market_overview.js').companyQuarterNarrative(name,a.active_period,detailFeed,c);
+              assert.ok(x&&x.paragraphs.length===3&&x.sources.length,name+' full current quarter article');
+              assert.ok(x.paragraphs.every(p=>p.trim().length>25),name+' complete prose');
+              console.log('COMPANY_QUARTER_ARTICLE',name,JSON.stringify(x));
+            }
           }
           console.log('MARKET_CAUSAL_EVIDENCE',JSON.stringify(explanations.map(x=>[x.company,x.theme,x.topic,x.period_type,x.source_page,x.views])));
           assert.ok(explanations.some(x=>x.company==='Fremtind'&&x.topic==='expense_reclassification'&&x.period_type==='quarter'));

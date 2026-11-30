@@ -20,8 +20,8 @@ async function main(){
     await page.evaluate(()=>FBActivePeriod.label+' · Kildekontrollerte utdrag'));
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.FBQuarterly?.period&&document.querySelector('#nav-methodology.active')&&document.querySelector('#metode'));
-  await page.locator('#nav-summary').click();
-  await page.waitForFunction(()=>window.FBReportCalendar?.ready&&document.querySelector('[data-calendar-group="reported"]'));
+  await page.locator('#nav-home').click();
+  await page.waitForFunction(()=>window.FBReportCalendar?.ready&&document.querySelector('#mo-calendar-next'));
   assert.equal(await page.evaluate(()=>location.hash),'','Leaving methodology must clear its deep link');
   const extended=await (await page.request.get(new URL('data/extended_insurer_financials.json',base).href)).json();
   const latest=await page.evaluate(()=>FBQuarterly.available[0]);
@@ -32,8 +32,8 @@ async function main(){
       /^https:\/\//.test(x.source_url||'')&&/^[0-9a-f]{64}$/.test(x.source_sha256||''));
   });
   for(const n of verifiedExtended){
-    assert.equal(await page.locator('[data-calendar-group="pending"] .mon-cal-company strong').filter({hasText:n}).count(),0,n+' incorrectly pending');
-    assert.equal(await page.locator('[data-calendar-group="reported"] .mon-cal-company strong').filter({hasText:n}).count(),1,n+' missing in next-quarter calendar');
+    assert.equal(await page.locator('#mo-calendar-pending .mon-cal-company strong').filter({hasText:n}).count(),0,n+' incorrectly pending');
+    assert.equal(await page.locator('#mo-calendar-next .mon-cal-company strong').filter({hasText:n}).count(),1,n+' missing in next-quarter calendar');
   }
   await page.evaluate(()=>{location.hash='metode'});
   await page.waitForFunction(()=>document.querySelector('#nav-methodology.active')&&document.querySelector('#metode'));
