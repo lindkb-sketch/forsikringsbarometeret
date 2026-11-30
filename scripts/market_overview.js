@@ -927,6 +927,78 @@
   // Same three-part article structure for every issuer without a reviewed
   // current-quarter text. Current report numbers explain the direction;
   // qualitative causes require independently verified, period-exact text.
+  // Company articles must explain the quarter rather than repeat the KPI
+  // cards below. Only the selected report-period identifier may contain digits.
+  function companyBriefIsQualitative(text,period=''){
+    if(typeof text!=='string'||!text.trim())return false;
+    const prose=periodOf(period)?text.split(period).join(''):text;
+    return !/[\d%]|\b(?:prosentpoeng|prosent|MNOK|NOKm|MDKK|DKKm|MEUR|MSEK|million(?:er)?|milliard(?:er)?)\b|\b(?:mill|mrd)\./i.test(prose)&&
+      !/\b(?:en|ett|to|tre|fire|fem|seks|sju|syv|åtte|ni|ti|elleve|tolv|hundre|tusen)\s+(?:kroner|DKK|NOK|EUR|SEK|euro)\b/i.test(prose);
+  }
+  function companyBriefInsight(x,period){
+    if(!x||typeof x.text!=='string')return '';
+    const t=x.text.trim().replace(/^I siste kvartal:\s*/,'');
+    if(companyBriefIsQualitative(t,period))return t;
+    // Qualitative equivalents of known, already validated source templates.
+    // Do not mechanically strip numbers or guess a cause for unknown prose.
+    let prose='';
+    switch(x.topic){
+      case 'uk_volume':
+        if(/^Britisk privatforsikring viser et konkret volumbidrag: den rapporterte LCP-bestanden har økt /i.test(t))prose='I britisk privatforsikring bidrar vekst i den rapporterte forsikringsbestanden (LCP) til utviklingen.';
+        break;
+      case 'currency_gwp':
+        if(/^Valuta påvirker også vekstbildet:/i.test(t))prose='Valutakursene påvirker hvordan premieutviklingen i den kommersielle porteføljen fremstår i rapporteringsvaluta sammenlignet med lokal valuta.';
+        break;
+      case 'bm_soft_market':
+        if(/^(?:Et mykere yrkesskademarked|Svakere yrkesskademarked)/i.test(t))prose=t.split('. ')[0]+'.';
+        break;
+      case 'lower_revenue_denominator':
+        if(/^Kostnadsprosenten steg i en dansk bedriftsportefølje selv om driftskostnadene falt fra /i.test(t))prose='I dansk bedriftsforsikring økte kostnadsprosenten selv om driftskostnadene falt, fordi inntektsgrunnlaget ble mindre.';
+        break;
+      case 'workers_comp_current':
+        if(/^Dansk yrkesskadedom belaster fortsatt underliggende skadeprosent /i.test(t))prose='Den danske yrkesskadedommen belaster fortsatt underliggende skadeprosent i bedriftsporteføljen, etter at den store engangseffekten ble innregnet tidligere i år.';
+        break;
+      case 'workers_comp_provision':
+        if(/^Dansk høyesterettsdom om yrkesskadeforsikring har medført en engangsavsetning /i.test(t))prose='Den danske høyesterettsdommen om yrkesskadeforsikring har medført en engangsavsetning. Belastningen hittil i år må skilles fra den løpende skadedriften.';
+        break;
+      case 'workers_comp_adjusted':
+        if(/^Dansk yrkesskadeavsetning er en viktig forklaring /i.test(t))prose='Engangsavsetningen i dansk yrkesskadeforsikring forklarer svekkelse i rapportert lønnsomhet hittil i år. Den bør skilles fra den underliggende skadedriften.';
+        break;
+      case 'named_fire':{
+        const m=t.match(/^Brannen i (.+?) belastet netto storskader med /i);
+        if(m)prose='Brannen i '+m[1]+' belastet netto storskader, samtidig som færre løpende skader bidro positivt i porteføljen.';
+        break;
+      }
+      case 'pm_fire':{
+        const m=t.match(/^Brannen i (.+?) utgjorde /i);
+        if(m)prose='Brannen i '+m[1]+' var en viktig storskade i privatporteføljen og bidro til skadebelastningen.';
+        break;
+      }
+      case 'bm_large_loss':
+        if(/^Netto storskader på /i.test(t))prose='Storskader belastet lønnsomheten i bedriftsporteføljen, selv om den løpende skadefrekvensen utviklet seg gunstigere.';
+        break;
+      case 'weather_offset':
+        if(/^I samme portefølje var netto værskader /i.test(t)&&/lavere enn i fjor/i.test(t))prose='Lavere værskader enn året før dempet den samlede skadebelastningen i porteføljen.';
+        break;
+      case 'large_loss_ytd':
+        if(/^Netto storskader hittil i år var /i.test(t)&&/flere brannskader/i.test(t))prose='Flere brannskader har økt netto storskader hittil i år.';
+        break;
+      case 'realised_synergies':
+        if(/^Integrasjonen av Eika fortsetter/i.test(t))prose='Integrasjonen av Eika fortsetter, og selskapet rapporterer realiserte synergier. Disse må ikke forveksles med kostnadsbesparelsene i det enkelte kvartalet.';
+        break;
+      case 'revenue_recognition_base':
+        if(/^En engangsinntekt på /i.test(t)&&/boligselgerforsikring/i.test(t))prose='En engangsinntekt fra boligselgerforsikring i sammenligningskvartalet demper den rapporterte veksten i norsk privatforsikring.';
+        else if(/^Fjorårets engangseffekt fra inntektsføring/i.test(t))prose='Fjorårets engangseffekt fra inntektsføring demper sammenlignbar vekst hittil i år.';
+        break;
+      case 'pm_weather_runoff':
+        if(/^Gunstige værforhold bidro også til lavere skader/i.test(t))prose='Gunstigere værforhold og lavere værskadebelastning støttet den nordiske privatporteføljen.';
+        break;
+      case 'group_weather':
+        if(/^Gunstige værforhold reduserte værskadene/i.test(t))prose='Gunstige værforhold reduserte værskadene i den nordiske porteføljen og bidro til lavere skadeprosent.';
+        break;
+    }
+    return companyBriefIsQualitative(prose,period)?prose:'';
+  }
   function companyQuarterNarrative(name,period,feed=null,ctx=null){
     const p=periodOf(period);if(!p||!COMPANIES.includes(name))return null;
     const data=feed||(typeof window!=='undefined'?window.FBQuarterly?.verified:null),cx=ctx||context;
@@ -950,27 +1022,24 @@
       [result,oldResult]=compare('insurance_service_result'),[loss,oldLoss]=compare('loss_ratio'),
       [cost,oldCost]=compare('expense_ratio');
     if(!num(rev)||!num(ratio))return null;
-    const unit=hp?(name==='Alm. Brand'?'mill. DKK':'mill. NOK'):
-      ({NOK:'mill. NOK',DKK:'mill. DKK',EUR:'mill. EUR',SEK:'mill. SEK'}[currency(income?.unit)]||'');
     const label=hp?'forsikringsinntektene':(basis(income)==='Driftsinntekter'?'driftsinntektene':basis(income)==='Insurance premiums f.o.a.'||basis(income)==='Segmentpremier (APM)'?'rapporterte segmentpremier':'forsikringsinntektene');
     const moved=(a,b)=>num(a)&&num(b)?Math.abs(a-b)<.05?'omtrent uendret':a>b?'høyere':'lavere':null;
     const crMove=moved(ratio,oldRatio),rMove=moved(result,oldResult);
     const displayName=name==='Sampo'?'Sampo':name;
-    const opening=crMove==='lavere'?'bedre forsikringsmarginer':crMove==='høyere'?'svakere forsikringsmarginer':crMove?'omtrent uendrede forsikringsmarginer':'en combined ratio på '+pct(ratio);
+    const opening=crMove==='lavere'?'bedre forsikringsmarginer':crMove==='høyere'?'svakere forsikringsmarginer':'omtrent uendrede forsikringsmarginer';
     const growth=num(oldRev)&&oldRev>0?100*(rev/oldRev-1):null;
-    let intro=displayName+' rapporterte '+opening+' i '+period;
-    if(num(growth))intro+=' og '+(growth>.05?'vekst i '+label:growth<-.05?'nedgang i '+label:'omtrent uendrede '+label);
-    intro+='.';
-    if(num(growth))intro+=' '+label.charAt(0).toUpperCase()+label.slice(1)+' '+(growth>.05?'økte med '+pct(growth):growth<-.05?'falt med '+pct(Math.abs(growth)):'var omtrent uendret')+' fra samme kvartal i fjor.';
-    if(num(result)&&unit)intro+=' Forsikringsresultatet ble '+format(result,1)+' '+unit+(num(oldResult)?', mot '+format(oldResult,1)+' '+unit+' året før':'')+'.';
+    let intro=crMove?displayName+' rapporterte '+opening+' i '+period+' enn i samme kvartal i fjor.':displayName+' har publisert kvartalstall for forsikringsvirksomheten i '+period+'. Sammenlignbare marginer fra året før mangler.';
+    if(num(growth))intro+=' '+cap(label)+' '+(growth>.05?'økte':growth<-.05?'falt':'var omtrent uendret')+' sammenlignet med samme kvartal i fjor.';
+    if(crMove==='høyere'&&rMove==='høyere')intro+=' Forsikringsresultatet økte likevel, til tross for svakere marginer.';
+    else if(crMove==='lavere'&&rMove==='lavere')intro+=' Forsikringsresultatet falt likevel, til tross for bedre marginer.';
     const qnotes=scopedInsights({eligible:[{company:name}],period:p,mode:'quarter'},'group','all',cx);
     // Retain segment-specific causal evidence when the group panel contains
     // a total plus distinct business-line narratives. Don't repeat excerpts.
     const qualitative=(cx?.insights||[]).filter(x=>x.company===name&&x.period===period&&x.source_document_period===period&&x.period_type==='quarter'&&['official_quarterly_report','official_results_presentation'].includes(x.source_type)&&source(x.source_url)&&/^[0-9a-f]{64}$/.test(x.source_sha256||'')&&Number.isInteger(x.source_page)&&x.source_page>0&&typeof x.text==='string'&&x.text.length>30);
     const all=qualitative.concat(qnotes.filter(x=>!qualitative.includes(x)));
-    const best=(theme,used=[])=>explanatoryText(all,theme).filter(x=>!used.includes(x.topic));
+    const best=(theme,used=[])=>explanatoryText(all,theme).filter(x=>!used.includes(x.topic)&&companyBriefInsight(x,period));
     const selected=[];
-    const select=(x)=>{if(!x||selected.some(y=>y.topic===x.topic&&y.text===x.text))return '';selected.push(x);remember(x);return x.text.replace(/^I siste kvartal:\s*/,'');};
+    const select=(x)=>{const prose=companyBriefInsight(x,period);if(!prose||selected.some(y=>y.topic===x.topic||companyBriefInsight(y,period)===prose))return '';selected.push(x);remember(x);return prose;};
     // Growth context: focus on actual causes rather than reciting every KPI.
     const g=best('growth_explanation');
     const l=best('loss_explanation');
@@ -986,7 +1055,7 @@
       const transfer=oneTopic(annual,'klp_portfolio_transfer_ytd');
       if(transfer)growthNotes.push(select(transfer));
     }
-    // Numeric segment comparison is explanatory but never a guessed cause.
+    // Qualitative segment comparison is context, not a guessed cause.
     // Sampo's two Nordic lines are not the whole Group; Alm Brand uses
     // its own Danish Private/Commercial reported segment columns.
     const detailRows=new Map(observations.map(r=>[key(r),r]));
@@ -1002,32 +1071,38 @@
       }
     }
     if(detail.length===2){
-      const explain=d=>d.title+' hadde '+(d.growth>=0?'inntektsvekst på '+pct(d.growth):'en inntektsnedgang på '+pct(Math.abs(d.growth)))+' og '+(d.result>d.prior?'høyere':d.result<d.prior?'lavere':'uendret')+' forsikringsresultat';
-      growthNotes.unshift(cap(explain(detail[0]))+', mens '+explain(detail[1])+'.');
+      const explain=d=>d.title+' hadde '+(d.growth>.05?'inntektsvekst':d.growth<-.05?'inntektsnedgang':'omtrent uendrede inntekter')+' og '+(d.result>d.prior?'høyere':d.result<d.prior?'lavere':'uendret')+' forsikringsresultat';
+      if(!growthNotes.length||Math.sign(detail[0].growth)!==Math.sign(detail[1].growth)||Math.sign(detail[0].result-detail[0].prior)!==Math.sign(detail[1].result-detail[1].prior))growthNotes.unshift(cap(explain(detail[0]))+', mens '+explain(detail[1])+'.');
     }
     if(!growthNotes.length&&num(growth))growthNotes.push('Inntektsendringen er dokumentert, men rapportgrunnlaget gir foreløpig ikke en tilstrekkelig presis fordeling mellom pris, volum og porteføljeendringer.');
     // Profitability and special circumstances: distinguish arithmetic
     // composition from actual causal explanations in the original report.
-    let profitability=[];
-    if(num(oldRatio))profitability.push('Combined ratio '+(ratio<oldRatio-.05?'falt til ':ratio>oldRatio+.05?'steg til ':'var ')+pct(ratio)+' fra '+pct(oldRatio)+'.');
+    const profitability=[];
+    // Describe divergent components only when that helps interpret the
+    // margin. Prefer documented causes over a prose copy of every KPI.
     if(num(loss)&&num(oldLoss)&&num(cost)&&num(oldCost)){
       const ld=moved(loss,oldLoss),cd=moved(cost,oldCost);
-      const desc=x=>x==='omtrent uendret'?'omtrent uendret':x+' enn året før';
-      profitability.push('Netto skadeprosent var '+desc(ld)+', mens kostnadsprosenten var '+desc(cd)+'.');
+      if((ld==='høyere'&&cd==='lavere')||(ld==='lavere'&&cd==='høyere'))
+        profitability.push('Netto skadeprosent og kostnadsprosent trekker i ulik retning sammenlignet med året før.');
     }
-    if(crMove==='høyere'&&rMove==='høyere'&&num(growth)&&growth>0)profitability.push('Det større inntektsgrunnlaget bidrar til at forsikringsresultatet likevel økte i rapportert valuta, til tross for svakere margin.');
-    else if(crMove==='lavere'&&rMove==='høyere')profitability.push('Bedre marginer og resultatutvikling trekker dermed i samme retning.');
     const l1=l.find(x=>['klp_reserve_pressure','sampo_claims_discipline','weather_major_claims'].includes(x.topic))||l[0];
     if(l1)profitability.push(select(l1));
     const l2=l.find(x=>x.topic!==l1?.topic&&['runoff_property','klp_frequency'].includes(x.topic));
     if(l2)profitability.push(select(l2));
+    if(name==='KLP Skadeforsikring'&&p.quarter>1){
+      const annual=scopedInsights({eligible:[{company:name}],period:p,mode:'ytd'},'group','all',cx);
+      const frequency=oneTopic(annual,'klp_frequency');
+      if(frequency)profitability.push(select(frequency));
+    }
     if(c[0])profitability.push(select(c[0]));
     const event=es.find(x=>!['weather_offset'].includes(x.topic));
     if(event)profitability.push(select(event));
     if(!l1&&!c[0]&&!event)profitability.push('Det er foreløpig ikke dokumentert en tilstrekkelig presis forklaring på de underliggende skade- og kostnadsdriverne.');
-    if(!growthNotes.length)growthNotes.push('Sammenlignbare vekstdrivere er foreløpig ikke dokumentert i rapportgrunnlaget.');
-    if(!profitability.length)profitability.push('Sammenlignbare skade- og kostnadsforklaringer er foreløpig ikke dokumentert.');
-    return {period,paragraphs:[intro,growthNotes.filter(Boolean).join(' '),profitability.filter(Boolean).join(' ')],
+    if(!growthNotes.filter(Boolean).length)growthNotes.push('Sammenlignbare vekstdrivere er foreløpig ikke dokumentert i rapportgrunnlaget.');
+    if(!profitability.filter(Boolean).length)profitability.push('Sammenlignbare skade- og kostnadsforklaringer er foreløpig ikke dokumentert.');
+    const paragraphs=[intro,growthNotes.filter(Boolean).join(' '),profitability.filter(Boolean).join(' ')];
+    if(!paragraphs.every(text=>companyBriefIsQualitative(text,period)))return null;
+    return {period,paragraphs,
       sources:[...new Map(evidence.map(x=>[[x.source_url,x.source_page].join('|'),{url:x.source_url,page:x.source_page,source_type:x.source_type}])).values()]};
   }
   function trendPanels(p){
@@ -1176,5 +1251,5 @@
       (m.period?'<p><strong>Kilder for sist valgte markedsvisning · '+safe(title(m.period))+' · '+safe(mode==='ytd'?'HIÅ':'Kvartal')+'</strong></p><ul>'+sourceLinks.map(r=>'<li><a href="'+safe(r.url)+'" target="_blank" rel="noopener noreferrer">'+safe(r.name)+(r.page?' · side '+safe(r.page):'')+'</a></li>').join('')+'</ul>'+
       '<p>Uten tilstrekkelig grunnlag eller utenfor valgt avgrensning: '+safe(m.missing.map(pretty).join(', ')||'Ingen')+'.</p>':'')+'</div>';
   }
-  return {model,comments,makeView,archivedView,viewKey,html,methodology,select,selectProfitability,refresh,start,timeline,profitabilityHistory,profitabilityOptions,companySegmentRows,sampoNordicSegments,financialNumber,financialTrend,companyHistoricalMetrics,companyExtraObservations,reportQueues,trendChart,trendMetricHistory,crTrendView,crTrendSummary,crTrendComment,selectTrendMetric,selectCrHistory,selectCrSeries,selectCrPoint,companyQuarterNarrative,companyDetailRows};
+  return {model,comments,makeView,archivedView,viewKey,html,methodology,select,selectProfitability,refresh,start,timeline,profitabilityHistory,profitabilityOptions,companySegmentRows,sampoNordicSegments,financialNumber,financialTrend,companyHistoricalMetrics,companyExtraObservations,reportQueues,trendChart,trendMetricHistory,crTrendView,crTrendSummary,crTrendComment,selectTrendMetric,selectCrHistory,selectCrSeries,selectCrPoint,companyQuarterNarrative,companyBriefIsQualitative,companyBriefInsight,companyDetailRows};
 });

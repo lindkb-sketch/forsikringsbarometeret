@@ -397,7 +397,7 @@ test('commentary names each exceptional issuer and puts shared trends first',()=
 });
 
 test('all nine issuers use three paragraphs and never reuse stale quarter causes',()=>{
- const {companyQuarterNarrative}=require('../scripts/market_overview.js');
+ const {companyQuarterNarrative,companyBriefIsQualitative}=require('../scripts/market_overview.js');
  const companies=['Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand','KLP Skadeforsikring','Alm. Brand'];
  const make=(year,q,rev,cr)=>companies.flatMap(c=>rows(c,rev,cr,cr-20,20,'NOKm','group',null,year,q).concat({...rows(c,rev,cr,cr-20,20,'NOKm','group',null,year,q)[0],metric:'insurance_service_result',value:rev*(100-cr)/100}));
  const f={observations:[...make(2026,4,1200,81),...make(2025,4,1000,85)]};
@@ -409,6 +409,7 @@ test('all nine issuers use three paragraphs and never reuse stale quarter causes
    assert.ok(x.paragraphs.every(p=>p.trim().length>25));
    assert.ok(x.sources.length);assert.match(x.paragraphs[0],/Q4 2026/);
    assert.doesNotMatch(x.paragraphs.join(' '),/FORBIDDEN/);
+   assert.ok(x.paragraphs.every(p=>companyBriefIsQualitative(p,'Q4 2026')),c+' must not repeat KPI values');
    assert.equal(companyQuarterNarrative(c,'Q1 2027',f,cx),null);
  }
  const sam=companyQuarterNarrative('Sampo','Q4 2026',f,cx);
@@ -498,4 +499,34 @@ test('explicit gross and underlying source rows cannot become net history points
   assert.equal(point.cr,80);
   assert.equal(point.loss,null);
  }
+});
+
+
+test('company briefs retain documented explanations, never numerical KPI repetitions',()=>{
+ const {companyBriefIsQualitative:ok,companyBriefInsight,companyQuarterNarrative}=require('../scripts/market_overview.js');
+ for(const text of ['CR 75,3 %','Veksten var 10 prosent','Resultatet økte 120 mill. DKK','Utbytte på fem kroner per aksje','Bedring med 4 prosentpoeng','Q3 2025 var godt'])assert.equal(ok(text,'Q3 2026'),false,text);
+ assert.ok(ok('I Q3 2026 bidro bankpartnerskap til vekst.','Q3 2026'));
+ const templates=[
+  ['bm_soft_market','Et mykere yrkesskademarked og strengere seleksjon av store kunder trekker ned veksten. Uten yrkesskade og industrikunder var rapportert premievekst 4,2 %.','seleksjon'],
+  ['lower_revenue_denominator','Kostnadsprosenten steg i en dansk bedriftsportefølje selv om driftskostnadene falt fra 500 til 450 mill. DKK, fordi inntektsgrunnlaget ble mindre.','inntektsgrunnlaget'],
+  ['workers_comp_current','Dansk yrkesskadedom belaster fortsatt underliggende skadeprosent i en bedriftsportefølje med rundt 1,5 prosentpoeng i kvartalet, etter at den store engangseffekten ble innregnet tidligere i år.','yrkesskadedommen'],
+  ['uk_volume','Britisk privatforsikring viser et konkret volumbidrag: den rapporterte LCP-bestanden har økt 8 % på ett år.','LCP'],
+  ['klp_reserve_pressure','Tidligere skadeårs reserver utvikler seg negativt, med en særskilt belastning knyttet til yrkesskader i kvartalet.','reserver']
+ ];
+ for(const [topic,text,expected] of templates){
+   const p=companyBriefInsight({topic,text},'Q3 2026');
+   assert.ok(p.includes(expected)&&ok(p,'Q3 2026'),topic+' '+p);
+ }
+ assert.equal(companyBriefInsight({topic:'unknown',text:'Resultatet ble 400 MNOK.'},'Q3 2026'),'');
+ const feed={observations:[...rows('Alm. Brand',1200,81,61,20,'DKKm','group',null,2026,3),...rows('Alm. Brand',1000,85,65,20,'DKKm','group',null,2025,3)]};
+ const base={company:'Alm. Brand',period:'Q3 2026',source_document_period:'Q3 2026',period_type:'quarter',views:['group/bm'],priority:100,evidence:'verified source fragment',source_type:'official_quarterly_report',source_url:'https://issuer.invalid/report.pdf',source_sha256:'a'.repeat(64),source_page:5};
+ const insights=templates.slice(0,3).map(([topic,text],i)=>({...base,topic,text,theme:['growth_explanation','cost_explanation','event_explanation'][i]}));
+ insights.push({...base,topic:'bad',text:'CR var 75 % og resultatet 100 MDKK.',theme:'loss_explanation',priority:999});
+ const article=companyQuarterNarrative('Alm. Brand','Q3 2026',feed,{insights});
+ assert.ok(article.paragraphs.every(p=>ok(p,'Q3 2026')));
+ assert.match(article.paragraphs.join(' '),/seleksjon/);
+ assert.match(article.paragraphs.join(' '),/inntektsgrunnlaget/);
+ assert.match(article.paragraphs.join(' '),/yrkesskadedommen/);
+ assert.doesNotMatch(article.paragraphs.join(' '),/75 %|100 MDKK/);
+ assert.ok(article.sources.some(s=>s.page===5));
 });
