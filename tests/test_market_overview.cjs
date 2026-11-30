@@ -447,3 +447,55 @@ test('CR trend commentary uses paired reporting cohorts, not stale or unverified
  assert.equal(crTrendSummary(single).medianChange,null);
  assert.match(crTrendComment(single),/Grunnlaget er for lite/);
 });
+
+
+test('five-quarter selector uses actual net loss and expense components, source links and gaps',()=>{
+ const {trendMetricHistory,trendChart,crTrendSummary,crTrendComment}=require('../scripts/market_overview.js');
+ const periods=['Q4 2025','Q1 2026','Q2 2026','Q3 2026','Q4 2026'];
+ const p=(cr,loss,cost)=>({cr,loss,cost,source_url:'https://issuer.example/cr.pdf',source_page:2,
+   metricEvidence:{cr:{source_url:'https://issuer.example/cr.pdf',source_page:2},loss:{source_url:'https://issuer.example/net.pdf',source_page:4},cost:{source_url:'https://issuer.example/cost.pdf',source_page:5}}});
+ const history={periods,series:[
+  {company:'Fremtind',points:[p(80,60,20),null,p(83,62,21),p(81,64,17),p(82,62,20)]},
+  {company:'Tryg',points:[p(84,70,14),null,null,p(84,67,17),p(83,65,18)]},
+  {company:'KLP Skadeforsikring',points:[null,null,null,p(100,88,12),p(90,null,null)]}
+ ]};
+ const unchanged=JSON.stringify(history);
+ assert.deepEqual(trendMetricHistory(history,'loss').series[0].points.map(p=>p?.cr??null),[60,null,62,64,62]);
+ assert.deepEqual(trendMetricHistory(history,'cost').series[0].points.map(p=>p?.cr??null),[20,null,21,17,20]);
+ assert.equal(trendMetricHistory(history,'loss').series[0].points.at(-1).source_page,4);
+ assert.equal(trendMetricHistory(history,'cost').series[0].points.at(-1).source_page,5);
+ assert.equal(trendMetricHistory(history,'loss').series[2].points.at(-1),null);
+ const cr=trendChart(history),loss=trendChart(history,true,false,null,'loss'),cost=trendChart(history,true,true,null,'cost');
+ assert.match(cr,/data-mo-trend-metric="cr" aria-pressed="true"/);
+ assert.match(loss,/Netto skadeprosent – siste fem kvartaler/);
+ assert.match(loss,/data-trend-metric="loss"/);
+ assert.match(loss,/data-metric="loss" data-value="62"/);
+ assert.match(loss,/https:\/\/issuer.example\/net.pdf/);
+ assert.doesNotMatch(loss,/100 % = teknisk balansepunkt/);
+ assert.match(cost,/Kostnadsprosent – siste fem kvartaler/);
+ assert.match(cost,/data-metric="cost" data-value="20"/);
+ assert.match(cost,/https:\/\/issuer.example\/cost.pdf/);
+ assert.doesNotMatch(cost,/100 % = teknisk balansepunkt/);
+ assert.equal(crTrendSummary(history,'loss').reported.length,2);
+ assert.equal(crTrendSummary(history,'loss').paired.length,2);
+ assert.equal(crTrendSummary(history,'cost').improved.length,0);
+ assert.match(crTrendComment(history,'loss'),/netto skadeprosent/);
+ assert.match(crTrendComment(history,'cost'),/kostnadsprosent/);
+ assert.ok(loss.includes(crTrendComment(history,'loss')));
+ assert.ok(trendChart(history,false,false,'Tryg','loss').includes(crTrendComment(history,'loss')));
+ const empty={periods,series:[{company:'Fremtind',points:periods.map(()=>({cr:80,source_url:'https://issuer.example/report.pdf'}))}]};
+ assert.match(trendChart(empty,true,false,null,'loss'),/data-mo-trend-metric="cr"/);
+ assert.match(trendChart(empty,true,false,null,'loss'),/Ingen kildeverifiserte historiske tall/);
+ assert.equal(JSON.stringify(history),unchanged);
+});
+
+test('explicit gross and underlying source rows cannot become net history points',()=>{
+ const {profitabilityHistory}=require('../scripts/market_overview.js');
+ const base=rows('Fremtind',100,80,60,20,'NOKm','group',null,2026,3);
+ for(const label of ['Gross claims ratio','Underlying loss ratio','Skadeprosent brutto']){
+  const feed={observations:base.map(r=>r.metric==='loss_ratio'?{...r,source_definition:label}:r)};
+  const point=profitabilityHistory(feed,{},null,{year:2026,quarter:3}).series[0].points.at(-1);
+  assert.equal(point.cr,80);
+  assert.equal(point.loss,null);
+ }
+});
