@@ -33,6 +33,7 @@ async function main(){
    verify(home.bar==='column'&&home.rows>0&&home.allFit&&home.mobileValues,'All market rows fit phone '+width,JSON.stringify(home));
    verify(home.lineFit&&home.chartWidth===320&&home.labels===5&&home.labelsFit,'CR chart and all five labels fit phone '+width,JSON.stringify(home));
    verify(await page.evaluate(()=>{const a=document.querySelector('#mo-profitability-panel').getBoundingClientRect(),b=document.querySelector('#mo-cr-history').getBoundingClientRect();return b.top>=a.bottom-1&&Math.abs(b.width-a.width)<=1;}),'CR below profitability '+width);
+   verify((await page.locator('#mo-cr-history h2').innerText()).includes('Gruppe/konsern')&&(await page.locator('#mo-profitability-panel h2').innerText()).includes('Gruppe/konsern'),'Group scope in both chart headings '+width);
    if(width===390)await screenshot(page,'market_390');
    const toggle=page.locator('#mo-cr-history [data-mo-cr-toggle]');
    verify(await page.locator('#mo-cr-history .mo-line-svg').getAttribute('data-cr-mode')==='all','CR defaults to full history on phone '+width);
@@ -52,7 +53,7 @@ async function main(){
    for(const [metric,label] of [['loss','Netto skadeprosent'],['cost','Kostnadsprosent']]){
     await page.locator('[data-mo-trend-metric="'+metric+'"]').tap();
     verify(await page.locator('[data-mo-trend-metric="'+metric+'"]').getAttribute('aria-pressed')==='true'&&await page.locator('.mo-line-svg').getAttribute('data-trend-metric')===metric,'Mobile metric selector '+label+' '+width);
-    verify((await page.locator('#mo-cr-history h2').innerText()).includes(label)&&await page.locator('.mo-line-quarter').count()===5,'Mobile five quarters '+label+' '+width);
+    verify((await page.locator('#mo-cr-history h2').innerText()).includes(label)&&(await page.locator('#mo-cr-history h2').innerText()).includes('Gruppe/konsern')&&await page.locator('.mo-line-quarter').count()===5,'Mobile five quarters '+label+' '+width);
     await page.locator('.mo-line-point').first().focus();
     verify((await page.locator('[data-cr-point-detail]').innerText()).includes(label)&&await page.locator('[data-cr-point-detail] a[href^="https://"]').count()===1,'Mobile metric point detail '+label+' '+width);
     await viewport(page,width+' '+label+' chart');
@@ -73,6 +74,7 @@ async function main(){
      const title=company+' '+type+' '+width;
      await viewport(page,title);
      verify(await page.locator('.company-profitability .profit-quarter').count()===5,title+' has five historical quarters');
+     verify((await page.locator('.company-profitability h2').innerText()).includes('Gruppe/konsern'),title+' has explicit group scope');
      verify(await page.locator('.company-profitability select').count()===0,title+' chart is issuer locked');
      verify(await page.locator('.company-financial-card[data-financial-metric="loss_ratio"]').innerText().then(x=>x.includes('Netto skadeprosent')),title+' uses net loss ratio label');
      const layout=await page.evaluate(()=>{

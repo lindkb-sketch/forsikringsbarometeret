@@ -152,7 +152,7 @@ async function main(){
   check('Market report calendar partitions all nine issuers',marketSections.pending+marketSections.next===9,JSON.stringify(marketSections));
   if(marketArchive.periods[marketArchive.active_period].views['group/all/quarter'].model.reported===9)check('No pending calendar when all nine have reported',await page.locator('#mo-calendar-pending').count()===0&&marketSections.next===9);
   await page.locator('#mo-profitability-panel select').selectOption('Tryg');
-  check('Market profitability selector works without changing CR chart',await page.locator('#mo-profitability-panel h2').innerText()==='Utvikling i lønnsomhet · Tryg'&&JSON.stringify(await page.locator('.mo-line-series').evaluateAll(els=>els.map(x=>x.dataset.company)))===JSON.stringify(marketSections.companies));
+  check('Market profitability selector works without changing CR chart',await page.locator('#mo-profitability-panel h2').innerText()==='Utvikling i lønnsomhet · Tryg · Gruppe/konsern'&&JSON.stringify(await page.locator('.mo-line-series').evaluateAll(els=>els.map(x=>x.dataset.company)))===JSON.stringify(marketSections.companies));
   await page.locator('#mo-profitability-panel select').selectOption('Fremtind');
   await page.screenshot({path:'data/browser_market_overview.png',fullPage:true});
   report.screenshots.push('data/browser_market_overview.png');
@@ -573,7 +573,7 @@ async function main(){
     const panelText=panelCount?await panel.first().innerText():'';
     const quarterCount=panelCount?await panel.first().locator('.profit-quarter').count():0;
     check(issuer+' has its own profitability chart',
-      panelCount===1 && panelText.includes('Utvikling i lønnsomhet · '+issuer) &&
+      panelCount===1 && panelText.includes('Utvikling i lønnsomhet · '+issuer+' · Gruppe/konsern') &&
       quarterCount===5,
       JSON.stringify({issuer,panelCount,quarterCount,heading:panelText.slice(0,160),
         html:await page.locator('body').evaluate(el=>el.innerHTML.includes('company-profitability'))}));

@@ -61,7 +61,7 @@ for(const mode of ['quarter','ytd']){
   assert(detail.cards.length===2,company+' '+mode+' detail cards missing');
   const chart=await page.locator('.company-profitability');
   assert(await chart.count()===1,company+' '+mode+' profitability chart missing');
-  assert((await chart.innerText()).includes('Utvikling i lønnsomhet · '+company),
+  assert((await chart.innerText()).includes('Utvikling i lønnsomhet · '+company+' · Gruppe/konsern'),
     company+' '+mode+' profitability chart shows wrong issuer');
   assert(await chart.locator('.profit-quarter').count()===5,
     company+' '+mode+' profitability timeline must contain five quarters');
