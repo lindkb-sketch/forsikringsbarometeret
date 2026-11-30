@@ -228,7 +228,7 @@ def explain(company,y,q,doc,texts):
                 [r'Frekvensskadeutviklingen innen motor.{0,80}eiendomsforsikringer.{0,50}positive|positiv frekvensskadeutvikling.{0,90}motor.{0,60}eiendom',r'negativ utvikling.{0,100}yrkesskade.{0,60}ufør'],
                 'Gunstig frekvensskadeutvikling innen motor og eiendom motvirkes av svakere utvikling innen yrkesskade og uføredekninger hittil i år.','temporary')
             add('event_explanation','klp_portfolio_transfer_ytd',both('all'),'ytd',105,
-                [r'(?:overtakelsen|overtakelse) av.{0,100}kollektive forsikrings',r'Norsk Sykepleierforbund',r'(?:bestandsøkningen|bestandsveksten|veksten) skyldes'],
+                [r'(?:overtakelsen|overtakelse) av.{0,100}kollektive forsikring(?:s|ene\b|er\b)',r'Norsk Sykepleierforbund',r'(?:bestandsøkningen|bestandsveksten|veksten) skyldes'],
                 'Overtakelsen av Norsk Sykepleierforbunds kollektive forsikringsordninger har gitt en betydelig økning i forsikringsbestanden hittil i år.')
             if q==1:
                 add('growth_explanation','klp_portfolio_transfer',both('all'),'quarter',110,

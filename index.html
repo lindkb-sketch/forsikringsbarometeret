@@ -1979,9 +1979,11 @@ const app=document.getElementById('app');if(app){new MutationObserver(enhance).o
     }else if(item?.period===period&&/^https:\/\//.test(item.source_url||'')&&(item.reader_summary||notes.length)){
       // A financial report may arrive before the supplemental report text.
       // Use only this quarter's known facts until the next refresh.
+      const evidence=notes.length?notes[0].source_url:item.source_url;
       body=(item.reader_summary?'<p>'+esc(item.reader_summary)+'</p>':'')+
         (notes.length?'<p>'+esc(notes[0].text)+'</p>':'')+
-        '<p><a href="'+safeUrl(notes[0]?.source_url||item.source_url)+'" target="_blank" rel="noopener noreferrer">Offisiell kvartalsrapport ↗</a></p>';
+        '<p><a href="'+safeUrl(evidence)+'" target="_blank" rel="noopener noreferrer">Offisiell kvartalsrapport'+
+        (notes.length?', side '+esc(notes[0].source_page):'')+' ↗</a></p>';
     }else body='<p>Ingen kildeverifisert kvartalsoppsummering tilgjengelig for valgt periode.</p>';
    }
   }else{
