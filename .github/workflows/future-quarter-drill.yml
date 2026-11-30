@@ -1,4 +1,4 @@
-name: Seven-insurer synthetic future-quarter end-to-end drill
+name: Nine-insurer synthetic future-quarter end-to-end drill
 on:
   workflow_dispatch:
   pull_request:
@@ -12,6 +12,16 @@ on:
       - 'tests/test_sampo_nordic_release_gate.py'
       - 'tests/future_quarter_browser.cjs'
       - '.github/workflows/future-quarter-drill.yml'
+      - 'scripts/*klp*'
+      - 'scripts/*alm*'
+      - 'scripts/*nine*'
+      - 'scripts/market_*'
+      - 'tests/test_*klp*'
+      - 'tests/test_*alm*'
+      - 'tests/test_*nine*'
+      - 'tests/test_extended_rolling_periods.py'
+      - 'tests/nine_future_quarter_browser.cjs'
+      - 'tests/test_percent_formatting.cjs'
   schedule:
     - cron: '35 5 * * 1'
   push:
@@ -25,12 +35,22 @@ on:
       - 'tests/test_automatic_quarter_contract.py'
       - 'tests/future_quarter_browser.cjs'
       - '.github/workflows/future-quarter-drill.yml'
+      - 'scripts/*klp*'
+      - 'scripts/*alm*'
+      - 'scripts/*nine*'
+      - 'scripts/market_*'
+      - 'tests/test_*klp*'
+      - 'tests/test_*alm*'
+      - 'tests/test_*nine*'
+      - 'tests/test_extended_rolling_periods.py'
+      - 'tests/nine_future_quarter_browser.cjs'
+      - 'tests/test_percent_formatting.cjs'
 permissions:
   contents: read
 jobs:
   synthetic-future:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,6 +63,8 @@ jobs:
         run: |
           python -m pip install -r requirements-reports.txt
           npm install --no-save playwright
+      - name: Verify percentage display preserves full financial values
+        run: node --test tests/test_percent_formatting.cjs
       - name: Exercise all seven Q4 release-date failure and completeness gates
         run: python -m unittest discover -s tests -p 'test_seven_q4_release_coverage.py' -v
       - name: Run seven fake arrivals and real audit/feed/editorial in disposable site
@@ -72,14 +94,38 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           sleep 2
           BAROMETER_URL=http://127.0.0.1:8768/ node tests/future_quarter_browser.cjs
+      - name: Exercise KLP annual residual and Alm Brand report-first fallback
+        run: |
+          PYTHONPATH=tests python -m unittest test_klp_annual_q4.KLPAnnualQ4Tests.test_owner_approved_fallback_in_rolling_pipeline test_alm_report_first.ReportFirstTests.test_report_without_presentation_advances test_alm_report_first.ReportFirstTests.test_presentation_alone_cannot_advance -v
+      - name: Build isolated all-nine Q4 and Q1 comparison, source gates and archive
+        run: |
+          stage="$(mktemp -d)"
+          echo "NINE_STAGE=$stage" >> "$GITHUB_ENV"
+          python tests/test_nine_future_quarter_drill.py --stage-root "$stage"
+      - name: Verify nine-company future quarter and HIÅ on desktop and mobile
+        run: |
+          for pair in 'q4-2026|Q4 2026' 'q1-2027|Q1 2027'; do
+            folder="${pair%%|*}"
+            label="${pair#*|}"
+            python -m http.server 8769 --bind 127.0.0.1 --directory "$NINE_STAGE/$folder" >/tmp/fb-nine-drill-http.log 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true' EXIT
+            sleep 2
+            BAROMETER_URL=http://127.0.0.1:8769/ DRILL_PERIOD="$label" node tests/nine_future_quarter_browser.cjs
+            kill "$pid"
+            wait "$pid" || true
+            trap - EXIT
+          done
       - name: Assert production source unchanged and archive synthetic drill
         if: always()
         run: |
-          git diff --exit-code -- data/financial_observations.json data/verified_financial_feed.json data/quarterly_editorial.json
+          git diff --exit-code -- data
       - name: Upload non-production drill evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: seven-insurer-future-quarter-drill
-          path: ${{ env.STAGE }}/data/next_quarter_drill.json
+          name: nine-insurer-future-quarter-drill
+          path: |
+            ${{ env.STAGE }}/data/next_quarter_drill.json
+            ${{ env.NINE_STAGE }}/nine-future-drill.json
           if-no-files-found: warn
