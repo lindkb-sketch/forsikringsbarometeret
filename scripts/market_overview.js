@@ -682,7 +682,7 @@
     if(periods.length!==5)return '<p class="mo-empty">Avventer verifisert kvartal.</p>';
     const view=crTrendView(history,showAll);
     if(!view.axis)return '<p class="mo-empty">Historiske CR-tall er foreløpig ikke tilgjengelige.</p>';
-    const {low,high,step}=view.axis,w=compact?320:620,h=compact?300:330,left=compact?43:55,right=compact?29:34,top=18,bottom=38;
+    const {low,high,step}=view.axis,w=compact?320:960,h=compact?300:370,left=compact?43:60,right=compact?29:50,top=18,bottom=38;
     const x=i=>left+i*(w-left-right)/4,y=v=>top+(high-v)/(high-low)*(h-top-bottom);
     const ticks=[];for(let i=low;i<=high;i+=step)ticks.push(i);
     const title='Utvikling i CR · '+(view.visible.length===series.length?'alle selskaper':view.visible.length+' selskaper');
@@ -840,7 +840,7 @@
   function trendPanels(p){
     const history=profitabilityHistory(window.FBQuarterly?.verified,context,archive,p);
     const left=typeof profitabilityChart==='function'?profitabilityChart(profitCompany,{...profitabilityOptions(profitCompany,p,history),onChange:'FBMarketOverview.selectProfitability(this.value)'}):'<p>Henter lønnsomhetsgraf …</p>';
-    return '<div class="profitability-duo mo-trend-duo" id="mo-trend-charts"><section class="panel" id="mo-profitability-panel">'+left+'</section><section class="panel" id="mo-cr-history">'+trendChart(history,crShowAll,typeof window!=='undefined'&&window.matchMedia('(max-width:600px)').matches)+'</section></div>';
+    return '<div class="mo-trend-stack" id="mo-trend-charts"><section class="panel" id="mo-profitability-panel">'+left+'</section><section class="panel" id="mo-cr-history">'+trendChart(history,crShowAll,typeof window!=='undefined'&&window.matchMedia('(max-width:600px)').matches)+'</section></div>';
   }
   let comparison=null,fx=null,segments=null,context=null,archive=null,calendar=null,scope='group',market='all',mode='quarter',reportPeriod='latest',profitCompany='Fremtind',crShowAll=false,pending=null,failed=false;
   function currentView(){

@@ -72,3 +72,8 @@ Independent original report observations in `market_overview_context.json/compan
 ### Phone layout and regression
 
 At widths up to 600 px the ranked market chart uses one compact horizontal stacked bar per issuer, in exactly the same order and with the same values as desktop. All five quarters in the CR chart use a compact viewport, not a clipped or horizontal-scroll SVG. Company and summary tables become labeled two-column metric cards at phone widths without changing the underlying semantic table or source values. Mobile Chrome runs for widths 320, 390 and 430 px cover all nine issuer pages, both reporting modes, the market chart, summary, methodology, and the manual share editor before and after publication. Screenshots are retained in workflow artifacts. Desktop layout remains unchanged.
+
+
+### Resultatsammenligning and chart order
+
+The former Oppsummering tab is now Resultatsammenligning. It mounts only the existing comparison table and its report-period controls; the separate nine-company source audit table remains under Forutsetninger og kilder. The market page retains the unified news feed and financial calendar. Both historical charts are stacked vertically, with the five-quarter CR chart directly below issuer profitability and sharing the same full panel width at all breakpoints.
