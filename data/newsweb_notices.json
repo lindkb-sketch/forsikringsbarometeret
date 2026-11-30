@@ -1,6 +1,6 @@
 {
   "source": "NewsWeb",
-  "updated_at": "2026-11-30T07:52:00.106560+00:00",
+  "updated_at": "2026-11-30T15:49:07.332788+00:00",
   "notices": {
     "Fremtind": [
       {
@@ -58,10 +58,10 @@
     "Protector": [
       {
         "source": "NewsWeb",
-        "id": "687637",
-        "title": "Protector Forsikring ASA: Exercise of call option on ISIN NO0011170045 (PROT06)",
-        "url": "https://newsweb.oslobors.no/message/687637",
-        "published_at": "2026-11-27T12:25:02.526000+00:00",
+        "id": "687811",
+        "title": "Mandatory notification of trade - Protector Forsikring ASA",
+        "url": "https://newsweb.oslobors.no/message/687811",
+        "published_at": "2026-11-30T15:38:06.112000+00:00",
         "issuer_id": 8322,
         "issuer_sign": "PROT",
         "issuer_name": "Protector Forsikring ASA",
