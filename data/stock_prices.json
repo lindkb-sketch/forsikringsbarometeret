@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-11-30T07:47:38.151447+00:00",
+  "updated_at": "2026-11-30T08:02:40.641614+00:00",
   "prices": {
     "Gjensidige": {
       "symbol": "GJF.OL",
@@ -13,14 +13,6 @@
       "previous_close": 284.8,
       "previous_close_date": "2026-11-26",
       "history": [
-        {
-          "date": "2025-11-27",
-          "price": 282.0
-        },
-        {
-          "date": "2025-11-28",
-          "price": 283.2
-        },
         {
           "date": "2025-12-01",
           "price": 284.6
@@ -1035,14 +1027,6 @@
       "previous_close_date": "2026-11-26",
       "history": [
         {
-          "date": "2025-11-27",
-          "price": 487.5
-        },
-        {
-          "date": "2025-11-28",
-          "price": 481.5
-        },
-        {
           "date": "2025-12-01",
           "price": 498.5
         },
@@ -2056,14 +2040,6 @@
       "previous_close_date": "2026-11-26",
       "history": [
         {
-          "date": "2025-11-27",
-          "price": 158.5
-        },
-        {
-          "date": "2025-11-28",
-          "price": 157.4
-        },
-        {
           "date": "2025-12-01",
           "price": 157.1
         },
@@ -3068,22 +3044,14 @@
       "symbol": "TRYG.CO",
       "exchange": "Nasdaq Copenhagen",
       "currency": "DKK",
-      "close": 167.9,
-      "trading_date": "2026-11-27",
-      "observed_at": "2026-11-27T15:59:52+00:00",
+      "close": 167.7,
+      "trading_date": "2026-11-30",
+      "observed_at": "2026-11-30T08:02:26+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
-      "previous_close": 167.5,
-      "previous_close_date": "2026-11-26",
+      "previous_close": 167.9,
+      "previous_close_date": "2026-11-27",
       "history": [
-        {
-          "date": "2025-11-27",
-          "price": 160.7
-        },
-        {
-          "date": "2025-11-28",
-          "price": 159.5
-        },
         {
           "date": "2025-12-01",
           "price": 160.2
@@ -4071,6 +4039,10 @@
         {
           "date": "2026-11-27",
           "price": 167.9
+        },
+        {
+          "date": "2026-11-30",
+          "price": 167.7
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/TRYG.CO",
@@ -4081,22 +4053,14 @@
       "symbol": "SAMPO.HE",
       "exchange": "Nasdaq Helsinki",
       "currency": "EUR",
-      "close": 10.16,
-      "trading_date": "2026-11-27",
-      "observed_at": "2026-11-27T16:29:52+00:00",
+      "close": 10.145,
+      "trading_date": "2026-11-30",
+      "observed_at": "2026-11-30T08:01:53+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
-      "previous_close": 10.055,
-      "previous_close_date": "2026-11-26",
+      "previous_close": 10.16,
+      "previous_close_date": "2026-11-27",
       "history": [
-        {
-          "date": "2025-11-27",
-          "price": 10.175
-        },
-        {
-          "date": "2025-11-28",
-          "price": 10.135
-        },
         {
           "date": "2025-12-01",
           "price": 10.15
@@ -5092,6 +5056,10 @@
         {
           "date": "2026-11-27",
           "price": 10.16
+        },
+        {
+          "date": "2026-11-30",
+          "price": 10.145
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/SAMPO.HE",
@@ -5102,22 +5070,14 @@
       "symbol": "ALMB.CO",
       "exchange": "Nasdaq Copenhagen",
       "currency": "DKK",
-      "close": 17.74,
-      "trading_date": "2026-11-27",
-      "observed_at": "2026-11-27T15:59:46+00:00",
+      "close": 17.81,
+      "trading_date": "2026-11-30",
+      "observed_at": "2026-11-30T08:02:19+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
-      "previous_close": 17.68,
-      "previous_close_date": "2026-11-26",
+      "previous_close": 17.74,
+      "previous_close_date": "2026-11-27",
       "history": [
-        {
-          "date": "2025-11-27",
-          "price": 18.19
-        },
-        {
-          "date": "2025-11-28",
-          "price": 18.08
-        },
         {
           "date": "2025-12-01",
           "price": 18.1
@@ -6105,6 +6065,10 @@
         {
           "date": "2026-11-27",
           "price": 17.74
+        },
+        {
+          "date": "2026-11-30",
+          "price": 17.81
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/ALMB.CO",
