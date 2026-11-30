@@ -405,12 +405,12 @@
   }
   function growthNarrative(scoped,support,market){
     const text=mechanism(support,['price','volume'],
-      x=>cap(x)+' går igjen som forklaringer på inntektsutviklingen.',
+      x=>'På tvers av selskapene er '+x+' viktige bidrag til inntektsutviklingen.',
       (x,both)=>'I deler av markedet knyttes '+(both?'utviklingen også':'inntektsutviklingen')+' til '+x+'.');
     if(oneTopic(scoped,'pm_product_volumes')&&market!=='bm')text.push('I deler av privatmarkedet øker volumene særlig innen eiendom, person og reise, mens bilvolumet er mer stabilt.');
     else if(oneTopic(scoped,'pm_inflation_moderation')&&market!=='bm')text.push('I deler av privatmarkedet avtar bidraget fra prisgrep etter hvert som skadeinflasjonen dempes.');
     text.push(...mechanism(support,['volume_down','selection','competition'],
-      x=>'Samtidig går '+x+' igjen som forhold som begrenser veksten.',
+      x=>'På den andre siden begrenses veksten av '+x+' hos flere aktører.',
       (x,both)=>'Veksten bremses '+(both?'også ':'')+'i deler av '+(market==='pm'?'privatmarkedet':'bedriftsmarkedet')+' av '+x+'.'));
     if(oneTopic(scoped,'bm_churn_renewals')&&market!=='pm')text.push('Svakere fornyelser og tap av store bedriftskunder demper veksten i enkelte porteføljer, mens SMB-porteføljen utvikler seg bedre der dette er rapportert.');
     text.push(...mechanism(support,['distribution','customers','policies','retail','retention'],
@@ -426,29 +426,28 @@
   }
   function profitNarrative(scoped,support,scope,market,delta,costDelta){
     const text=mechanism(support,['frequency','underlying'],
-      x=>cap(x)+' går igjen som forklaringer på skadelønnsomheten i rapportene.',
+      x=>'Flere rapporter trekker frem '+x+' som forklaring på utviklingen i skaderesultatet.',
       (x,both)=>'I deler av markedet forklares skaderesultatet '+(both?'også ':'')+'med '+x+'.');
     const adverse=oneTopic(scoped,'workers_comp_adjusted');
     if(adverse&&delta>.05)text.push(specific(adverse));
     text.push(...mechanism(support,['weather','large_lower','runoff','reinsurance'],
-      x=>cap(x)+' har også støttet skaderesultatet hos flere aktører.',
+      x=>'I tillegg har '+x+' bidratt positivt hos flere aktører.',
       (x,both)=>'I enkelte porteføljer har '+x+' '+(both?'i tillegg ':'')+'bidratt positivt.'));
     if(support.has('runoff_lower'))text.push('Svakere avviklingsresultater trekker i motsatt retning i deler av bedriftsmarkedet.');
     if(support.has('large_higher'))text.push('Større storskadebelastning trekker samtidig ned lønnsomheten der dette er rapportert.');
     if(adverse&&!(delta>.05))text.push(specific(adverse));
     const cost=mechanism(support,['cost_control','cost_scale'],
-      x=>cap(x)+' fremheves i flere rapporter.',
+      x=>'På kostnadssiden fremhever flere aktører '+x+'.',
       x=>'I deler av markedet fremheves '+x+'.');
     text.push(...cost);
     const regional=oneTopic(scoped,'private_cost_context');
     if(regional&&scope==='norway'&&market==='pm')text.push('For den samlede privatporteføljen er bedre kostnadsdekning og kostnadsdisiplin rapportert, men bidragene er ikke separat tallfestet for Norge.');
     const account=oneTopic(scoped,'expense_reclassification')||oneTopic(scoped,'personnel_expenses')||oneTopic(scoped,'lower_revenue_denominator');
     if(account)text.push(specific(account));
-    if(!text.length){
-      const unknown=explanatoryText(scoped,'loss_explanation').concat(explanatoryText(scoped,'cost_explanation')).filter(x=>!insightTrendKeys(x).length);
-      text.push(...unknown.slice(0,3).map(specific));
-    }
-    if(!cost.length&&!account&&!regional&&num(costDelta))text.push(Math.abs(costDelta)<=.05?'Den omtrent uendrede kostnadsandelen gir ikke grunnlag for å forklare CR-endringen med kostnadsbesparelser.':'Rapportene gir foreløpig ingen entydig felles forklaring på kostnadsutviklingen.');
+    const unknown=explanatoryText(scoped,'loss_explanation').concat(explanatoryText(scoped,'cost_explanation')).filter(x=>!insightTrendKeys(x).length&&!['workers_comp_adjusted','expense_reclassification','personnel_expenses','lower_revenue_denominator','private_cost_context'].includes(x.topic));
+    // A new explanation outside the shared vocabulary remains a sourced example.
+    text.push(...unknown.filter(x=>!text.some(s=>s.includes(x.text))).slice(0,2).map(specific));
+    if(!cost.length&&!account&&!regional&&num(costDelta)&&!unknown.some(x=>x.theme==='cost_explanation'))text.push(Math.abs(costDelta)<=.05?'Den stabile kostnadsandelen tilsier at endringen i CR først og fremst må ses i sammenheng med skadeutviklingen.':'Rapportene gir foreløpig ingen entydig felles forklaring på kostnadsutviklingen.');
     return text;
   }
   function eventNarrative(scoped,market,support){
@@ -858,6 +857,11 @@
     if(g1)growthNotes.push(select(g1));
     const g2=g.find(x=>x.topic!==g1?.topic&&['bm_soft_market','bm_selectivity','bm_churn_renewals','uk_volume','klp_sales_pricing'].includes(x.topic));
     if(g2)growthNotes.push(select(g2));
+    if(name==='KLP Skadeforsikring'&&p.quarter>1){
+      const annual=scopedInsights({eligible:[{company:name}],period:p,mode:'ytd'},'group','all',cx);
+      const transfer=oneTopic(annual,'klp_portfolio_transfer_ytd');
+      if(transfer)growthNotes.push(select(transfer));
+    }
     // Numeric segment comparison is explanatory but never a guessed cause.
     // Sampo's two Nordic lines are not the whole Group; Alm Brand uses
     // its own Danish Private/Commercial reported segment columns.
@@ -887,11 +891,11 @@
       const desc=x=>x==='omtrent uendret'?'omtrent uendret':x+' enn året før';
       profitability.push('Skadeprosenten var '+desc(ld)+', mens kostnadsprosenten var '+desc(cd)+'.');
     }
-    if(crMove==='høyere'&&rMove==='høyere'&&num(growth)&&growth>0)profitability.push('Inntektsveksten ga dermed rom for et høyere forsikringsresultat målt i rapportert valuta selv om marginen ble svakere.');
+    if(crMove==='høyere'&&rMove==='høyere'&&num(growth)&&growth>0)profitability.push('Det større inntektsgrunnlaget bidrar til at forsikringsresultatet likevel økte i rapportert valuta, til tross for svakere margin.');
     else if(crMove==='lavere'&&rMove==='høyere')profitability.push('Bedre marginer og resultatutvikling trekker dermed i samme retning.');
-    const l1=l.find(x=>['klp_reserve_pressure','sampo_claims_discipline','weather_major_claims','runoff_property'].includes(x.topic))||l[0];
+    const l1=l.find(x=>['klp_reserve_pressure','sampo_claims_discipline','weather_major_claims'].includes(x.topic))||l[0];
     if(l1)profitability.push(select(l1));
-    const l2=l.find(x=>x.topic!==l1?.topic&&['runoff_property','klp_frequency','sampo_cost_efficiency'].includes(x.topic));
+    const l2=l.find(x=>x.topic!==l1?.topic&&['runoff_property','klp_frequency'].includes(x.topic));
     if(l2)profitability.push(select(l2));
     if(c[0])profitability.push(select(c[0]));
     const event=es.find(x=>!['weather_offset'].includes(x.topic));

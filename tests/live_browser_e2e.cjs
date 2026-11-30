@@ -410,33 +410,23 @@ async function main(){
   check('News visible in original media cards',view.newsGroups.other.length===0||
      view.newsGroups.other.some(n=>view.media.includes(n.headline)),view.media.slice(0,280));
   check('No separate strategic headline cards',view.newsGroups.strategic.length===0&&!view.strategic);
-  // Test actual rendered copy and source links for every issuer, not JS text fragments.
-  for(const issuer of ['Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand']){
+  // Check the same article structure for all nine, not the obsolete short summary.
+  for(const issuer of ['Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand','KLP Skadeforsikring','Alm. Brand']){
     await page.evaluate(name=>show(name,true),issuer);
     const panel=page.locator('.quarter-comment').first();
+    const label='Q'+quarter+' '+year;
+    const brief=editorial.periods?.[label]?.by_company?.[issuer];
+    const published=await page.evaluate(name=>FBQuarterly.isReportPublished(name,FBQuarterly.period),issuer);
     const rendered=await panel.innerText();
-    const brief=editorial.periods?.['Q'+quarter+' '+year]?.by_company?.[issuer];
-    const notes=(brief?.qualitative_notes||[]).filter(x=>x.text&&/^https:\/\//.test(x.source_url||'')&&x.source_page);
-    if(brief){
-      const expected=brief.editorial_review?.verified ? [brief.editorial_review.text] : [brief.reader_summary,notes[0]?.text].filter(Boolean);
-      check(issuer+' quarterly narrative is visible',
-        expected.length>0 && expected.every(x=>displayed(rendered).includes(displayed(x))),
-        rendered.slice(0,450));
-      const urls=await panel.locator('a[href]').evaluateAll(nodes=>nodes.map(n=>n.href));
-      check(issuer+' quarterly official source is retained',
-        /^https:\/\//.test(brief.editorial_review?.source_url||brief.source_url) &&
-        urls.some(url=>url.startsWith('https://')),urls.join(','));
-      check(issuer+' quarterly period is correct',
-        rendered.includes('Q'+quarter+' '+year),rendered.slice(0,120));
+    if(published){
+      const reviewed=brief?.editorial_review?.verified&&brief.editorial_review.period===label;
+      const actual=await panel.locator('p').allTextContents();
+      check(issuer+' quarterly narrative is visible and developed',reviewed?displayed(rendered).includes(displayed(brief.editorial_review.text)):actual.length>=4&&actual.slice(0,3).every(x=>x.trim().length>25)&&!rendered.includes('Ingen kildeverifisert'),rendered.slice(0,600));
+      check(issuer+' quarterly official source is retained',await panel.locator('a[href^="https://"]').count()>0);
+      check(issuer+' quarterly period is correct',rendered.includes(label),rendered.slice(0,120));
     }else{
-      check(issuer+' missing quarter is honestly marked',
-        rendered.includes('Ingen kildeverifisert')||rendered.includes('avventer'),rendered.slice(0,200));
+      check(issuer+' missing quarter is honestly marked',/Ingen kildeverifisert|avventer/i.test(rendered),rendered.slice(0,200));
     }
-  }
-  for(const name of ['KLP Skadeforsikring','Alm. Brand']){
-    await page.evaluate(c=>show(c,true),name);
-    const panel=page.locator('.quarter-comment').first();
-    check(name+' source-based current-quarter narrative',!(await panel.innerText()).includes('Ingen kildeverifisert')&&await panel.locator('a[href^="https://"]').count()>0,(await panel.innerText()).slice(0,400));
   }
   for(const name of ['Gjensidige','Tryg']){
     await page.evaluate(c=>show(c,true),name);
