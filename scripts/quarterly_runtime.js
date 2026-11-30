@@ -495,7 +495,7 @@
     const segmentTable=segs.some(s=>s.row)?'<section class="panel company-segments" aria-label="Segmentoversikt for Alm. Brand"><div class="section-head"><h2>Segmentoversikt · Danmark</h2></div><div class="tablewrap"><table><thead><tr><th>Virksomhet</th><th>Inntektsvekst</th><th>Forsikringsteknisk resultat</th><th>Combined ratio</th><th>Netto skadeprosent</th><th>Kostnadsprosent</th></tr></thead><tbody>'+segs.filter(s=>s.row).map(({market,row:r,prior,result,priorResult,resultUnit})=>'<tr><td>'+(market==='pm'?'Privatmarkedet':'Bedriftsmarkedet')+(r.source?'<small class="frende-skade-source"><a href="'+companyEsc(r.source)+'" target="_blank" rel="noopener noreferrer">Offisiell rapport ↗</a></small>':'')+'</td><td>'+comparisonMarkup(r.growth,prior?.growth,true,'',false,true)+'</td><td>'+comparisonMarkup(result,priorResult,false,resultUnit,false,true)+'</td>'+['cr','loss','cost'].map(k=>'<td>'+comparisonMarkup(r[k],prior?.[k],true,'',true,true)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></section>':'';
     return MON_SELECT()+'<button class="back" onclick="show(\'home\')">← Tilbake til oversikten</button>'+shell(c,'Offisielle kvartalsrapporter og kildeverifiserte resultater','SELSKAPSANALYSE / '+c.toUpperCase()).replace(/Q2 2026 · Kildekontrollerte utdrag/,companyEsc(p?label(p):'Avventer kvartal')+' · Kildekontrollerte utdrag')+
       '<div class="section-head"><div><h2 style="margin:0;font-size:16px">'+companyEsc(c)+' | Resultatoversikt</h2></div>'+companyBasisSelector()+'</div>'+quarterComment(c)+
-      '<div class="kpi-seven dynamic-kpis">'+cards+marketShare+'</div><section class="panel company-profitability" aria-label="Lønnsomhetsutvikling for '+companyEsc(c)+'">'+chart+'</section>'+segmentTable+
+      '<div class="kpi-seven dynamic-kpis">'+cards+marketShare+'</div><section class="panel company-profitability" aria-label="Lønnsomhetsutvikling for '+companyEsc(c)+' · Gruppe/konsern">'+chart+'</section>'+segmentTable+
       (row?'<p class="notice">Kildeverifiserte tall: <a href="'+companyEsc(row.source_url)+'" target="_blank" rel="noopener noreferrer">Åpne offisiell kvartalsrapport ↗</a></p>':'<p class="notice">Kildeverifiserte rapporttall for denne perioden er ennå ikke tilgjengelige.</p>')+
       '<section class="panel broker-summary-panel" id="broker-commentary-panel" hidden></section>'+stockMarketSection(c)+companyMediaNews(c);
   }
@@ -530,7 +530,7 @@
     if(cards){
       const panel=document.createElement('section');
       panel.className='panel company-profitability';
-      panel.setAttribute('aria-label','Lønnsomhetsutvikling for '+c);
+      panel.setAttribute('aria-label','Lønnsomhetsutvikling for '+c+' · Gruppe/konsern');
       panel.innerHTML=profitabilityChart(c,{fixedCompany:true});
       cards.insertAdjacentElement('afterend',panel);
     }

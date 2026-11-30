@@ -764,13 +764,13 @@
     const spec=TREND_METRICS[metric],original=history;
     if(metric!=='cr')history=trendMetricHistory(original,metric);
     const {periods,series}=history;
-    if(periods.length!==5)return '<p class="mo-empty">Avventer verifisert kvartal.</p>';
+    const title=spec.title+' – siste fem kvartaler · Gruppe/konsern';
+    if(periods.length!==5)return '<div class="section-head mo-cr-head"><h2>'+safe(title)+'</h2></div><p class="mo-empty">Avventer verifisert kvartal.</p>';
     const view=crTrendView(history,showAll);
-    if(!view.axis)return '<div class="section-head mo-cr-head"><h2>'+safe(spec.title)+' – siste fem kvartaler</h2></div>'+trendMetricControls(metric)+'<p class="mo-empty">Ingen kildeverifiserte historiske tall for valgt nøkkeltall.</p>'+crTrendComment(original,metric);
+    if(!view.axis)return '<div class="section-head mo-cr-head"><h2>'+safe(title)+'</h2></div>'+trendMetricControls(metric)+'<p class="mo-empty">Ingen kildeverifiserte historiske tall for valgt nøkkeltall.</p>'+crTrendComment(original,metric);
     const {low,high,step}=view.axis,w=compact?320:960,h=compact?300:352,left=compact?43:60,right=compact?29:42,top=18,bottom=38;
     const x=i=>left+i*(w-left-right)/4,y=v=>top+(high-v)/(high-low)*(h-top-bottom);
     const ticks=[];for(let i=low;i<=high+1e-9;i+=step)ticks.push(i);
-    const title=spec.title+' – siste fem kvartaler';
     const focus=view.visible.some(s=>s.company===highlighted)?highlighted:null;
     const colorFor=c=>LINE_COLORS[Math.max(0,COMPANIES.indexOf(c))];
     const latest=periods.at(-1),latestCount=series.filter(s=>s.points.at(-1)&&num(s.points.at(-1).cr)&&s.points.at(-1).cr>=0).length;
@@ -809,7 +809,7 @@
     const toggle=view.excluded.length?'<button type="button" class="mo-cr-toggle" data-mo-cr-toggle aria-pressed="'+(!showAll)+'" onclick="FBMarketOverview.selectCrHistory('+(!showAll)+')">'+(showAll?'Tilpass utsnitt':'Vis alle '+view.available.length)+'</button>':'';
     const note=!showAll&&view.excluded.length?'<p class="mo-cr-note" role="status">Tilpasset utsnitt: '+view.excluded.map(e=>safe(pretty(e.company)+' · '+e.period+' '+pct(e.cr))).join('; ')+' er midlertidig utelatt fra grafen. Alle tall og kilder beholdes nedenfor. Velg selskapet eller «Vis alle» for å hente det tilbake.</p>':'';
     const table='<details class="mo-history-values"><summary>Se kvartalstall og kilder · '+safe(spec.label)+' · alle selskaper</summary><div class="tablewrap"><table><thead><tr><th>Selskap</th>'+periods.map(p=>'<th>'+safe(p)+'</th>').join('')+'</tr></thead><tbody>'+series.map(s=>'<tr data-company="'+safe(s.company)+'"><th>'+safe(pretty(s.company))+'</th>'+s.points.map(p=>'<td>'+(p?(source(p.source_url)?'<a href="'+safe(p.source_url)+'" target="_blank" rel="noopener noreferrer" title="'+safe(p.method||'Verifisert rapport')+'">'+pct(p.cr)+'</a>':pct(p.cr)):'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>';
-    return '<div class="section-head mo-cr-head"><div><h2>'+safe(title)+'</h2><p class="hint">Konsern / rapportert total · isolerte kvartaler</p><p class="mo-cr-coverage">'+latestCount+' av '+series.length+' rapportert i '+safe(latest)+' · '+view.visible.length+' serier i grafen</p></div>'+toggle+'</div>'+trendMetricControls(metric)+note+
+    return '<div class="section-head mo-cr-head"><div><h2>'+safe(title)+'</h2><p class="hint">Rapportert konserntotal / relevant forsikringsvirksomhet · isolerte kvartaler</p><p class="mo-cr-coverage">'+latestCount+' av '+series.length+' rapportert i '+safe(latest)+' · '+view.visible.length+' serier i grafen</p></div>'+toggle+'</div>'+trendMetricControls(metric)+note+
       '<div class="mo-line-scroll">'+svg+'</div>'+
       (metric==='cr'?'<p class="mo-cr-reference">'+(referenceVisible?'<span aria-hidden="true"></span>':'')+'<span>100 % = teknisk balansepunkt før finansresultat'+(referenceVisible?'':' (utenfor utsnittet)')+'.</span></p>':'')+
       '<div class="mo-cr-point-detail" data-cr-point-detail aria-live="polite"><span>Velg et punkt i grafen for å se kvartal, verdi og kilde.</span></div>'+

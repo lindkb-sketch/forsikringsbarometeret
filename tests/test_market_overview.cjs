@@ -274,7 +274,7 @@ test('CR chart defaults to all issuers, offers explicit adaptive focus and prese
  assert.ok(focus.axis.high-focus.axis.low<full.axis.high-full.axis.low);
  for(const v of [focus,full])assert.ok(v.visible.every(s=>s.points.every(p=>p.cr>=v.axis.low&&p.cr<=v.axis.high)));
  const html=trendChart(history);
- assert.match(html,/Combined ratio – siste fem kvartaler/);
+ assert.match(html,/Combined ratio – siste fem kvartaler · Gruppe\/konsern/);
  assert.match(html,/Tilpass utsnitt/);
  assert.match(html,/data-cr-mode="all"/);
  assert.match(html,/class="mo-line-series" data-company="KLP Skadeforsikring"/);
@@ -467,12 +467,12 @@ test('five-quarter selector uses actual net loss and expense components, source 
  assert.equal(trendMetricHistory(history,'loss').series[2].points.at(-1),null);
  const cr=trendChart(history),loss=trendChart(history,true,false,null,'loss'),cost=trendChart(history,true,true,null,'cost');
  assert.match(cr,/data-mo-trend-metric="cr" aria-pressed="true"/);
- assert.match(loss,/Netto skadeprosent – siste fem kvartaler/);
+ assert.match(loss,/Netto skadeprosent – siste fem kvartaler · Gruppe\/konsern/);
  assert.match(loss,/data-trend-metric="loss"/);
  assert.match(loss,/data-metric="loss" data-value="62"/);
  assert.match(loss,/https:\/\/issuer.example\/net.pdf/);
  assert.doesNotMatch(loss,/100 % = teknisk balansepunkt/);
- assert.match(cost,/Kostnadsprosent – siste fem kvartaler/);
+ assert.match(cost,/Kostnadsprosent – siste fem kvartaler · Gruppe\/konsern/);
  assert.match(cost,/data-metric="cost" data-value="20"/);
  assert.match(cost,/https:\/\/issuer.example\/cost.pdf/);
  assert.doesNotMatch(cost,/100 % = teknisk balansepunkt/);
