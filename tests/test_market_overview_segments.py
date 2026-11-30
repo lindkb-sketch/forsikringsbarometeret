@@ -264,6 +264,21 @@ class MarketSegmentTests(unittest.TestCase):
         self.assertEqual(explain('Tryg',2026,3,doc,[tryg.replace("workers' compensation","workers’ compensation")])[0]['text'],events[0]['text'])
         self.assertEqual(explain('Tryg',2026,3,doc,[tryg.replace('Results Q3 2026','Results Q2 2026')]),[])
 
+    def test_company_report_explanations_require_current_source_and_period(self):
+        from market_commentary_explanations import explain
+        doc=dict(document_type='results_presentation',status='verified_document',issuer_verified=True,period_verified=True,source_sha256=SHA,url='https://issuer.invalid/sampo.pdf')
+        page='Q4/2027: continued growth\nTop-line growth supported by broad-based and improved momentum across the private and SME lines.\nConsistently strong UW margins across all segments, supported by favourable claims development and disciplined underwriting.'
+        rows=explain('Sampo',2027,4,doc,[page])
+        self.assertEqual({r['topic'] for r in rows},{'sampo_private_sme','sampo_claims_discipline'})
+        self.assertTrue(all(r['period']=='Q4 2027' and r['period_type']=='quarter' and r['source_page']==1 for r in rows))
+        self.assertEqual(explain('Sampo',2027,3,doc,[page]),[])
+        self.assertEqual(explain('Sampo',2027,4,dict(doc,issuer_verified=False),[page]),[])
+        klp='KLP Skadeforsikring AS\nForsikringsresultatet er godt, men tidligere års reserver utvikler seg fortsatt negativt. I dette kvartalet har dette vært knyttet til yrkesskaderelaterte kontrakter.\nBestandsøkningen skyldes i første rekke overtakelsen av de kollektive forsikringene knyttet til Norsk Sykepleierforbund.'
+        k=explain('KLP Skadeforsikring',2027,3,dict(doc,document_type='quarterly_report'),[klp])
+        self.assertTrue(any(r['topic']=='klp_reserve_pressure' and r['period_type']=='quarter' for r in k))
+        self.assertTrue(any(r['topic']=='klp_portfolio_transfer_ytd' and r['period_type']=='ytd' for r in k))
+        self.assertFalse(any(r['topic']=='klp_portfolio_transfer_ytd' and r['period_type']=='quarter' for r in k))
+
     def test_alm_history_accepts_explicit_half_year_header_only(self):
         from market_profitability_history import alm_isolated_layout
         text='Q2 Q2 H1 H1 FY\nDKKm 2026 2025 2026 2025 2025\nINCOME Insurance revenue 3000 2900 5900 5700 11700'

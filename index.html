@@ -1969,21 +1969,19 @@ const app=document.getElementById('app');if(app){new MutationObserver(enhance).o
     const review=item.editorial_review;
     body=review.text.split('\n\n').map(p=>'<p>'+esc(p)+'</p>').join('')+
       '<p><a href="'+safeUrl(review.source_url)+'">Offisiell kvartalsomtale</a></p>';
-   }else if(item?.period===period && /^https:\/\//.test(item.source_url||'') &&
-      (item.reader_summary || notes.length)){
-    const main=item.reader_summary?'<p>'+esc(item.reader_summary)+'</p>':'';
-    // One noteworthy event or strategic development, only if documented
-    // in this issuer's official report with an exact source page.
-    const highlight=notes.length?'<p>'+esc(notes[0].text)+'</p>':'';
-    const evidence=notes.length?notes[0].source_url:item.source_url;
-    body=main+highlight+'<p><a href="'+safeUrl(evidence)+
-      '" target="_blank" rel="noopener noreferrer">Offisiell kvartalsrapport'+
-      (notes.length?', side '+esc(notes[0].source_page):'')+' ↗</a></p>';
    }else{
     const generated=window.FBMarketOverview?.companyQuarterNarrative(c,period);
-    if(generated?.paragraphs?.length){
+    if(generated?.period===period&&generated.paragraphs.length===3&&generated.sources.length){
       body=generated.paragraphs.map(p=>'<p>'+esc(p)+'</p>').join('')+
-        '<p>'+generated.sources.map(s=>'<a href="'+safeUrl(s.url)+'" target="_blank" rel="noopener noreferrer">Offisiell kvartalsrapport'+(s.page?', side '+esc(s.page):'')+' ↗</a>').join(' · ')+'</p>';
+        '<p>'+generated.sources.map(s=>'<a href="'+safeUrl(s.url)+'" target="_blank" rel="noopener noreferrer">'+
+          (s.source_type==='official_results_presentation'?'Offisiell resultatpresentasjon':'Offisiell kvartalsrapport')+
+          (s.page?', side '+esc(s.page):'')+' ↗</a>').join(' · ')+'</p>';
+    }else if(item?.period===period&&/^https:\/\//.test(item.source_url||'')&&(item.reader_summary||notes.length)){
+      // A financial report may arrive before the supplemental report text.
+      // Use only this quarter's known facts until the next refresh.
+      body=(item.reader_summary?'<p>'+esc(item.reader_summary)+'</p>':'')+
+        (notes.length?'<p>'+esc(notes[0].text)+'</p>':'')+
+        '<p><a href="'+safeUrl(notes[0]?.source_url||item.source_url)+'" target="_blank" rel="noopener noreferrer">Offisiell kvartalsrapport ↗</a></p>';
     }else body='<p>Ingen kildeverifisert kvartalsoppsummering tilgjengelig for valgt periode.</p>';
    }
   }else{

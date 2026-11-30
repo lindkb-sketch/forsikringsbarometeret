@@ -801,29 +801,106 @@
       return {market:m,row,prior,result:result?.value??null,priorResult:priorResult&&result&&currency(priorResult.unit)===currency(result.unit)?priorResult.value:null,resultUnit:result?.unit||null};
     });
   }
+  // Same three-part article structure for every issuer without a reviewed
+  // current-quarter text. Current report numbers explain the direction;
+  // qualitative causes require independently verified, period-exact text.
   function companyQuarterNarrative(name,period,feed=null,ctx=null){
     const p=periodOf(period);if(!p||!COMPANIES.includes(name))return null;
     const data=feed||(typeof window!=='undefined'?window.FBQuarterly?.verified:null),cx=ctx||context;
-    const rows=(data?.observations||[]).filter(valid).filter(r=>r.company===name&&r.scope==='group'&&r.period_type==='quarter');
-    const at=(y)=>rows.filter(r=>r.year===y&&r.quarter===p.quarter);
-    const current=at(p.year),previous=at(p.year-1);
-    const cr=selectUnique(current,'combined_ratio'),income=selectUnique(current,'insurance_revenue'),result=selectUnique(current,'insurance_service_result');
-    const oldCR=selectUnique(previous,'combined_ratio'),oldIncome=selectUnique(previous,'insurance_revenue'),oldResult=selectUnique(previous,'insurance_service_result');
-    const point=(y)=>(cx?.profitability_history?.points||[]).find(r=>r.company===name&&r.year===y&&r.quarter===p.quarter&&r.status==='verified'&&source(r.source_url)&&/^[0-9a-f]{64}$/.test(r.source_sha256||'')&&r.source_page>0);
+    const observations=(data?.observations||[]).filter(valid).filter(r=>r.company===name&&r.period_type==='quarter');
+    const at=(y)=>observations.filter(r=>r.scope==='group'&&r.year===y&&r.quarter===p.quarter);
+    const now=at(p.year),prior=at(p.year-1);
+    const evidence=[];
+    const remember=r=>{if(r&&source(r.source_url)&&Number.isInteger(r.source_page)&&r.source_page>0&&/^[0-9a-f]{64}$/.test(r.source_sha256||''))evidence.push(r);};
+    const point=y=>(cx?.profitability_history?.points||[]).find(r=>r.company===name&&r.year===y&&r.quarter===p.quarter&&r.status==='verified'&&source(r.source_url)&&/^[0-9a-f]{64}$/.test(r.source_sha256||'')&&Number.isInteger(r.source_page)&&r.source_page>0);
     const hp=EXTENDED.includes(name)?point(p.year):null,op=EXTENDED.includes(name)?point(p.year-1):null;
+    const cr=selectUnique(now,'combined_ratio'),income=selectUnique(now,'insurance_revenue');
     if(!hp&&(!cr||!income))return null;
-    const nowCR=hp?.cr??cr?.value,prevCR=hp?op?.cr:oldCR?.value;
-    const nowIncome=hp?.metrics?.insurance_revenue??income?.value,prevIncome=hp?op?.metrics?.insurance_revenue:oldIncome&&income&&currency(oldIncome.unit)===currency(income.unit)&&basis(oldIncome)===basis(income)?oldIncome.value:null;
-    const nowResult=hp?.metrics?.insurance_service_result??result?.value,prevResult=hp?op?.metrics?.insurance_service_result:oldResult&&result&&currency(oldResult.unit)===currency(result.unit)?oldResult.value:null;
-    const unit=hp?(name==='Alm. Brand'?'MDKK':'MNOK'):({NOK:'MNOK',DKK:'MDKK',EUR:'MEUR',SEK:'MSEK'}[currency(result?.unit)]||'');
-    let sentences=[];
-    if(num(nowCR))sentences.push('Rapportert CR var '+pct(nowCR)+(num(prevCR)?' mot '+pct(prevCR)+' i samme kvartal året før':'')+'.');
-    if(num(nowIncome)&&num(prevIncome)&&prevIncome>0)sentences.push('Rapporterte inntekter '+(nowIncome>=prevIncome?'økte':'falt')+' med '+pct(Math.abs(100*(nowIncome/prevIncome-1)))+' sammenlignet med samme kvartal i fjor.');
-    if(num(nowResult)&&unit)sentences.push('Forsikringsresultatet var '+format(nowResult,1)+' '+unit+(num(prevResult)?' mot '+format(prevResult,1)+' '+unit+' året før':'')+'.');
-    const qualitative=(cx?.insights||[]).filter(x=>x.company===name&&x.period===period&&x.source_document_period===period&&x.period_type==='quarter'&&['growth_explanation','loss_explanation','cost_explanation','event_explanation','material_event','large_claims','regulation'].includes(x.theme)&&['official_quarterly_report','official_results_presentation'].includes(x.source_type)&&source(x.source_url)&&/^[0-9a-f]{64}$/.test(x.source_sha256||'')&&Number.isInteger(x.source_page)&&x.source_page>0&&typeof x.text==='string'&&x.text.length>30).sort((a,b)=>(b.priority||0)-(a.priority||0));
-    const selected=[];for(const x of qualitative){if(selected.some(y=>y.theme===x.theme||y.text===x.text))continue;selected.push(x);if(selected.length===2)break;}
-    const evidence=[hp||cr,...selected].filter(Boolean);
-    return {paragraphs:[sentences.join(' '),...selected.map(x=>x.text)].filter(Boolean),sources:[...new Map(evidence.filter(x=>source(x.source_url)).map(x=>[[x.source_url,x.source_page].join('|'),{url:x.source_url,page:x.source_page}])).values()]};
+    const compare=(metric)=>{
+      if(hp){const x=hp.metrics?.[metric],y=op?.metrics?.[metric];if(num(x))remember(hp);if(num(y))remember(op);return [num(x)?x:null,num(y)?y:null];}
+      const x=selectUnique(now,metric),y=selectUnique(prior,metric);
+      if(x)remember(x);
+      if(y&&x&&y.unit===x.unit&&(metric!=='insurance_revenue'||basis(x)===basis(y))){remember(y);return [x.value,y.value];}
+      return [x?.value??null,null];
+    };
+    const [rev,oldRev]=compare('insurance_revenue'),[ratio,oldRatio]=compare('combined_ratio'),
+      [result,oldResult]=compare('insurance_service_result'),[loss,oldLoss]=compare('loss_ratio'),
+      [cost,oldCost]=compare('expense_ratio');
+    if(!num(rev)||!num(ratio))return null;
+    const unit=hp?(name==='Alm. Brand'?'mill. DKK':'mill. NOK'):
+      ({NOK:'mill. NOK',DKK:'mill. DKK',EUR:'mill. EUR',SEK:'mill. SEK'}[currency(income?.unit)]||'');
+    const label=hp?'forsikringsinntektene':(basis(income)==='Driftsinntekter'?'driftsinntektene':basis(income)==='Insurance premiums f.o.a.'||basis(income)==='Segmentpremier (APM)'?'rapporterte segmentpremier':'forsikringsinntektene');
+    const moved=(a,b)=>num(a)&&num(b)?Math.abs(a-b)<.05?'omtrent uendret':a>b?'høyere':'lavere':null;
+    const crMove=moved(ratio,oldRatio),rMove=moved(result,oldResult);
+    const displayName=name==='Sampo'?'Sampo':name;
+    const opening=crMove==='lavere'?'bedre forsikringsmarginer':crMove==='høyere'?'svakere forsikringsmarginer':crMove?'omtrent uendrede forsikringsmarginer':'en combined ratio på '+pct(ratio);
+    const growth=num(oldRev)&&oldRev>0?100*(rev/oldRev-1):null;
+    let intro=displayName+' rapporterte '+opening+' i '+period;
+    if(num(growth))intro+=' og '+(growth>.05?'vekst i '+label:growth<-.05?'nedgang i '+label:'omtrent uendrede '+label);
+    intro+='.';
+    if(num(growth))intro+=' '+label.charAt(0).toUpperCase()+label.slice(1)+' '+(growth>.05?'økte med '+pct(growth):growth<-.05?'falt med '+pct(Math.abs(growth)):'var omtrent uendret')+' fra samme kvartal i fjor.';
+    if(num(result)&&unit)intro+=' Forsikringsresultatet ble '+format(result,1)+' '+unit+(num(oldResult)?', mot '+format(oldResult,1)+' '+unit+' året før':'')+'.';
+    const qnotes=scopedInsights({eligible:[{company:name}],period:p,mode:'quarter'},'group','all',cx);
+    // Retain segment-specific causal evidence when the group panel contains
+    // a total plus distinct business-line narratives. Don't repeat excerpts.
+    const qualitative=(cx?.insights||[]).filter(x=>x.company===name&&x.period===period&&x.source_document_period===period&&x.period_type==='quarter'&&['official_quarterly_report','official_results_presentation'].includes(x.source_type)&&source(x.source_url)&&/^[0-9a-f]{64}$/.test(x.source_sha256||'')&&Number.isInteger(x.source_page)&&x.source_page>0&&typeof x.text==='string'&&x.text.length>30);
+    const all=qualitative.concat(qnotes.filter(x=>!qualitative.includes(x)));
+    const best=(theme,used=[])=>explanatoryText(all,theme).filter(x=>!used.includes(x.topic));
+    const selected=[];
+    const select=(x)=>{if(!x||selected.some(y=>y.topic===x.topic&&y.text===x.text))return '';selected.push(x);remember(x);return x.text.replace(/^I siste kvartal:\s*/,'');};
+    // Growth context: focus on actual causes rather than reciting every KPI.
+    const g=best('growth_explanation');
+    const l=best('loss_explanation');
+    const c=best('cost_explanation');
+    const es=best('event_explanation');
+    const growthNotes=[];
+    const g1=g.find(x=>['klp_portfolio_transfer','sampo_private_sme','bank_distribution','pm_product_volumes','uk_volume'].includes(x.topic))||g[0];
+    if(g1)growthNotes.push(select(g1));
+    const g2=g.find(x=>x.topic!==g1?.topic&&['bm_soft_market','bm_selectivity','bm_churn_renewals','uk_volume','klp_sales_pricing'].includes(x.topic));
+    if(g2)growthNotes.push(select(g2));
+    // Numeric segment comparison is explanatory but never a guessed cause.
+    // Sampo's two Nordic lines are not the whole Group; Alm Brand uses
+    // its own Danish Private/Commercial reported segment columns.
+    const detailRows=new Map(observations.map(r=>[key(r),r]));
+    for(const r of supplementaryCompanyRows(cx).filter(x=>x.company===name&&x.period_type==='quarter'))if(!detailRows.has(key(r)))detailRows.set(key(r),r);
+    const defs=name==='Sampo'?[['Private Nordic','nordisk privatforsikring'],['Nordic Commercial','nordisk bedriftsforsikring']]:name==='Alm. Brand'?[['Private','privatmarkedet'],['Commercial','bedriftsmarkedet']]:[];
+    const detail=[];
+    for(const [segment,title] of defs){
+      const get=(y,metric)=>selectUnique([...detailRows.values()].filter(x=>x.scope==='reported_segment'&&x.segment===segment&&x.year===y&&x.quarter===p.quarter),metric);
+      const a=get(p.year,'insurance_revenue'),b=get(p.year-1,'insurance_revenue'),r=get(p.year,'insurance_service_result'),s=get(p.year-1,'insurance_service_result');
+      if(a&&b&&b.value>0&&a.unit===b.unit&&basis(a)===basis(b)&&r&&s&&r.unit===s.unit){
+        [a,b,r,s].forEach(remember);
+        detail.push({title,growth:100*(a.value/b.value-1),result:r.value,prior:s.value});
+      }
+    }
+    if(detail.length===2){
+      const explain=d=>d.title+' hadde '+(d.growth>=0?'inntektsvekst på '+pct(d.growth):'en inntektsnedgang på '+pct(Math.abs(d.growth)))+' og '+(d.result>d.prior?'høyere':d.result<d.prior?'lavere':'uendret')+' forsikringsresultat';
+      growthNotes.unshift(cap(explain(detail[0]))+', mens '+explain(detail[1])+'.');
+    }
+    if(!growthNotes.length&&num(growth))growthNotes.push('Inntektsendringen er dokumentert, men rapportgrunnlaget gir foreløpig ikke en tilstrekkelig presis fordeling mellom pris, volum og porteføljeendringer.');
+    // Profitability and special circumstances: distinguish arithmetic
+    // composition from actual causal explanations in the original report.
+    let profitability=[];
+    if(num(oldRatio))profitability.push('Combined ratio '+(ratio<oldRatio-.05?'falt til ':ratio>oldRatio+.05?'steg til ':'var ')+pct(ratio)+' fra '+pct(oldRatio)+'.');
+    if(num(loss)&&num(oldLoss)&&num(cost)&&num(oldCost)){
+      const ld=moved(loss,oldLoss),cd=moved(cost,oldCost);
+      const desc=x=>x==='omtrent uendret'?'omtrent uendret':x+' enn året før';
+      profitability.push('Skadeprosenten var '+desc(ld)+', mens kostnadsprosenten var '+desc(cd)+'.');
+    }
+    if(crMove==='høyere'&&rMove==='høyere'&&num(growth)&&growth>0)profitability.push('Inntektsveksten ga dermed rom for et høyere forsikringsresultat målt i rapportert valuta selv om marginen ble svakere.');
+    else if(crMove==='lavere'&&rMove==='høyere')profitability.push('Bedre marginer og resultatutvikling trekker dermed i samme retning.');
+    const l1=l.find(x=>['klp_reserve_pressure','sampo_claims_discipline','weather_major_claims','runoff_property'].includes(x.topic))||l[0];
+    if(l1)profitability.push(select(l1));
+    const l2=l.find(x=>x.topic!==l1?.topic&&['runoff_property','klp_frequency','sampo_cost_efficiency'].includes(x.topic));
+    if(l2)profitability.push(select(l2));
+    if(c[0])profitability.push(select(c[0]));
+    const event=es.find(x=>!['weather_offset'].includes(x.topic));
+    if(event)profitability.push(select(event));
+    if(!l1&&!c[0]&&!event)profitability.push('Det er foreløpig ikke dokumentert en tilstrekkelig presis forklaring på de underliggende skade- og kostnadsdriverne.');
+    if(!growthNotes.length)growthNotes.push('Sammenlignbare vekstdrivere er foreløpig ikke dokumentert i rapportgrunnlaget.');
+    if(!profitability.length)profitability.push('Sammenlignbare skade- og kostnadsforklaringer er foreløpig ikke dokumentert.');
+    return {period,paragraphs:[intro,growthNotes.filter(Boolean).join(' '),profitability.filter(Boolean).join(' ')],
+      sources:[...new Map(evidence.map(x=>[[x.source_url,x.source_page].join('|'),{url:x.source_url,page:x.source_page,source_type:x.source_type}])).values()]};
   }
   function trendPanels(p){
     const history=profitabilityHistory(window.FBQuarterly?.verified,context,archive,p);

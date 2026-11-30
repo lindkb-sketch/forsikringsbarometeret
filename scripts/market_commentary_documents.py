@@ -14,7 +14,7 @@ from audit_nine_issuer_documents import (INDEXES,KNOWN_PRESENTATIONS,REPORT_ONLY
     PRESENTATION,EXCLUDE,archive_links,issuer_detail_links,period_label,report_sources,
     trusted,fetch,verify_document,normalize,ISSUER_RELEASE_PAGES)
 
-SCHEMA=4
+SCHEMA=5
 GROUP_ONLY={'Sampo','Tryg','Gjensidige','Alm. Brand','Protector','Fremtind','Frende','KLP Skadeforsikring','Storebrand'}
 NORWAY_TOTAL={'Fremtind','Frende','KLP Skadeforsikring','Storebrand'}
 SPLIT={'Tryg','Gjensidige','Fremtind','Alm. Brand'}
