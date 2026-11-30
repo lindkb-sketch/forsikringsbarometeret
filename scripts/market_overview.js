@@ -279,11 +279,11 @@
     const name=pretty(item.company);
     const escaped=item.company.replace(/[.*+?^{()|[\]\\]/g,'\\$&');
     if(new RegExp('(?:^|[^\\p{L}\\p{N}])'+escaped+'(?=$|[^\\p{L}\\p{N}])','iu').test(text))return text;
-    return name+': '+text;
+    return name+' omtaler dette i rapporten. '+text;
   }
   const TREND_LABELS={
     price:'premie- og prisjusteringer',
-    volume:'vekst i forsikringsporteføljene',
+    volume:'økt forsikringsvolum',
     distribution:'kundetilgang gjennom distribusjonssamarbeid',
     customers:'vekst i kundebestanden',
     policies:'vekst i antall forsikringer',
@@ -298,7 +298,8 @@
     runoff:'avviklingsgevinster',
     large_lower:'lavere storskadebelastning',
     large_higher:'høyere storskadebelastning',
-    cost_control:'stram kostnadskontroll'
+    cost_control:'stram kostnadskontroll',cost_scale:'bedre kostnadsdekning fra økte inntekter',
+    runoff_lower:'svakere avviklingsresultater',reinsurance:'lavere gjenforsikringskostnader'
   };
   const GROWTH_TREND_KEYS={
     price:['price'],volume_up:['volume'],volume_pm_products:['volume'],portfolio_growth:['volume'],
@@ -313,14 +314,15 @@
   const EXPLANATION_TREND_KEYS={
     premium_adjustment:['price'],pm_product_volumes:['price','volume'],pm_price_volume:['price','volume'],
     pm_inflation_moderation:['price','volume'],group_ytd_price_volume:['price','volume'],
-    bank_distribution:['distribution'],bm_selectivity:['selection'],bm_soft_market:['selection'],
+    bank_distribution:['distribution'],bm_selectivity:['selection','price'],bm_soft_market:['selection'],
     bm_churn_renewals:['volume_down'],retail_growth:['retail'],
     motor_property_frequency:['frequency'],motor_frequency:['frequency'],commercial_frequency:['frequency'],
     mid_sized_claims:['frequency'],motor_pricing:['underlying'],commercial_pricing_selection:['underlying'],
     weather_major_claims:['weather','large_lower','underlying'],pm_weather_runoff:['weather'],
     pm_weather_ytd:['weather','runoff'],private_weather_ytd:['weather'],commercial_ytd_weather:['weather'],
     group_weather:['weather'],private_runoff_ytd:['runoff'],runoff_property:['runoff','large_lower'],
-    revenue_scale_efficiency:['cost_control'],private_cost_context:['cost_control'],cost_control:['cost_control']
+    revenue_scale_efficiency:['cost_control','cost_scale'],cost_control:['cost_control'],
+    runoff_offset:['weather','large_lower','underlying','runoff_lower'],commercial_ytd_runoff:['large_lower','runoff_lower'],reinsurance_cost:['reinsurance','underlying']
   };
   function insightTrendKeys(x){
     if(x.theme==='growth_driver')return GROWTH_TREND_KEYS[x.driver]||[];
@@ -345,127 +347,143 @@
     }
     return support;
   }
-  function commonTrendSentence(support,keys,lead){
-    const labels=keys.filter(k=>(support.get(k)?.size||0)>=2).map(k=>TREND_LABELS[k]);
-    return labels.length?lead+joinNatural(labels)+'.':'';
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const possessive=s=>/[sxz]$/i.test(s)?s+'’':s+'s';
+  function oneTopic(scoped,key){
+    return scoped.filter(x=>x.topic===key&&/_explanation$/.test(x.theme)&&typeof x.evidence==='string'&&x.evidence.trim()).sort((a,b)=>(b.priority||0)-(a.priority||0))[0];
   }
-  function namedDriverSentences(rows,labels,support){
-    const byCompany=new Map();
-    for(const x of rows){
-      const label=labels[x.driver];
-      if(!label)continue;
-      const keys=insightTrendKeys(x);
-      if(keys.length&&keys.every(k=>(support.get(k)?.size||0)>=2))continue;
-      if(!byCompany.has(x.company))byCompany.set(x.company,new Set());
-      byCompany.get(x.company).add(label);
-    }
-    return [...byCompany].map(([company,items])=>pretty(company)+' rapporterer '+joinNatural([...items])+'.');
+  function mechanism(support,keys,shared,limited){
+    const a=keys.filter(k=>(support.get(k)?.size||0)>=2).map(k=>TREND_LABELS[k]);
+    const b=keys.filter(k=>support.get(k)?.size===1).map(k=>TREND_LABELS[k]);
+    return [a.length?shared(joinNatural(a)):null,b.length?limited(joinNatural(b),a.length>0):null].filter(Boolean);
   }
-  function appendWithin(target,items,maxWords,maxItems=3){
-    let added=0;
-    for(const item of items){
-      const t=typeof item==='string'?item:attributedInsight(item);
-      if(!t||target.includes(t)||added>=maxItems)continue;
-      if(wordCount(target.join(' '))+wordCount(t)>maxWords&&added>0)continue;
-      if(wordCount(target.join(' '))+wordCount(t)>maxWords+12)continue;
-      target.push(t);added++;
+  function specific(x){
+    if(!x?.company||!x.text)return '';
+    const name=x.company,g=possessive(name);
+    let t=x.text.trim(),recent=/^I siste kvartal:\s*/i.test(t);
+    t=t.replace(/^I siste kvartal:\s*/i,'');
+    let s=t;
+    switch(x.topic){
+      case 'named_fire':
+        s=t.replace(/belastet netto storskader/i,'belastet '+g+' netto storskader').replace(/kostet (.+?) netto i kvartalet/i,'kostet '+name+' $1 netto i kvartalet').replace(/ga storskader/i,'ga '+name+' storskader');break;
+      case 'pm_fire':s=t.replace(/i privatporteføljen/i,'i '+g+' privatportefølje');break;
+      case 'bm_large_loss':s=t.replace(/i en bedriftsportefølje/i,'i '+g+' bedriftsportefølje');break;
+      case 'large_loss_ytd':s=t.replace(/^Netto storskader/i,g+' netto storskader');break;
+      case 'weather_offset':s=t.replace(/^I samme portefølje/i,'Hos '+name);break;
+      case 'motor_distribution':
+        s=t.replace(/^Nye bilforsikringspartnerskap/i,g+' nye bilforsikringspartnerskap').replace(/^Nytt bilforsikringssamarbeid (.+?) er lansert for å/i,name+' har lansert et nytt bilforsikringssamarbeid $1 for å');break;
+      case 'workers_comp_provision':s=t.replace(/^Dansk høyesterettsdom om yrkesskadeforsikring har medført/i,'For '+name+' har en dansk høyesterettsdom om yrkesskadeforsikring medført');break;
+      case 'workers_comp_current':s=t.replace(/i en bedriftsportefølje/i,'i '+g+' bedriftsportefølje');break;
+      case 'workers_comp_adjusted':{
+        const detail=t.match(/Hos [\s\S]+$/);
+        s=detail?'Den danske yrkesskadeavsetningen påvirker '+g+' rapporterte lønnsomhet. '+detail[0]:t.replace(/^Dansk (yrkesskadeavsetning|avsetning) /i,'Den danske $1 hos '+name+' ');break;
+      }
+      case 'revenue_recognition_base':
+        s=t.replace(/^Fjorårets engangseffekt fra inntektsføring/i,'Fjorårets engangseffekt fra inntektsføring hos '+name);
+        if(s===t)s=t.replace(/fra boligselgerforsikring i sammenligningskvartalet/i,'fra boligselgerforsikring hos '+name+' i sammenligningskvartalet');break;
+      case 'fire_mutual_exit':s=t.replace(/^Avsluttede brannkasseavtaler/i,g+' avsluttede brannkasseavtaler');break;
+      case 'realised_synergies':s=t.replace(/^Integrasjonen av Eika fortsetter/i,'Hos '+name+' fortsetter integrasjonen av Eika');break;
+      case 'expense_reclassification':s=t.replace(/^I en norsk portefølje/i,'Hos '+name);break;
+      case 'personnel_expenses':s=t.replace(/har bidratt til/i,'har hos '+name+' bidratt til');break;
+      case 'lower_revenue_denominator':s=t.replace(/i en dansk bedriftsportefølje/i,'i '+g+' bedriftsportefølje');break;
+      case 'currency_gwp':s=t.replace(/i en kommersiell portefølje/i,'hos '+name);break;
+      case 'uk_volume':s=t.replace(/^Britisk privatforsikring/i,g+' britiske privatforsikring');break;
     }
-    return added;
+    // Keep source company even for unknown future extraction topics.
+    if(s===t)s=attributedInsight({...x,text:t});
+    if(recent){
+      if(/^Brannen i /.test(s))s=s.replace(/^Brannen i /,'Brannen i ').replace(/ (belastet|utgjorde|kostet) /,' $1 i siste kvartal ');
+      else s='I siste kvartal rapporterte '+name+' følgende forhold. '+s;
+    }
+    return s;
   }
-  function richerComments(scoped,market,growth,cr,special,support){
-    const gs=explanatoryText(scoped,'growth_explanation'),ls=explanatoryText(scoped,'loss_explanation'),cs=explanatoryText(scoped,'cost_explanation'),es=explanatoryText(scoped,'event_explanation');
-    if(gs.length){
-      const original=growth.slice(),opening=original[0];
-      growth.splice(0,growth.length,opening);
-      // Preserve the market-wide numerical direction and corroborated
-      // common drivers BEFORE choosing individual-company examples.
-      appendWithin(growth,original.filter(x=>/fra forrige kvartal|HIÅ-tempoet|^Flere selskaper/.test(x)),95,3);
-      const positive=gs.filter(x=>!['restraint','currency'].includes(x.category));
-      const restraint=gs.filter(x=>x.category==='restraint');
-      const priceVolume=positive.find(x=>['pm_product_volumes','pm_price_volume'].includes(x.topic));
-      const first=market==='bm'?(restraint[0]||positive[0]):(priceVolume||positive[0]||restraint[0]);
-      const used=new Set();
-      const offer=x=>{
-        if(!x||used.has(x.company+'|'+x.topic))return;
-        // A generic repeated price/volume statement adds no information
-        // after the common trend. Keep named, substantive exceptions.
-        const keys=insightTrendKeys(x);
-        if(['premium_adjustment','pm_price_volume','group_ytd_price_volume'].includes(x.topic)&&keys.length&&keys.every(k=>(support.get(k)?.size||0)>=2))return;
-        if(appendWithin(growth,[x],95,1))used.add(x.company+'|'+x.topic);
-      };
-      offer(first);
-      if(market==='all')offer(restraint[0]);
-      // Prioritise a distinct causal mechanism rather than another sentence
-      // repeating price or lower volumes. A named counterexample adds value.
-      if(market!=='bm')offer(gs.find(x=>x.category==='distribution'));
-      if(market==='bm'){
-        offer(restraint.find(x=>x.topic==='bm_churn_renewals'||x.topic==='bm_soft_market'));
-        offer(positive.find(x=>x.category==='price'));
-      }else{
-        if(!priceVolume)offer(positive.find(x=>x.category==='price'));
-        if(market==='all')offer(gs.find(x=>x.topic==='uk_volume'));
-      }
-      if(market!=='pm')offer(gs.find(x=>x.category==='currency'));
-      if(market==='pm')offer(gs.find(x=>x.topic==='pm_inflation_moderation'&&!used.has(x.topic)));
-      if(growth.length===1)appendWithin(growth,gs,95,2);
-      if(growth.length===1)appendWithin(growth,original.slice(1),95,2);
+  function appendWithin(target,items,maxWords=116){
+    for(const t of items){
+      if(!t||target.includes(t)||wordCount(target.join(' '))+wordCount(t)>maxWords)continue;
+      target.push(t);
     }
-    if(ls.length||cs.length){
-      const original=cr.slice(),opening=original[0];
-      const component=original.find(x=>x.includes('Skadeprosenten')&&x.includes('kostnadsprosenten'));
-      cr.splice(0,cr.length,opening);
-      if(component){
-        const split=component.includes('Basert på tilgjengelig sammenlignbar splitt.');
-        const text=component.replace(/ Målt som medianendringer på samme utvalg\.| Basert på tilgjengelig sammenlignbar splitt\./,'');
-        cr.push(split?'For tilgjengelig sammenlignbar splitt: '+text:text);
-      }
-      appendWithin(cr,original.filter(x=>/^Flere selskaper/.test(x)),111,2);
-      const adverse=ls.find(x=>x.category==='adverse');
-      const structural=ls.find(x=>['frequency','pricing'].includes(x.category));
-      const temporary=ls.find(x=>['weather','temporary'].includes(x.category));
-      // Explain deterioration first, then the countervailing improvement.
-      // Otherwise cover both the recurring and the temporary claims drivers.
-      if(adverse)appendWithin(cr,[adverse],111,1);
-      if(structural)appendWithin(cr,[structural],111,1);
-      else if(ls[0]&&ls[0]!==adverse)appendWithin(cr,[ls[0]],111,1);
-      if(cs[0])appendWithin(cr,[cs[0]],111,1);
-      // The word budget, not the number of sentences, controls whether a
-      // distinct temporary driver fits. This matters especially when the
-      // adverse, structural and cost drivers all need to be explained.
-      if(temporary&&!cr.includes(attributedInsight(temporary)))appendWithin(cr,[temporary],113,1);
-      if(!ls.length)appendWithin(cr,original.filter(x=>/rapporterer|storskadebelastning/.test(x)),110,1);
-      if(!cs.length&&component){
-        const stable=component.includes('kostnadsprosenten er omtrent uendret');
-        appendWithin(cr,[stable?'Kostnadsandelen er stabil i tilgjengelig splitt; rapportene gir ikke grunnlag for å tilskrive CR-endringen kostnadsbesparelser.':'Kvartalsrapporteringen gir foreløpig ikke en entydig forklaring på kostnadsutviklingen i dette utvalget.'],116,1);
-      }
+  }
+  function growthNarrative(scoped,support,market){
+    const text=mechanism(support,['price','volume'],
+      x=>cap(x)+' går igjen som forklaringer på inntektsutviklingen.',
+      (x,both)=>'I deler av markedet knyttes '+(both?'utviklingen også':'inntektsutviklingen')+' til '+x+'.');
+    if(oneTopic(scoped,'pm_product_volumes')&&market!=='bm')text.push('I deler av privatmarkedet øker volumene særlig innen eiendom, person og reise, mens bilvolumet er mer stabilt.');
+    else if(oneTopic(scoped,'pm_inflation_moderation')&&market!=='bm')text.push('I deler av privatmarkedet avtar bidraget fra prisgrep etter hvert som skadeinflasjonen dempes.');
+    text.push(...mechanism(support,['volume_down','selection','competition'],
+      x=>'Samtidig går '+x+' igjen som forhold som begrenser veksten.',
+      (x,both)=>'Veksten bremses '+(both?'også ':'')+'i deler av '+(market==='pm'?'privatmarkedet':'bedriftsmarkedet')+' av '+x+'.'));
+    if(oneTopic(scoped,'bm_churn_renewals')&&market!=='pm')text.push('Svakere fornyelser og tap av store bedriftskunder demper veksten i enkelte porteføljer, mens SMB-porteføljen utvikler seg bedre der dette er rapportert.');
+    text.push(...mechanism(support,['distribution','customers','policies','retail','retention'],
+      x=>cap(x)+' støtter også utviklingen hos flere aktører.',
+      (x,both)=>'Rapporteringen viser '+(both?'i tillegg ':'')+x+' i deler av markedet.'));
+    const unusual=explanatoryText(scoped,'growth_explanation').filter(x=>!insightTrendKeys(x).length&&!['uk_volume','currency_gwp'].includes(x.topic));
+    if(!text.length)text.push(...unusual.slice(0,2).map(specific));
+    // A materially different growth definition is worth identifying.
+    const currency=oneTopic(scoped,'currency_gwp'),uk=oneTopic(scoped,'uk_volume');
+    if(currency&&market==='bm')text.push(specific(currency));
+    else if(!text.length&&(currency||uk))text.push(specific(currency||uk));
+    return text;
+  }
+  function profitNarrative(scoped,support,scope,market,delta,costDelta){
+    const text=mechanism(support,['frequency','underlying'],
+      x=>cap(x)+' går igjen som forklaringer på skadelønnsomheten i rapportene.',
+      (x,both)=>'I deler av markedet forklares skaderesultatet '+(both?'også ':'')+'med '+x+'.');
+    const adverse=oneTopic(scoped,'workers_comp_adjusted');
+    if(adverse&&delta>.05)text.push(specific(adverse));
+    text.push(...mechanism(support,['weather','large_lower','runoff','reinsurance'],
+      x=>cap(x)+' har også støttet skaderesultatet hos flere aktører.',
+      (x,both)=>'I enkelte porteføljer har '+x+' '+(both?'i tillegg ':'')+'bidratt positivt.'));
+    if(support.has('runoff_lower'))text.push('Svakere avviklingsresultater trekker i motsatt retning i deler av bedriftsmarkedet.');
+    if(support.has('large_higher'))text.push('Større storskadebelastning trekker samtidig ned lønnsomheten der dette er rapportert.');
+    if(adverse&&!(delta>.05))text.push(specific(adverse));
+    const cost=mechanism(support,['cost_control','cost_scale'],
+      x=>cap(x)+' fremheves i flere rapporter.',
+      x=>'I deler av markedet fremheves '+x+'.');
+    text.push(...cost);
+    const regional=oneTopic(scoped,'private_cost_context');
+    if(regional&&scope==='norway'&&market==='pm')text.push('For den samlede privatporteføljen er bedre kostnadsdekning og kostnadsdisiplin rapportert, men bidragene er ikke separat tallfestet for Norge.');
+    const account=oneTopic(scoped,'expense_reclassification')||oneTopic(scoped,'personnel_expenses')||oneTopic(scoped,'lower_revenue_denominator');
+    if(account)text.push(specific(account));
+    if(!text.length){
+      const unknown=explanatoryText(scoped,'loss_explanation').concat(explanatoryText(scoped,'cost_explanation')).filter(x=>!insightTrendKeys(x).length);
+      text.push(...unknown.slice(0,3).map(specific));
     }
-    if(es.length){
-      special.splice(0,special.length);
-      const chosen=[];
-      // Distinguish the fire total from the broader quarterly large-loss
-      // burden. In total views prefer the fire plus a genuinely distinct event.
-      const rank=x=>x.priority+(market==='all'&&x.topic==='named_fire'?12:0)-(market==='all'&&/^(bm_large_loss|pm_fire)$/.test(x.topic)?22:0)+(x.topic==='workers_comp_provision'?8:0);
-      const eventOrder=[...es].sort((a,b)=>rank(b)-rank(a));
-      const family=x=>/^(named_fire|pm_fire|bm_large_loss)$/.test(x.topic)?'large_loss':/workers_comp/.test(x.topic)?'ruling':x.topic;
-      for(const e of eventOrder){
-        if(chosen.some(x=>x.company===e.company&&family(x)===family(e)))continue;
-        chosen.push(e);
+    if(!cost.length&&!account&&!regional&&num(costDelta))text.push(Math.abs(costDelta)<=.05?'Den omtrent uendrede kostnadsandelen gir ikke grunnlag for å forklare CR-endringen med kostnadsbesparelser.':'Rapportene gir foreløpig ingen entydig felles forklaring på kostnadsutviklingen.');
+    return text;
+  }
+  function eventNarrative(scoped,market,support){
+    const es=explanatoryText(scoped,'event_explanation'),chosen=[];
+    const rank=x=>x.priority+(market==='all'&&x.topic==='named_fire'?12:0)-(market==='all'&&/^(bm_large_loss|pm_fire)$/.test(x.topic)?22:0)+(x.topic==='workers_comp_provision'?8:0)-(x.topic==='weather_offset'?35:0);
+    const family=x=>/^(named_fire|pm_fire|bm_large_loss|large_loss_ytd)$/.test(x.topic)?'large_loss':/workers_comp/.test(x.topic)?'ruling':x.topic;
+    for(const e of es.slice().sort((a,b)=>rank(b)-rank(a))){
+      if(chosen.some(x=>x.company===e.company&&family(x)===family(e)))continue;
+      chosen.push(e);
+    }
+    if(!chosen.length){
+      const events=scoped.filter(x=>/^(regulation|material_event|weather|strategy|operations|investment|inflation|competition|large_claims)$/.test(x.theme||'')&&!/lavere storskad|høyere storskad|oppgir netto storskader på/i.test(x.text));
+      for(const e of events)if(!chosen.some(x=>x.company===e.company&&x.text===e.text))chosen.push(e);
+    }
+    const text=[],preferred=chosen.slice(0,3);
+    if(preferred.length>1&&preferred.some(x=>/large_loss|named_fire|pm_fire|bm_large_loss|workers_comp|regulation/.test(x.topic||x.theme)))text.push('Enkelthendelser gir viktige nyanser til bildet av den løpende forsikringsdriften.');
+    const ordered=preferred.filter(x=>x.topic!=='motor_distribution').concat(preferred.filter(x=>x.topic==='motor_distribution'));
+    for(const x of ordered){
+      let t=specific(x);
+      if(x.topic==='motor_distribution'&&text.length){
+        const m=t.match(/^(.+?) skal (.+)$/);
+        if(m)t='På distribusjonssiden skal '+m[1]+' '+m[2];
       }
-      appendWithin(special,chosen,99,3);
+      appendWithin(text,[t],115);
     }
-    for(const arr of [growth,cr,special]){
-      if(arr.length>1)arr.splice(0,arr.length,arr.filter(Boolean).join(' '));
-    }
+    if(!text.length)text.push(...mechanism(support,['large_lower','large_higher'],x=>cap(x)+' er rapportert hos flere aktører.',x=>'I deler av markedet er '+x+' rapportert.'));
+    if(!text.length)text.push('Ingen vesentlig særhendelse er dokumentert for valgt marked og periode.');
+    return text;
   }
   function comments(m,editorial,scope,market,context=null,otherMode=null,priorView=null){
     const rows=m.eligible,period=title(m.period),mode=m.mode||'quarter';
     // Market commentary only uses period-specific reports and results decks.
     // Editorial/news remains available on the existing summary page, not here.
     const scoped=scopedInsights(m,scope,market,context),support=trendEvidence(scoped);
-    const driverRows=scoped.filter(x=>x.theme==='growth_driver'&&Object.hasOwn(DRIVER_LABELS,x.driver)&&
-      /^[0-9a-f]{64}$/.test(x.source_sha256||'')&&Number.isInteger(x.source_page)&&x.source_page>0&&typeof x.evidence==='string'&&x.evidence.length>0);
-    const drivers=new Set(driverRows.map(x=>x.driver));
-    const growth=[],cr=[],special=[];
+    const growth=[],cr=[];
     const comparable=rows.filter(r=>num(r.growth)),med=median(comparable.map(r=>r.growth));
     if(num(med)){
       const positive=comparable.filter(r=>r.growth>.05).length;
@@ -492,22 +510,9 @@
           growth.push('Veksttakten i siste kvartal ligger '+pp(dif)+' '+(dif>0?'over':'under')+' HIÅ-tempoet målt på samme aktører (median).');
       }
     }else growth.push('Inntektsvekst er foreløpig ikke tilgjengelig.');
-    const commonGrowth=commonTrendSentence(support,['price','volume','distribution','customers','policies','retail','retention'],'Flere selskaper rapporterer ');
-    const commonLimits=commonTrendSentence(support,['volume_down','selection','competition'],'Flere selskaper rapporterer også ');
-    appendWithin(growth,[commonGrowth,commonLimits],95,2);
-    const ordinary=Object.fromEntries(Object.entries(DRIVER_LABELS).filter(([k])=>!['uk_lcp_growth','gwp_lcy_higher'].includes(k)));
-    appendWithin(growth,namedDriverSentences(driverRows,ordinary,support),95,3);
-    const namedMetric=(driver,make)=>{
-      const by=new Map();
-      for(const x of driverRows.filter(r=>r.driver===driver&&num(r.reported_change_pct))){
-        if(!by.has(x.company))by.set(x.company,new Set());
-        by.get(x.company).add(x.reported_change_pct);
-      }
-      return [...by].filter(([,v])=>v.size===1).map(([company,v])=>make(pretty(company),[...v][0]));
-    };
-    appendWithin(growth,namedMetric('uk_lcp_growth',(name,v)=>name+': I britisk privatmarked rapporteres '+pct(v)+' årsvekst i LCP-bestanden (selskapets rapporterte bestandsmål).'),95,1);
-    appendWithin(growth,namedMetric('gwp_lcy_higher',(name,v)=>name+': Bruttopremieveksten er '+pct(v)+' i lokal valuta, høyere enn i rapporteringsvaluta. Dette er ikke vekst i antall forsikringer.'),95,1);
-    if(!drivers.size&&comparable.length&&!commonGrowth&&!commonLimits&&!scoped.some(x=>x.theme==='growth_explanation'))growth.push('En sammenlignbar pris- og volumsplitt er foreløpig ikke dokumentert i kvartalsrapportene og presentasjonene for dette utvalget.');
+    const reasons=growthNarrative(scoped,support,market);
+    appendWithin(growth,reasons,110);
+    if(!reasons.length&&comparable.length)appendWithin(growth,['Rapportene gir foreløpig ikke grunnlag for å forklare veksten med en sammenlignbar pris- og volumsplitt.'],110);
     const crRows=rows.filter(r=>num(r.deltas?.combined_ratio));
     const dcr=median(crRows.map(r=>r.deltas.combined_ratio));
     if(num(dcr)){
@@ -517,36 +522,19 @@
       const dl=median(paired.map(r=>r.deltas.loss_ratio)),dc=median(paired.map(r=>r.deltas.expense_ratio));
       if(num(dl)&&num(dc)){
         const change=(label,x)=>label+' er '+(x<-.05?pp(x)+' lavere':x>.05?pp(x)+' høyere':'omtrent uendret');
-        cr.push((paired.length===1?pretty(paired[0].company)+': ':'')+change('Skadeprosenten',dl)+', mens '+change('kostnadsprosenten',dc)+'. '+(paired.length>1?'Målt som medianendringer på samme utvalg.':'Basert på tilgjengelig sammenlignbar splitt.'));
+        cr.push((paired.length===1?'Hos '+pretty(paired[0].company)+' er '+change('skadeprosenten',dl).replace('skadeprosenten er','skadeprosenten'):change('Skadeprosenten',dl))+', mens '+change('kostnadsprosenten',dc)+'. '+(paired.length>1?'Målt som medianendringer på samme utvalg.':'Basert på tilgjengelig sammenlignbar splitt.'));
       }
     }else{
       const levels=rows.filter(r=>num(r.cr)),level=median(levels.map(r=>r.cr));
-      cr.push(num(level)?(levels.length===1?pretty(levels[0].company)+': CR ligger på ':'CR ligger på ')+pct(level)+(levels.length>1?' målt som median':'')+'. Sammenlignbare endringstall mangler.':'CR er foreløpig ikke tilgjengelig.');
+      cr.push(num(level)?(levels.length===1?'Hos '+pretty(levels[0].company)+' ligger CR på ':'CR ligger på ')+pct(level)+(levels.length>1?' målt som median':'')+'. Sammenlignbare endringstall mangler.':'CR er foreløpig ikke tilgjengelig.');
     }
-    const profitEvidence=scoped.filter(x=>x.theme==='profit_driver'&&/^[0-9a-f]{64}$/.test(x.source_sha256||'')&&Number.isInteger(x.source_page)&&x.source_page>0&&typeof x.evidence==='string'&&x.evidence.length);
-    const profitLabels={lower_claim_frequency:'lavere skadefrekvens',underlying_loss_improved:'bedre underliggende skadeprosent',weather_lower:'lavere værskadebelastning',runoff_gains:'avviklingsgevinster'};
-    const commonProfit=commonTrendSentence(support,['frequency','underlying','weather','runoff','large_lower','cost_control'],'Flere selskaper rapporterer ');
-    appendWithin(cr,[commonProfit],111,1);
-    appendWithin(cr,namedDriverSentences(profitEvidence,profitLabels,support),111,2);
-    const lowerNames=new Set(scoped.filter(x=>x.theme==='large_claims'&&/lavere storskad/i.test(x.text)).map(x=>x.company));
-    const higherNames=new Set(scoped.filter(x=>x.theme==='large_claims'&&/høyere storskad/i.test(x.text)).map(x=>x.company));
-    const lowerClaims=lowerNames.size>0,higherClaims=higherNames.size>0;
-    const largeTrend=lowerClaims&&higherClaims&&new Set([...lowerNames,...higherNames]).size>=2?'Storskadeutviklingen varierer mellom aktørene.':'';
-    const largeSpecific=[...lowerNames].filter(n=>lowerNames.size===1).map(n=>pretty(n)+' rapporterer lavere storskadebelastning.').concat([...higherNames].filter(n=>higherNames.size===1).map(n=>pretty(n)+' rapporterer høyere storskadebelastning.'));
-    appendWithin(cr,[largeTrend,...largeSpecific],111,2);
-    // Specific material events must always identify the original issuer.
-    const events=[...scoped.filter(x=>/^(regulation|material_event)$/.test(x.theme||'')),...scoped.filter(x=>/^(weather|strategy|operations|investment|inflation|competition|large_claims)$/.test(x.theme||'')&&!/lavere storskad|høyere storskad|oppgir netto storskader på/i.test(x.text))];
-    for(const e of events){
-      const text=attributedInsight(e);
-      if(special.includes(text))continue;
-      if(e.theme==='large_claims'&&special.some(x=>/Krokstadelva/i.test(x))&&/Krokstadelva/i.test(text))continue;
-      special.push(text);
-      if(special.length>=2)break;
-    }
-    if(!special.length&&(lowerClaims||higherClaims))appendWithin(special,[largeTrend,...largeSpecific,commonTrendSentence(support,['large_lower','large_higher'],'Flere selskaper rapporterer ')],99,2);
-    if(!special.length)special.push('Ingen vesentlig særhendelse er dokumentert for valgt marked og periode.');
-    richerComments(scoped,market,growth,cr,special,support);
-    return [{label:'Inntektsvekst',paragraphs:growth.map(safe)},{label:'CR – skade- og kostnadsprosent',paragraphs:cr.map(safe)},{label:'Enkelthendelser og særtrekk',paragraphs:special.map(safe)}];
+    const paired=crRows.filter(r=>num(r.deltas.loss_ratio)&&num(r.deltas.expense_ratio));
+    const dc=median(paired.map(r=>r.deltas.expense_ratio));
+    const profit=profitNarrative(scoped,support,scope,market,dcr,dc);
+    appendWithin(cr,profit,120);
+    if(!profit.length&&crRows.length)appendWithin(cr,['Rapportene gir ennå ingen entydig forklaring på utviklingen i skade- og kostnadsprosent.'],120);
+    const events=eventNarrative(scoped,market,support);
+    return [{label:'Inntektsvekst',paragraphs:[safe(growth.join(' '))]},{label:'CR – skade- og kostnadsprosent',paragraphs:[safe(cr.join(' '))]},{label:'Enkelthendelser og særtrekk',paragraphs:[safe(events.join(' '))]}];
   }
   const viewKey=(scope,market,mode)=>[scope,market,mode].join('/');
   function makeView(feed,comparison,fx,segments,context,editorial,scope,market,mode,priorView=null){
