@@ -35,7 +35,20 @@ async function main(){
    verify(await page.evaluate(()=>{const a=document.querySelector('#mo-profitability-panel').getBoundingClientRect(),b=document.querySelector('#mo-cr-history').getBoundingClientRect();return b.top>=a.bottom-1&&Math.abs(b.width-a.width)<=1;}),'CR below profitability '+width);
    if(width===390)await screenshot(page,'market_390');
    const toggle=page.locator('#mo-cr-history [data-mo-cr-toggle]');
-   if(await toggle.count()){await toggle.click();await viewport(page,width+' full CR chart');await toggle.click();}
+   verify(await page.locator('#mo-cr-history .mo-line-svg').getAttribute('data-cr-mode')==='all','CR defaults to full history on phone '+width);
+   if(await toggle.count()){await toggle.tap();await viewport(page,width+' focused CR chart');await toggle.tap();}
+   const legend=page.locator('.mo-line-legend-item:not(:disabled)').first();
+   const count=await page.locator('.mo-line-series').count();
+   await legend.tap();
+   verify(await legend.getAttribute('aria-pressed')==='true'&&await page.locator('.mo-line-series[data-muted="true"]').count()===count-1,'Touch legend highlights company '+width);
+   // The focusable SVG point and its transparent hit area share the same tap action.
+   const point=page.locator('.mo-line-series[data-highlighted="true"] .mo-line-point').last();
+   const pointPeriod=await point.getAttribute('data-period');
+   await point.tap({force:true});
+   verify((await page.locator('[data-cr-point-detail]').innerText()).includes(pointPeriod)&&await page.locator('[data-cr-point-detail] a[href^="https://"]').count()===1,'Touch point shows period and source '+width);
+   await legend.tap();
+   verify(await legend.getAttribute('aria-pressed')==='false','Touch legend resets '+width);
+   await viewport(page,width+' interactive CR chart');
    // Actual menu navigation rather than programmatic show() for the first page.
    await page.locator('.exec-mobile-toggle').click();
    await page.locator('#nav-summary').click();

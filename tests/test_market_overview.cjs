@@ -250,7 +250,7 @@ test('market profitability uses five contiguous quarters and all nine issuers wi
  assert.equal(next.periods[0],'Q4 2025');assert.equal(next.series[0].points.at(-1),null);
 });
 
-test('CR chart uses a focused adaptive range, hides only whole extreme series and preserves every source value',()=>{
+test('CR chart defaults to all issuers, offers explicit adaptive focus and preserves every source value',()=>{
  const {crTrendView,trendChart}=require('../scripts/market_overview.js');
  const periods=['Q3 2025','Q4 2025','Q1 2026','Q2 2026','Q3 2026'];
  const fixture={
@@ -265,7 +265,7 @@ test('CR chart uses a focused adaptive range, hides only whole extreme series an
   'Alm. Brand':[82.2,82.49,83.1,101.7,75.3]
  };
  const history={periods,series:Object.entries(fixture).map(([company,values])=>({company,points:values.map(cr=>({cr,source_url:'https://example.com/official.pdf'}))}))};
- const before=JSON.stringify(history),focus=crTrendView(history),full=crTrendView(history,true);
+ const before=JSON.stringify(history),focus=crTrendView(history,false),full=crTrendView(history);
  assert.deepEqual(focus.excluded.map(e=>e.company),['KLP Skadeforsikring']);
  assert.equal(focus.visible.length,8);
  assert.deepEqual(focus.axis,{low:70,high:105,step:5});
@@ -274,16 +274,34 @@ test('CR chart uses a focused adaptive range, hides only whole extreme series an
  assert.ok(focus.axis.high-focus.axis.low<full.axis.high-full.axis.low);
  for(const v of [focus,full])assert.ok(v.visible.every(s=>s.points.every(p=>p.cr>=v.axis.low&&p.cr<=v.axis.high)));
  const html=trendChart(history);
- assert.match(html,/Utvikling i CR · 8 selskaper/);
- assert.match(html,/Vis alle 9/);
- assert.match(html,/KLP Skadeforsikring · Q4 2025/);
- assert.doesNotMatch(html,/class="mo-line-series" data-company="KLP Skadeforsikring"/);
- assert.doesNotMatch(html,/class="mo-line-legend-item" data-company="KLP Skadeforsikring"/);
- assert.match(html,/<tr data-company="KLP Skadeforsikring">/);
- const fullHtml=trendChart(history,true);
- assert.match(fullHtml,/Tilpass utsnitt/);
- assert.match(fullHtml,/class="mo-line-series" data-company="KLP Skadeforsikring"/);
- assert.match(fullHtml,/data-cr="124.019"/);
+ assert.match(html,/Combined ratio – siste fem kvartaler/);
+ assert.match(html,/Tilpass utsnitt/);
+ assert.match(html,/data-cr-mode="all"/);
+ assert.match(html,/class="mo-line-series" data-company="KLP Skadeforsikring"/);
+ assert.match(html,/data-cr="124.019"/);
+ assert.equal((html.match(/class="mo-line-series"/g)||[]).length,9);
+ const focusHtml=trendChart(history,false);
+ assert.match(focusHtml,/Vis alle 9/);
+ assert.match(focusHtml,/KLP Skadeforsikring · Q4 2025/);
+ assert.doesNotMatch(focusHtml,/class="mo-line-series" data-company="KLP Skadeforsikring"/);
+ assert.match(focusHtml,/class="mo-line-legend-item" data-company="KLP Skadeforsikring" data-visible="false"/);
+ assert.match(focusHtml,/<tr data-company="KLP Skadeforsikring">/);
+ const highlighted=trendChart(history,true,true,'KLP Skadeforsikring');
+ assert.match(highlighted,/data-company="KLP Skadeforsikring" data-highlighted="true" data-muted="false"/);
+ assert.equal((highlighted.match(/data-muted="true"/g)||[]).length,8);
+ assert.match(highlighted,/class="mo-line-legend-item" data-company="KLP Skadeforsikring" data-visible="true" aria-pressed="true"/);
+ assert.match(highlighted,/data-period="Q3 2026" data-cr="89.09" data-latest="true"/);
+ assert.match(highlighted,/data-cr-point-detail/);
+ const {crTrendSummary,crTrendComment}=require('../scripts/market_overview.js');
+ const trend=crTrendSummary(history);
+ assert.equal(trend.reported.length,9);
+ assert.equal(trend.paired.length,9);
+ assert.equal(trend.lowest[0].company,'Fremtind');
+ assert.equal(trend.improved[0].company,'Alm. Brand');
+ assert.equal(trend.worsened[0].company,'Frende');
+ assert.ok(trend.medianChange<0);
+ const comment=crTrendComment(history);
+ assert.ok(html.includes(comment)&&focusHtml.includes(comment)&&highlighted.includes(comment),'Visual filters must never change analysis');
  assert.equal(JSON.stringify(history),before,'Source history must never be modified');
  const calm={periods,series:history.series.map(s=>({...s,points:periods.map((_,i)=>({cr:80+i*.2}))}))};
  const calmView=crTrendView(calm);
@@ -400,4 +418,32 @@ test('all nine issuers use three paragraphs and never reuse stale quarter causes
  const later=companyQuarterNarrative('Sampo','Q1 2027',nf,cx);
  assert.match(later.paragraphs[0],/Q1 2027/);
  assert.doesNotMatch(later.paragraphs.join(' '),/SMB-segmentet|FORBIDDEN|Q4 2026/);
+});
+
+
+test('CR trend commentary uses paired reporting cohorts, not stale or unverified values',()=>{
+ const {crTrendSummary,crTrendComment}=require('../scripts/market_overview.js');
+ const p=cr=>({cr,source_url:'https://issuer.example/report.pdf',source_page:3});
+ const history={periods:['Q1 2026','Q2 2026','Q3 2026','Q4 2026','Q1 2027'],series:[
+  {company:'Fremtind',points:[null,null,null,p(90),p(80)]},
+  {company:'Gjensidige',points:[null,null,null,p(85),p(83)]},
+  {company:'Tryg',points:[null,null,null,p(80),p(79)]},
+  {company:'Sampo',points:[null,null,null,null,p(50)]},
+  {company:'KLP Skadeforsikring',points:[null,null,null,p(110),null]},
+  {company:'Alm. Brand',points:[null,null,null,p(75),{cr:1,source_url:'http://unverified.invalid'}]}
+ ]};
+ const result=crTrendSummary(history);
+ assert.equal(result.reported.length,4);
+ assert.equal(result.paired.length,3);
+ assert.equal(result.medianChange,-2);
+ assert.equal(result.spreadChange,-6);
+ assert.equal(result.lowest[0].company,'Sampo');
+ assert.equal(result.worsened.length,0);
+ assert.doesNotMatch(crTrendComment(history),/Størst svekkelse|Alm\. Brand|KLP Skadeforsikring/);
+ assert.match(crTrendComment(history),/Medianen av de individuelle CR-endringene falt med 2,0 prosentpoeng/);
+ const empty={...history,series:history.series.map(s=>({...s,points:s.points.slice(0,4).concat(null)}))};
+ assert.match(crTrendComment(empty),/Ingen kildeverifiserte CR-tall/);
+ const single={...history,series:[history.series[0]]};
+ assert.equal(crTrendSummary(single).medianChange,null);
+ assert.match(crTrendComment(single),/Grunnlaget er for lite/);
 });

@@ -91,7 +91,8 @@ async function main(){
       next:document.querySelectorAll('#mo-calendar-next .mon-cal-row').length,
       labels:[...document.querySelectorAll('#mo-cr-history .mo-line-quarter')].map(x=>x.dataset.period),
       left:[...document.querySelectorAll('#mo-profitability-panel .profit-quarter')].map(x=>x.textContent),
-      companies:[...document.querySelectorAll('.mo-line-legend-item')].map(x=>x.dataset.company),
+      companies:[...document.querySelectorAll('.mo-line-series')].map(x=>x.dataset.company),
+      mode:document.querySelector('#mo-cr-history .mo-line-svg')?.dataset.crMode,
       allCompanies:[...document.querySelectorAll('#mo-cr-history .mo-history-values tbody tr')].map(x=>x.dataset.company),
       axis:[...document.querySelectorAll('#mo-cr-history .mo-line-svg')].map(x=>({low:Number(x.dataset.crLow),high:Number(x.dataset.crHigh),step:Number(x.dataset.crStep)}))[0],
       pointValues:[...document.querySelectorAll('#mo-cr-history .mo-line-point')].map(x=>Number(x.dataset.cr)),
@@ -104,22 +105,37 @@ async function main(){
   check('Both market charts display the same five consecutive periods',marketSections.labels.length===5&&JSON.stringify(marketSections.labels)===JSON.stringify(marketSections.left)&&marketSections.labels.at(-1)===marketArchive.active_period,JSON.stringify(marketSections));
   check('CR source table preserves all nine issuers',marketSections.allCompanies.length===9&&new Set(marketSections.allCompanies).size===9,JSON.stringify(marketSections));
   check('Adaptive CR chart contains every visible source point',marketSections.companies.length>0&&marketSections.points>0&&marketSections.axis&&marketSections.pointValues.every(v=>v>=marketSections.axis.low&&v<=marketSections.axis.high),JSON.stringify(marketSections.axis));
+  check('CR chart starts with every available issuer',marketSections.mode==='all'&&marketSections.companies.length===new Set(marketSections.companies).size&&marketSections.companies.every(c=>marketSections.allCompanies.includes(c)),JSON.stringify(marketSections));
+  if(marketArchive.active_period==='Q3 2026')check('Baseline CR chart starts with all nine',marketSections.companies.length===9);
+  const analysis=await page.locator('[data-cr-analysis]').innerText();
+  check('Source-based CR analysis exists',analysis.includes('Utvikling i forsikringsmarginene')&&analysis.includes(marketArchive.active_period));
   const chartToggle=page.locator('#mo-cr-history [data-mo-cr-toggle]');
   if(await chartToggle.count()){
-    const before=marketSections.companies.slice(),focusedSpan=marketSections.axis.high-marketSections.axis.low;
     await chartToggle.click();
-    const all=await page.evaluate(()=>{const el=document.querySelector('#mo-cr-history .mo-line-svg');return {names:[...document.querySelectorAll('.mo-line-legend-item')].map(x=>x.dataset.company),span:Number(el.dataset.crHigh)-Number(el.dataset.crLow),points:[...document.querySelectorAll('#mo-cr-history .mo-line-point')].map(x=>[x.dataset.company,Number(x.dataset.cr)]),mode:el.dataset.crMode};});
-    check('Show all restores complete CR series without truncation',all.mode==='all'&&all.names.length>before.length&&all.names.every(n=>marketSections.allCompanies.includes(n))&&all.span>focusedSpan,JSON.stringify(all));
-    if(marketArchive.active_period==='Q3 2026'&&all.points.some(([n,v])=>n==='KLP Skadeforsikring'&&v>120)){
-      check('Q3 baseline excludes extreme KLP only and uses tighter five-point CR scale',before.length===8&&!before.includes('KLP Skadeforsikring')&&all.names.length===9&&marketSections.axis.low===70&&marketSections.axis.high===105&&marketSections.axis.step===5,JSON.stringify({before,axis:marketSections.axis}));
+    const focus=await page.evaluate(()=>{const el=document.querySelector('#mo-cr-history .mo-line-svg');return {names:[...document.querySelectorAll('.mo-line-series')].map(x=>x.dataset.company),span:Number(el.dataset.crHigh)-Number(el.dataset.crLow),axis:{low:Number(el.dataset.crLow),high:Number(el.dataset.crHigh),step:Number(el.dataset.crStep)},mode:el.dataset.crMode};});
+    check('Optional focused view narrows the range and discloses excluded series',focus.mode==='focus'&&focus.names.length<marketSections.companies.length&&focus.span<marketSections.axis.high-marketSections.axis.low&&await page.locator('.mo-cr-note').count()===1,JSON.stringify(focus));
+    if(marketArchive.active_period==='Q3 2026'){
+      check('Q3 baseline optional focus excludes extreme KLP only',focus.names.length===8&&!focus.names.includes('KLP Skadeforsikring')&&focus.axis.low===70&&focus.axis.high===105&&focus.axis.step===5,JSON.stringify(focus));
     }
+    check('Focus never changes financial analysis',await page.locator('[data-cr-analysis]').innerText()===analysis);
     await chartToggle.click();
-    check('Adaptive CR chart restored after full view',JSON.stringify(await page.locator('.mo-line-legend-item').evaluateAll(els=>els.map(x=>x.dataset.company)))===JSON.stringify(before));
+    check('Show all restores complete CR series without truncation',JSON.stringify(await page.locator('.mo-line-series').evaluateAll(els=>els.map(x=>x.dataset.company)))===JSON.stringify(marketSections.companies));
   }
+  const chosen=marketSections.companies[0];
+  const legend=page.locator('.mo-line-legend-item').filter({hasText:chosen==='Sampo'?'Sampo':chosen});
+  await legend.click();
+  check('Legend highlights one company without dropping any source series',await legend.getAttribute('aria-pressed')==='true'&&await page.locator('.mo-line-series[data-highlighted="true"]').count()===1&&await page.locator('.mo-line-series[data-muted="true"]').count()===marketSections.companies.length-1);
+  check('Highlight never changes financial analysis',await page.locator('[data-cr-analysis]').innerText()===analysis);
+  const point=page.locator('.mo-line-series[data-highlighted="true"] .mo-line-point').last();
+  const pointPeriod=await point.getAttribute('data-period');
+  await point.focus();
+  check('Focused data point displays period, CR and source', (await page.locator('[data-cr-point-detail]').innerText()).includes(pointPeriod)&&await page.locator('[data-cr-point-detail] a[href^="https://"]').count()===1);
+  await legend.click();
+  check('Legend selection can be reset',await legend.getAttribute('aria-pressed')==='false'&&await page.locator('.mo-line-series[data-muted="true"]').count()===0);
   check('Market report calendar partitions all nine issuers',marketSections.pending+marketSections.next===9,JSON.stringify(marketSections));
   if(marketArchive.periods[marketArchive.active_period].views['group/all/quarter'].model.reported===9)check('No pending calendar when all nine have reported',await page.locator('#mo-calendar-pending').count()===0&&marketSections.next===9);
   await page.locator('#mo-profitability-panel select').selectOption('Tryg');
-  check('Market profitability selector works without changing CR chart',await page.locator('#mo-profitability-panel h2').innerText()==='Utvikling i lønnsomhet · Tryg'&&JSON.stringify(await page.locator('.mo-line-legend-item').evaluateAll(els=>els.map(x=>x.dataset.company)))===JSON.stringify(marketSections.companies));
+  check('Market profitability selector works without changing CR chart',await page.locator('#mo-profitability-panel h2').innerText()==='Utvikling i lønnsomhet · Tryg'&&JSON.stringify(await page.locator('.mo-line-series').evaluateAll(els=>els.map(x=>x.dataset.company)))===JSON.stringify(marketSections.companies));
   await page.locator('#mo-profitability-panel select').selectOption('Fremtind');
   await page.screenshot({path:'data/browser_market_overview.png',fullPage:true});
   report.screenshots.push('data/browser_market_overview.png');
