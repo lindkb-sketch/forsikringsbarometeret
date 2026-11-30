@@ -14,6 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from verify_nine_document_bytes import COMPANIES, approved, download, period_matches, ISSUER_TEXT
+from audit_financials import non_net_loss_label
 
 ROOT=Path(__file__).resolve().parents[1]
 OUTPUT=ROOT/'data/nine_document_metric_reconciliation.json'
@@ -46,6 +47,7 @@ def extract_unambiguous(lines,metric,expected=None):
     labels=LABELS.get(metric,())
     matches=[]
     for line in lines:
+        if metric=='loss_ratio' and non_net_loss_label(line):continue
         if not any(re.search(p,line,re.I) for p in labels):continue
         # A label must be followed by exactly one numeric field on this line.
         # Many official tables have multiple period columns; these are ambiguous.
@@ -75,6 +77,7 @@ def extract_explicit_quarter_column(lines,metric,year,quarter):
         for candidate in lines[i+1:i+35]:
             cells=re.split(r'\s{2,}|\t+',candidate.strip())
             if len(cells)!=len(columns):continue
+            if metric=='loss_ratio' and non_net_loss_label(cells[0]):continue
             if not any(re.search(p,cells[0],re.I) for p in labels):continue
             if re.fullmatch(r'[-+]?\d+(?:[.,]\d+)?\s*%?',cells[target].strip()):
                 matches.append(parse_number(cells[target].replace('%','').strip()))
