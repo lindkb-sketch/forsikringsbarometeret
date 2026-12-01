@@ -24,6 +24,10 @@ async function main(){
    await page.waitForFunction(()=>window.FBQuarterly?.period&&document.querySelector('#market-overview[data-period]:not([data-period=""])'),null,{timeout:45000});
    await page.evaluate(()=>FBMarketOverview.refresh());
    await viewport(page,width+' home');
+   verify(await page.locator('.mo-mobile-scale').innerText().then(x=>x.includes('Combined ratio (%)')),'Explicit mobile bar units '+width);
+   verify(await page.locator('.mo-mobile-cr').first().innerText().then(x=>x.startsWith('CR ')),'Explicit CR value label '+width);
+   verify(await page.locator('.mo-history-values a,.mo-cr-comment-sources,.mo-cr-analysis-basis,.profit-foot').count()===0,'Clean market presentation '+width);
+   verify(await page.locator('.profit-axis-title').first().innerText().then(x=>x.includes('(%)'))&&await page.locator('.profit-axis span').count()===3,'Profitability has percent axis '+width);
    const home=await page.evaluate(()=>{
     const bar=document.querySelector('.mo-bars'),chart=document.querySelector('#mo-cr-history .mo-line-svg'),area=document.querySelector('.mo-line-scroll');
     const labels=chart?[...chart.querySelectorAll('.mo-line-quarter')].map(x=>{const b=x.getBBox();return [b.x,b.x+b.width]}):[];
@@ -46,7 +50,7 @@ async function main(){
    const point=page.locator('.mo-line-series[data-highlighted="true"] .mo-line-point').last();
    const pointPeriod=await point.getAttribute('data-period');
    await point.tap({force:true});
-   verify((await page.locator('[data-cr-point-detail]').innerText()).includes(pointPeriod)&&await page.locator('[data-cr-point-detail] a[href^="https://"]').count()===1,'Touch point shows period and source '+width);
+   verify((await page.locator('[data-cr-point-detail]').innerText()).includes(pointPeriod)&&await page.locator('[data-cr-point-detail] a').count()===0,'Touch point shows period without source clutter '+width);
    await legend.tap();
    verify(await legend.getAttribute('aria-pressed')==='false','Touch legend resets '+width);
    await viewport(page,width+' interactive CR chart');
@@ -55,7 +59,7 @@ async function main(){
     verify(await page.locator('[data-mo-trend-metric="'+metric+'"]').getAttribute('aria-pressed')==='true'&&await page.locator('.mo-line-svg').getAttribute('data-trend-metric')===metric,'Mobile metric selector '+label+' '+width);
     verify((await page.locator('#mo-cr-history h2').innerText()).includes(label)&&(await page.locator('#mo-cr-history h2').innerText()).includes('Gruppe/konsern')&&await page.locator('.mo-line-quarter').count()===5,'Mobile five quarters '+label+' '+width);
     await page.locator('.mo-line-point').first().focus();
-    verify((await page.locator('[data-cr-point-detail]').innerText()).includes(label)&&await page.locator('[data-cr-point-detail] a[href^="https://"]').count()===1,'Mobile metric point detail '+label+' '+width);
+    verify((await page.locator('[data-cr-point-detail]').innerText()).includes(label)&&await page.locator('[data-cr-point-detail] a').count()===0,'Mobile metric point detail '+label+' '+width);
     await viewport(page,width+' '+label+' chart');
    }
    await page.locator('[data-mo-trend-metric="cr"]').tap();
@@ -64,6 +68,7 @@ async function main(){
    await page.locator('#nav-summary').click();
    await page.waitForFunction(()=>document.querySelector('#results-comparison table tbody tr'));
    await viewport(page,width+' summary');
+   verify(await page.locator('.revenue-basis-notes,.financial-documentation').count()===0,'Clean mobile comparison '+width);
    verify(await page.locator('#results-comparison td[data-mobile-label]').count()>0,'Comparison cards have visible metric labels');
    verify(await page.locator('#results-comparison td[data-mobile-label="Netto skadeprosent"]').count()>0,'Mobile result table labels net loss ratio '+width);
    verify(await page.locator('#app table').count()===1&&await page.locator('#app .mon-calendar,#app .quarter-comment,#app .dynamic-kpis,#media-news,#nine-company-kpi-comparison').count()===0,'Only result comparison on phone '+width);
@@ -77,6 +82,9 @@ async function main(){
      verify((await page.locator('.company-profitability h2').innerText()).includes('Gruppe/konsern'),title+' has explicit group scope');
      verify(await page.locator('.company-profitability select').count()===0,title+' chart is issuer locked');
      verify(await page.locator('.company-financial-card[data-financial-metric="loss_ratio"]').innerText().then(x=>x.includes('Netto skadeprosent')),title+' uses net loss ratio label');
+     verify(await page.locator('.quarter-comment a,.company-segments a,.financial-documentation,.stock-fineprint,.profit-foot,p.notice a').count()===0,title+' clean company page');
+     verify(await page.locator('.company-profitability .profit-axis span').count()===3,title+' has labeled percent scale');
+     if(await page.locator('.stock-chart-frame svg').count())verify(await page.locator('.stock-axis-unit').innerText().then(x=>/^Kurs \((NOK|DKK|SEK|EUR)\)$/.test(x)),title+' stock axis identifies currency');
      const layout=await page.evaluate(()=>{
       const tables=[...document.querySelectorAll('.company-segments table')],grid=document.querySelector('.kpi-seven.dynamic-kpis');
       const overflow=el=>el.scrollWidth>el.clientWidth+2;
@@ -95,6 +103,8 @@ async function main(){
    await page.locator('#admin-overlay').getByRole('button',{name:'Lukk ×',exact:true}).click();
    await page.goto(new URL('#metode',BASE).href,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.querySelector('#nav-methodology.active')&&window.FBQuarterly?.period);
+   await page.waitForFunction(()=>document.querySelectorAll('[data-doc-company]').length===9);
+   verify(await page.locator('[data-history-documentation]').count()===3,width+' centralized history source tables');
    await viewport(page,width+' methodology');
    verify(errors.length===0,width+' browser runtime errors',errors.join('; '));
    await page.close();

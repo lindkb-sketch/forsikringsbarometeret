@@ -451,7 +451,7 @@ test('CR trend commentary uses paired reporting cohorts, not stale or unverified
 
 
 test('five-quarter selector uses actual net loss and expense components, source links and gaps',()=>{
- const {trendMetricHistory,trendChart,crTrendSummary,crTrendComment}=require('../scripts/market_overview.js');
+ const {trendMetricHistory,trendChart,crTrendSummary,crTrendComment,historyValues}=require('../scripts/market_overview.js');
  const periods=['Q4 2025','Q1 2026','Q2 2026','Q3 2026','Q4 2026'];
  const p=(cr,loss,cost)=>({cr,loss,cost,source_url:'https://issuer.example/cr.pdf',source_page:2,
    metricEvidence:{cr:{source_url:'https://issuer.example/cr.pdf',source_page:2},loss:{source_url:'https://issuer.example/net.pdf',source_page:4},cost:{source_url:'https://issuer.example/cost.pdf',source_page:5}}});
@@ -471,12 +471,14 @@ test('five-quarter selector uses actual net loss and expense components, source 
  assert.match(loss,/Netto skadeprosent – siste fem kvartaler · Gruppe\/konsern/);
  assert.match(loss,/data-trend-metric="loss"/);
  assert.match(loss,/data-metric="loss" data-value="62"/);
- assert.match(loss,/https:\/\/issuer.example\/net.pdf/);
- assert.doesNotMatch(loss,/100 % = teknisk balansepunkt/);
+ assert.doesNotMatch(loss,/https:\/\/issuer.example\/net.pdf/);
+ assert.match(historyValues(trendMetricHistory(history,'loss'),'loss',true),/https:\/\/issuer.example\/net.pdf/);
+ assert.doesNotMatch(loss,/100 % · teknisk balansepunkt/);
  assert.match(cost,/Kostnadsprosent – siste fem kvartaler · Gruppe\/konsern/);
  assert.match(cost,/data-metric="cost" data-value="20"/);
- assert.match(cost,/https:\/\/issuer.example\/cost.pdf/);
- assert.doesNotMatch(cost,/100 % = teknisk balansepunkt/);
+ assert.doesNotMatch(cost,/https:\/\/issuer.example\/cost.pdf/);
+ assert.match(historyValues(trendMetricHistory(history,'cost'),'cost',true),/https:\/\/issuer.example\/cost.pdf/);
+ assert.doesNotMatch(cost,/100 % · teknisk balansepunkt/);
  assert.equal(crTrendSummary(history,'loss').reported.length,2);
  assert.equal(crTrendSummary(history,'loss').paired.length,2);
  assert.equal(crTrendSummary(history,'cost').improved.length,0);
@@ -529,4 +531,24 @@ test('company briefs retain documented explanations, never numerical KPI repetit
  assert.match(article.paragraphs.join(' '),/yrkesskadedommen/);
  assert.doesNotMatch(article.paragraphs.join(' '),/75 %|100 MDKK/);
  assert.ok(article.sources.some(s=>s.page===5));
+});
+
+
+test('central source catalog preserves official documents, historical periods, pages and entity boundaries',()=>{
+ const {documentCatalog}=require('../scripts/market_overview.js');
+ const feed={observations:rows('Fremtind',1200,81,61,20,'NOKm','group',null,2026,3)};
+ const url=feed.observations[0].source_url;
+ const extra=[{company:'Frende',scope:'subsidiary',source_url:'https://issuer.example/sub.pdf',source_page:4,source_document_period:'Q3 2026'}];
+ const archive={periods:{'Q4 2025':{views:{'group/all/quarter':{sources:[{name:'KLP Skadeforsikring',url:'https://issuer.example/old.pdf',page:6}]}}}}};
+ const editorial={periods:{'Q3 2026':{by_company:{Fremtind:{period:'Q3 2026',source_url:url,editorial_review:{verified:true,period:'Q3 2026',source_url:'https://issuer.example/review'}}}}}};
+ const stocks={prices:{Tryg:{source_url:'https://issuer.example/stock'}}};
+ const docs=documentCatalog(feed,null,null,{},archive,extra,editorial,stocks);
+ assert.equal(docs.length,9);
+ const get=(name,url)=>docs.find(c=>c.company===name).documents.find(d=>d.url===url);
+ assert.equal(docs.find(c=>c.company==='Fremtind').documents.filter(d=>d.url===url).length,1);
+ assert.ok(get('Fremtind',url).pages.length);
+ assert.ok(get('Fremtind','https://issuer.example/review').kinds.includes('Kvartalsomtale'));
+ assert.ok(get('Frende','https://issuer.example/sub.pdf').kinds.includes('Frende Skadeforsikring AS'));
+ assert.deepEqual(get('KLP Skadeforsikring','https://issuer.example/old.pdf').periods,['Q4 2025']);
+ assert.ok(get('Tryg','https://issuer.example/stock').kinds.includes('Aksjekurser'));
 });
