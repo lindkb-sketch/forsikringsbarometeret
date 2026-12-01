@@ -2,13 +2,24 @@
 """Validate report-only observations; derive revenue growth; write machine-readable audit.
 Never replace last published data with incomplete or invalid updates.
 """
-import json, math, sys
+import json, math, re, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 DATA=ROOT/"data"/"financial_observations.json"
 OUT=ROOT/"data"/"financial_audit.json"
 COMPANIES={"Fremtind","Gjensidige","Tryg","Sampo","Frende","Protector","Storebrand"}
 METRICS={"insurance_revenue","insurance_revenue_growth","insurance_service_result","combined_ratio","loss_ratio","expense_ratio","return_on_equity","solvency_ratio","profit_before_tax"}
+# The ordinary published loss_ratio is net of reinsurance on the issuer's
+# definition. Existing issuer-specific parsers establish the basis; reject
+# explicitly gross, underlying or adjusted metrics even if CR reconciles.
+NON_NET_LOSS_LABEL=re.compile(
+    r'\b(?:gross|underlying(?:\s+frequency)?|adjusted)\s+(?:claims|loss|risk)\s+ratio\b|'
+    r'\b(?:claims|loss|risk)\s+ratio\s*,?\s*(?:gross|underlying|adjusted)\b|'
+    r'\b(?:brutto|underliggende|justert)\s+skadeprosent\b|'
+    r'\bskadeprosent\s*,?\s*(?:brutto|underliggende|justert)\b',re.I)
+def non_net_loss_label(value):
+    return bool(NON_NET_LOSS_LABEL.search(str(value or '')))
+
 def audit(data):
     errors=[]; warnings=[]; records=data.get("observations",[])
     seen={}; calculated=[]
@@ -23,6 +34,8 @@ def audit(data):
         # Never combine differently denominated monetary figures or treat a
         # percentage as currency in the published comparison.
         metric=r.get("metric")
+        if metric=="loss_ratio" and any(non_net_loss_label(r.get(k)) for k in ("source_label","source_definition")):
+            errors.append(f"{label}: gross or underlying loss ratio cannot be published as net loss ratio")
         unit=str(r.get("unit") or "").strip()
         percent_metrics={"combined_ratio","loss_ratio","expense_ratio","return_on_equity","solvency_ratio","insurance_revenue_growth"}
         if metric in percent_metrics and unit and unit not in ("%", "percent", "percentage"):

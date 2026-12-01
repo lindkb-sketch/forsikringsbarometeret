@@ -52,6 +52,17 @@ def obs(scope,year,quarter,period,metric,value,page,url,sha,definition,entity,do
         status='reported',source_url=url,source_page=page,source_type='official_quarterly_report',
         source_sha256=sha,source_document_period=f'Q{document_quarter} {document_year}',source_entity=entity,source_definition=definition)
 
+def validate_net_claims_ratio(premiums,claims,ratios):
+    """Storebrand Insurance APM: claims f.o.a. / premiums f.o.a.
+    Whole-percent ratios and million-NOK amounts are rounded; preserve the
+    reported figure rather than substitute a calculated ratio.
+    """
+    if len(premiums)!=len(claims) or len(premiums)!=len(ratios):
+        raise ValueError('Storebrand net claims columns differ')
+    for p,c,r in zip(premiums,claims,ratios):
+        if p<=0 or c>0 or abs(-100*c/p-r)>.6:
+            raise ValueError('Storebrand reported claims ratio does not reconcile with claims/premiums f.o.a.')
+
 def parse_group(path,url=GROUP_ARCHIVE,year=2026,quarter=3):
     texts,sha=pages(path,'Storebrand Group',year)
     if quarter in (1,2):return parse_group_early(path,url,year,quarter)
@@ -80,6 +91,7 @@ def parse_group(path,url=GROUP_ARCHIVE,year=2026,quarter=3):
     # may split its long label. Reconstruct from the three reported lines.
     premiums=row(t,'Insurance premiums f.o.a.',column_count,english)
     claims=row(t,'Claims f.o.a.',column_count,english)
+    validate_net_claims_ratio(premiums,claims,row(t,'Claims ratio',column_count,english))
     costs=row(t,'Operational cost',column_count,english)
     operating=[round(a+b+c,5) for a,b,c in zip(premiums,claims,costs)]
 
@@ -187,6 +199,7 @@ def parse_group_early(path,url=GROUP_ARCHIVE,year=2026,quarter=1):
         result.append(obs('group',year,quarter,'quarter',metric,vals[0],page+1,url,sha,definition,'Storebrand ASA / Insurance segment',year,quarter))
     p=row(section,'Insurance premiums f.o.a.',count,english)
     c=row(section,'Claims f.o.a.',count,english)
+    validate_net_claims_ratio(p,c,row(section,'Claims ratio',count,english))
     o=row(section,'Operational cost',count,english)
     earnings=round(p[0]+c[0]+o[0],5)
     result.append(obs('group',year,quarter,'quarter','insurance_service_result',

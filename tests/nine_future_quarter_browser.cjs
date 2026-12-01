@@ -22,6 +22,8 @@ const norm=v=>String(v).replace(/[\s\u00a0\u202f]/g,'').replace(/−/g,'-');
     {names,label},{timeout:35000});
    await page.waitForFunction(label=>document.getElementById('market-overview')?.dataset.period===label&&
       document.querySelector('#mo-cr-history .mo-history-values tbody')?.children.length===9,label,{timeout:20000});
+   assert.match(await page.locator('#mo-cr-history h2').innerText(),/Gruppe\/konsern/);
+   assert.match(await page.locator('#mo-profitability-panel h2').innerText(),/Gruppe\/konsern/);
    const latest=page.locator('#mo-cr-history .mo-history-values tbody tr');
    assert.equal(await latest.count(),9);
    for(const c of data.companies){
@@ -30,6 +32,18 @@ const norm=v=>String(v).replace(/[\s\u00a0\u202f]/g,'').replace(/−/g,'-');
     const v=Number(norm(cell).replace('%','').replace(',','.'));
     assert.ok(Math.abs(v-c.metrics.combined_ratio)<0.11,c.company+' latest isolated CR graph mismatch');
    }
+   for(const [metric,key] of [['loss','loss_ratio'],['cost','expense_ratio']]){
+    await page.locator('[data-mo-trend-metric="'+metric+'"]').click();
+    assert.equal(await page.locator('.mo-line-svg').getAttribute('data-trend-metric'),metric);
+    assert.match(await page.locator('#mo-cr-history h2').innerText(),/Gruppe\/konsern/);
+    assert.equal(await page.locator('.mo-line-quarter').count(),5);
+    for(const c of data.companies){
+     const values=await page.locator('.mo-line-point[data-latest="true"]').evaluateAll((els,name)=>els.filter(e=>e.dataset.company===name).map(e=>Number(e.dataset.value)),c.company);
+     assert.equal(values.length,1,c.company+' '+metric+' future component missing');
+     assert.ok(Math.abs(values[0]-c.metrics[key])<1e-8,c.company+' '+label+' '+metric+' future component mismatch');
+    }
+   }
+   await page.locator('[data-mo-trend-metric="cr"]').click();
    await page.evaluate(()=>show('methodology',true));
    const table=page.locator('#nine-company-kpi-comparison tbody');
    await table.waitFor({state:'visible',timeout:15000});
@@ -59,7 +73,9 @@ const norm=v=>String(v).replace(/[\s\u00a0\u202f]/g,'').replace(/−/g,'-');
     assert.ok((await article.innerText()).includes(label),c.company+' stale article period');
     const paragraphs=await article.locator('p').allTextContents();
     assert.ok(paragraphs.length>=4&&paragraphs.slice(0,3).every(p=>p.trim().length>25),c.company+' article incomplete');
+    assert.ok(await page.evaluate(({paragraphs,label})=>paragraphs.slice(0,3).every(p=>FBMarketOverview.companyBriefIsQualitative(p,label)),{paragraphs,label}),c.company+' '+label+' quarterly article repeats KPI figures');
     assert.ok(await article.locator('a[href^="https://"]').count()>0,c.company+' article missing source');
+    assert.match(await page.locator('.company-profitability h2').innerText(),/Gruppe\/konsern/);
     const graph=page.locator('.company-profitability .profit-quarter');
     assert.equal(await graph.count(),5,c.company+' chart missing quarters');
     assert.equal((await graph.last().textContent()).trim(),label,c.company+' graph stale');

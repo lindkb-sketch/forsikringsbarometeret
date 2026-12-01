@@ -274,7 +274,7 @@ test('CR chart defaults to all issuers, offers explicit adaptive focus and prese
  assert.ok(focus.axis.high-focus.axis.low<full.axis.high-full.axis.low);
  for(const v of [focus,full])assert.ok(v.visible.every(s=>s.points.every(p=>p.cr>=v.axis.low&&p.cr<=v.axis.high)));
  const html=trendChart(history);
- assert.match(html,/Combined ratio – siste fem kvartaler/);
+ assert.match(html,/Combined ratio – siste fem kvartaler · Gruppe\/konsern/);
  assert.match(html,/Tilpass utsnitt/);
  assert.match(html,/data-cr-mode="all"/);
  assert.match(html,/class="mo-line-series" data-company="KLP Skadeforsikring"/);
@@ -397,7 +397,7 @@ test('commentary names each exceptional issuer and puts shared trends first',()=
 });
 
 test('all nine issuers use three paragraphs and never reuse stale quarter causes',()=>{
- const {companyQuarterNarrative}=require('../scripts/market_overview.js');
+ const {companyQuarterNarrative,companyBriefIsQualitative}=require('../scripts/market_overview.js');
  const companies=['Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand','KLP Skadeforsikring','Alm. Brand'];
  const make=(year,q,rev,cr)=>companies.flatMap(c=>rows(c,rev,cr,cr-20,20,'NOKm','group',null,year,q).concat({...rows(c,rev,cr,cr-20,20,'NOKm','group',null,year,q)[0],metric:'insurance_service_result',value:rev*(100-cr)/100}));
  const f={observations:[...make(2026,4,1200,81),...make(2025,4,1000,85)]};
@@ -409,6 +409,7 @@ test('all nine issuers use three paragraphs and never reuse stale quarter causes
    assert.ok(x.paragraphs.every(p=>p.trim().length>25));
    assert.ok(x.sources.length);assert.match(x.paragraphs[0],/Q4 2026/);
    assert.doesNotMatch(x.paragraphs.join(' '),/FORBIDDEN/);
+   assert.ok(x.paragraphs.every(p=>companyBriefIsQualitative(p,'Q4 2026')),c+' must not repeat KPI values');
    assert.equal(companyQuarterNarrative(c,'Q1 2027',f,cx),null);
  }
  const sam=companyQuarterNarrative('Sampo','Q4 2026',f,cx);
@@ -446,4 +447,86 @@ test('CR trend commentary uses paired reporting cohorts, not stale or unverified
  const single={...history,series:[history.series[0]]};
  assert.equal(crTrendSummary(single).medianChange,null);
  assert.match(crTrendComment(single),/Grunnlaget er for lite/);
+});
+
+
+test('five-quarter selector uses actual net loss and expense components, source links and gaps',()=>{
+ const {trendMetricHistory,trendChart,crTrendSummary,crTrendComment}=require('../scripts/market_overview.js');
+ const periods=['Q4 2025','Q1 2026','Q2 2026','Q3 2026','Q4 2026'];
+ const p=(cr,loss,cost)=>({cr,loss,cost,source_url:'https://issuer.example/cr.pdf',source_page:2,
+   metricEvidence:{cr:{source_url:'https://issuer.example/cr.pdf',source_page:2},loss:{source_url:'https://issuer.example/net.pdf',source_page:4},cost:{source_url:'https://issuer.example/cost.pdf',source_page:5}}});
+ const history={periods,series:[
+  {company:'Fremtind',points:[p(80,60,20),null,p(83,62,21),p(81,64,17),p(82,62,20)]},
+  {company:'Tryg',points:[p(84,70,14),null,null,p(84,67,17),p(83,65,18)]},
+  {company:'KLP Skadeforsikring',points:[null,null,null,p(100,88,12),p(90,null,null)]}
+ ]};
+ const unchanged=JSON.stringify(history);
+ assert.deepEqual(trendMetricHistory(history,'loss').series[0].points.map(p=>p?.cr??null),[60,null,62,64,62]);
+ assert.deepEqual(trendMetricHistory(history,'cost').series[0].points.map(p=>p?.cr??null),[20,null,21,17,20]);
+ assert.equal(trendMetricHistory(history,'loss').series[0].points.at(-1).source_page,4);
+ assert.equal(trendMetricHistory(history,'cost').series[0].points.at(-1).source_page,5);
+ assert.equal(trendMetricHistory(history,'loss').series[2].points.at(-1),null);
+ const cr=trendChart(history),loss=trendChart(history,true,false,null,'loss'),cost=trendChart(history,true,true,null,'cost');
+ assert.match(cr,/data-mo-trend-metric="cr" aria-pressed="true"/);
+ assert.match(loss,/Netto skadeprosent – siste fem kvartaler · Gruppe\/konsern/);
+ assert.match(loss,/data-trend-metric="loss"/);
+ assert.match(loss,/data-metric="loss" data-value="62"/);
+ assert.match(loss,/https:\/\/issuer.example\/net.pdf/);
+ assert.doesNotMatch(loss,/100 % = teknisk balansepunkt/);
+ assert.match(cost,/Kostnadsprosent – siste fem kvartaler · Gruppe\/konsern/);
+ assert.match(cost,/data-metric="cost" data-value="20"/);
+ assert.match(cost,/https:\/\/issuer.example\/cost.pdf/);
+ assert.doesNotMatch(cost,/100 % = teknisk balansepunkt/);
+ assert.equal(crTrendSummary(history,'loss').reported.length,2);
+ assert.equal(crTrendSummary(history,'loss').paired.length,2);
+ assert.equal(crTrendSummary(history,'cost').improved.length,0);
+ assert.match(crTrendComment(history,'loss'),/netto skadeprosent/);
+ assert.match(crTrendComment(history,'cost'),/kostnadsprosent/);
+ assert.ok(loss.includes(crTrendComment(history,'loss')));
+ assert.ok(trendChart(history,false,false,'Tryg','loss').includes(crTrendComment(history,'loss')));
+ const empty={periods,series:[{company:'Fremtind',points:periods.map(()=>({cr:80,source_url:'https://issuer.example/report.pdf'}))}]};
+ assert.match(trendChart(empty,true,false,null,'loss'),/data-mo-trend-metric="cr"/);
+ assert.match(trendChart(empty,true,false,null,'loss'),/Ingen kildeverifiserte historiske tall/);
+ assert.equal(JSON.stringify(history),unchanged);
+});
+
+test('explicit gross and underlying source rows cannot become net history points',()=>{
+ const {profitabilityHistory}=require('../scripts/market_overview.js');
+ const base=rows('Fremtind',100,80,60,20,'NOKm','group',null,2026,3);
+ for(const label of ['Gross claims ratio','Underlying loss ratio','Skadeprosent brutto']){
+  const feed={observations:base.map(r=>r.metric==='loss_ratio'?{...r,source_definition:label}:r)};
+  const point=profitabilityHistory(feed,{},null,{year:2026,quarter:3}).series[0].points.at(-1);
+  assert.equal(point.cr,80);
+  assert.equal(point.loss,null);
+ }
+});
+
+
+test('company briefs retain documented explanations, never numerical KPI repetitions',()=>{
+ const {companyBriefIsQualitative:ok,companyBriefInsight,companyQuarterNarrative}=require('../scripts/market_overview.js');
+ for(const text of ['CR 75,3 %','Veksten var 10 prosent','Resultatet økte 120 mill. DKK','Utbytte på fem kroner per aksje','Bedring med 4 prosentpoeng','Q3 2025 var godt'])assert.equal(ok(text,'Q3 2026'),false,text);
+ assert.ok(ok('I Q3 2026 bidro bankpartnerskap til vekst.','Q3 2026'));
+ const templates=[
+  ['bm_soft_market','Et mykere yrkesskademarked og strengere seleksjon av store kunder trekker ned veksten. Uten yrkesskade og industrikunder var rapportert premievekst 4,2 %.','seleksjon'],
+  ['lower_revenue_denominator','Kostnadsprosenten steg i en dansk bedriftsportefølje selv om driftskostnadene falt fra 500 til 450 mill. DKK, fordi inntektsgrunnlaget ble mindre.','inntektsgrunnlaget'],
+  ['workers_comp_current','Dansk yrkesskadedom belaster fortsatt underliggende skadeprosent i en bedriftsportefølje med rundt 1,5 prosentpoeng i kvartalet, etter at den store engangseffekten ble innregnet tidligere i år.','yrkesskadedommen'],
+  ['uk_volume','Britisk privatforsikring viser et konkret volumbidrag: den rapporterte LCP-bestanden har økt 8 % på ett år.','LCP'],
+  ['klp_reserve_pressure','Tidligere skadeårs reserver utvikler seg negativt, med en særskilt belastning knyttet til yrkesskader i kvartalet.','reserver']
+ ];
+ for(const [topic,text,expected] of templates){
+   const p=companyBriefInsight({topic,text},'Q3 2026');
+   assert.ok(p.includes(expected)&&ok(p,'Q3 2026'),topic+' '+p);
+ }
+ assert.equal(companyBriefInsight({topic:'unknown',text:'Resultatet ble 400 MNOK.'},'Q3 2026'),'');
+ const feed={observations:[...rows('Alm. Brand',1200,81,61,20,'DKKm','group',null,2026,3),...rows('Alm. Brand',1000,85,65,20,'DKKm','group',null,2025,3)]};
+ const base={company:'Alm. Brand',period:'Q3 2026',source_document_period:'Q3 2026',period_type:'quarter',views:['group/bm'],priority:100,evidence:'verified source fragment',source_type:'official_quarterly_report',source_url:'https://issuer.invalid/report.pdf',source_sha256:'a'.repeat(64),source_page:5};
+ const insights=templates.slice(0,3).map(([topic,text],i)=>({...base,topic,text,theme:['growth_explanation','cost_explanation','event_explanation'][i]}));
+ insights.push({...base,topic:'bad',text:'CR var 75 % og resultatet 100 MDKK.',theme:'loss_explanation',priority:999});
+ const article=companyQuarterNarrative('Alm. Brand','Q3 2026',feed,{insights});
+ assert.ok(article.paragraphs.every(p=>ok(p,'Q3 2026')));
+ assert.match(article.paragraphs.join(' '),/seleksjon/);
+ assert.match(article.paragraphs.join(' '),/inntektsgrunnlaget/);
+ assert.match(article.paragraphs.join(' '),/yrkesskadedommen/);
+ assert.doesNotMatch(article.paragraphs.join(' '),/75 %|100 MDKK/);
+ assert.ok(article.sources.some(s=>s.page===5));
 });

@@ -240,3 +240,15 @@
  .mo-cr-analysis{font-size:13px}
  .mo-cr-reset{min-height:44px}
 }
+
+
+/* Independent historical-metric selector, same color and period conventions. */
+.mo-trend-metric{display:flex;flex-wrap:wrap;gap:5px;padding:5px;background:#f0f5f6;border:1px solid #dce7eb;border-radius:9px;margin:12px 0 4px;width:fit-content;max-width:100%;box-sizing:border-box}
+.mo-trend-metric button{min-height:40px;padding:8px 14px;font:inherit;font-size:13px;font-weight:650;color:#395765;background:transparent;border:1px solid transparent;border-radius:6px;cursor:pointer;line-height:1.25}
+.mo-trend-metric button[aria-pressed="true"]{background:#126f73;color:#fff;border-color:#126f73}
+.mo-trend-metric button:hover:not([aria-pressed="true"]){background:#e2edef}
+.mo-trend-metric button:focus-visible{outline:2px solid #126f73;outline-offset:2px}
+@media(max-width:600px){
+ .mo-trend-metric{display:grid;grid-template-columns:.65fr 1.3fr 1.15fr;width:100%;gap:3px}
+ .mo-trend-metric button{min-width:0;min-height:44px;padding:6px 3px;font-size:11px;overflow-wrap:anywhere}
+}

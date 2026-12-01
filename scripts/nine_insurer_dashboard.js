@@ -5,7 +5,7 @@
     ['insurance_revenue','Forsikringsinntekter','amount'],
     ['insurance_revenue_growth','Inntektsvekst','percent'],
     ['insurance_service_result','Forsikringsresultat','amount'],
-    ['loss_ratio','Skadeprosent','percent'],
+    ['loss_ratio','Netto skadeprosent','percent'],
     ['expense_ratio','Kostnadsprosent','percent'],
     ['combined_ratio','Combined ratio','percent'],
     ['return_on_equity','ROE / ROOF / RoEOF','percent'],
