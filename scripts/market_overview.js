@@ -753,7 +753,7 @@
     const point=trendPoint(p,metric);
     if(!point)return '';
     return '<strong>'+safe(pretty(company))+' · '+safe(label)+'</strong><span class="mo-cr-point-value">'+safe(TREND_METRICS[metric].label)+' '+pct(point.cr)+'</span>'+
-      '<span>'+[['cr','CR'],['loss','Netto skadeprosent'],['cost','Kostnadsprosent']].filter(([key])=>key!==metric&&num(p[key])).map(([key,name])=>safe(name)+' '+pct(p[key])) .join(' · ')+'</span>';
+      '<span>'+[['cr','CR'],['loss','Netto skadeprosent'],['cost','Kostnadsprosent']].filter(([key])=>key!==metric&&num(p[key])) .map(([key,name])=>safe(name)+' '+pct(p[key])).join(' · ')+'</span>';
   }
   function trendChart(history,showAll=true,compact=false,highlighted=null,metric='cr'){
     metric=trendKey(metric);
@@ -764,7 +764,7 @@
     if(periods.length!==5)return '<div class="section-head mo-cr-head"><h2>'+safe(title)+'</h2></div><p class="mo-empty">Avventer verifisert kvartal.</p>';
     const view=crTrendView(history,showAll);
     if(!view.axis)return '<div class="section-head mo-cr-head"><h2>'+safe(title)+'</h2></div>'+trendMetricControls(metric)+'<p class="mo-empty">Ingen kildeverifiserte historiske tall for valgt nøkkeltall.</p>'+crTrendComment(original,metric);
-    const {low,high,step}=view.axis,w=compact?320:960,h=compact?300:352,left=compact?43:60,right=compact?29:42,top=18,bottom=38;
+    const {low,high,step}=view.axis,w=compact?320:960,h=compact?300:352,left=compact?48:60,right=compact?31:42,top=18,bottom=38;
     const x=i=>left+i*(w-left-right)/4,y=v=>top+(high-v)/(high-low)*(h-top-bottom);
     const ticks=[];for(let i=low;i<=high+1e-9;i+=step)ticks.push(i);
     const focus=view.visible.some(s=>s.company===highlighted)?highlighted:null;
