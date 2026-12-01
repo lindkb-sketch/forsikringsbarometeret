@@ -17,7 +17,9 @@ async function main(){
   await page.waitForFunction(()=>window.FBQuarterly?.period&&document.querySelector('#nav-methodology.active')&&document.querySelector('#metode'));
   assert.equal(await page.locator('#app h1').textContent(),'Forutsetninger og kilder');
   assert.equal(await page.locator('#app .top .tag').textContent(),
-    await page.evaluate(()=>FBActivePeriod.label+' · Kildekontrollerte utdrag'));
+    await page.evaluate(()=>FBActivePeriod.label));
+  await page.waitForFunction(()=>document.querySelectorAll('[data-doc-company]').length===9);
+  assert.equal(await page.locator('[data-history-documentation]').count(),3);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.FBQuarterly?.period&&document.querySelector('#nav-methodology.active')&&document.querySelector('#metode'));
   await page.locator('#nav-home').click();
