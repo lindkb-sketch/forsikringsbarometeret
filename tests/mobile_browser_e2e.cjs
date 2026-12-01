@@ -84,7 +84,7 @@ async function main(){
      verify(await page.locator('.company-financial-card[data-financial-metric="loss_ratio"]').innerText().then(x=>x.includes('Netto skadeprosent')),title+' uses net loss ratio label');
      verify(await page.locator('.quarter-comment a,.company-segments a,.financial-documentation,.stock-fineprint,.profit-foot,p.notice a').count()===0,title+' clean company page');
      verify(await page.locator('.company-profitability .profit-axis span').count()===3,title+' has labeled percent scale');
-     if(await page.locator('.stock-chart-frame svg').count())verify(await page.locator('.stock-axis-unit').innerText().then(x=>/^Kurs \((NOK|DKK|SEK|EUR)\)$/.test(x)),title+' stock axis identifies currency');
+     if(await page.locator('.stock-chart-frame svg').count())verify(await page.locator('.stock-axis-unit').textContent().then(x=>/^Kurs \((NOK|DKK|SEK|EUR)\)$/.test(x)),title+' stock axis identifies currency');
      const layout=await page.evaluate(()=>{
       const tables=[...document.querySelectorAll('.company-segments table')],grid=document.querySelector('.kpi-seven.dynamic-kpis');
       const overflow=el=>el.scrollWidth>el.clientWidth+2;

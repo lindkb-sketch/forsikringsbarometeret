@@ -561,7 +561,7 @@ async function main(){
   if(validStockQuote){
     check('Verified daily quotes show ticker and source observation date',
        quotesOnCompany.includes('GJF.OL')&&
-       quotesOnCompany.includes(quote.history.at(-1).date)&&await page.locator('.stock-axis-unit').innerText().then(x=>x.includes('(NOK)')),
+       quotesOnCompany.includes(quote.history.at(-1).date)&&await page.locator('.stock-axis-unit').textContent().then(x=>x.includes('(NOK)')),
        quotesOnCompany.slice(0,420));
   }else{
     check('Unavailable or legacy quotes never render fabricated prices',

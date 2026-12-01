@@ -49,7 +49,10 @@ class DashboardRuntimeTests(unittest.TestCase):
   self.assertIn('profitabilityVerified[name]={};profitabilityReturns[name]={}',runtime)
   self.assertIn('if([loss,cost,cr].every(Number.isFinite))profitabilityVerified[name][l]=[loss,cost,cr]',runtime)
   self.assertIn('const displayedQuarters=options?.quarters||profitabilityQuarters.slice(-5)',html)
-  self.assertIn('av 5 kvartaler med dokumentert annualisert verdi',html)
+  self.assertIn('profit-return-coverage',html)
+  self.assertIn("valid.length+' av '+displayedQuarters.length+' kvartaler'",html)
+  self.assertIn("returnMetric+' · ikke rapportert'",html)
+  self.assertIn('annualisert (%)',html)
   # Every issuer's selected Q3 window is Q3 2025 through Q3 2026.
   for name in ('Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand','Alm. Brand','KLP Skadeforsikring'):
    self.assertIn(name,html)
