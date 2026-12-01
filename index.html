@@ -782,7 +782,7 @@ main{padding:30px clamp(20px,3vw,46px) 60px}
 <link rel="stylesheet" href="scripts/broker_commentary.css"><link rel="stylesheet" href="scripts/market_overview.css"></head><body><aside><div class="brand">Forsikrings<span>barometeret</span></div><div class="label">OVERSIKT</div><button id="nav-home" onclick="show('home')" class="active">◫ &nbsp; Markedsoversikt</button><button id="nav-summary" onclick="show('summary')">▤ &nbsp; Resultatsammenligning</button><div class="label">SELSKAPER</div><div id="nav-companies"></div><div class="label">DOKUMENTASJON</div><button id="nav-methodology" onclick="show('methodology')">▤ &nbsp; Forutsetninger og kilder</button><div class="label">ADMINISTRASJON</div><button id="admin-entry" type="button" onclick="openMarketAdmin()">⚙ &nbsp; Oppdater markedsandeler</button><div class="foot">FORSIKRINGSBAROMETERET · DATA OG INNSIKT</div></aside><main id="app"></main><script>
 const companies=['Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand','KLP Skadeforsikring','Alm. Brand'];let current='home';let period='Q3';let profitabilityCompany='Fremtind';const nav=document.getElementById('nav-companies');['Fremtind',...companies].forEach(c=>{let b=document.createElement('button');b.id='nav-'+c;b.textContent='↗  '+c;b.onclick=()=>show(c);nav.append(b)});const $=s=>document.querySelector(s);
 const noData='<span class="muted">—</span>';function metric(label,unit='%',note='Avventer verifiserte rapportdata'){let found=note.match(/^([0-9]+,[0-9]+) %/);return `<div class="metric"><div class="name">${label}</div><div class="value">${found?found[1]:'—'} <span style="font-size:13px;color:#a4b0ba">${unit}</span></div><div class="note">${note}</div></div>`}function companyQuickNav(){const names=['Fremtind',...companies];return `<nav class="company-quick-nav" aria-label="Velg forsikringsselskap"><strong>Velg selskap</strong><div class="company-quick-links">${names.map(c=>`<button type="button" class="company-quick-link ${current===c?'selected':''}" onclick="show('${c}')" aria-label="Vis ${c}">${c}</button>`).join('')}</div></nav>`;}
-function shell(title,subtitle,eyebrow='MARKEDSOVERSIKT'){return companyQuickNav()+`<div class="top"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p class="sub">${subtitle}</p></div><div class="tag">${window.FBActivePeriod?.label||'Laster rapportperiode'} · Kildekontrollerte utdrag</div></div>`}const peerData={};
+function shell(title,subtitle,eyebrow='MARKEDSOVERSIKT'){return companyQuickNav()+`<div class="top"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p class="sub">${subtitle}</p></div><div class="tag">${window.FBActivePeriod?.label||'Laster rapportperiode'}</div></div>`}const peerData={};
 function cell(v,prev){return v?`${v}<span class="table-prior">(${prev||'—'})</span>`:noData}
 // Finans Norge, bestandspremie landbasert norsk skadeforsikring, Q2 2026.
 // Owner-maintained market shares are separate from automatically verified financial data.
@@ -870,11 +870,14 @@ function profitabilityChart(companyName=profitabilityCompany,options=null){
  const displayedQuarters=options?.quarters||profitabilityQuarters.slice(-5); // five rolling slots, retain unpublished quarters as open
  const fmt=n=>n.toFixed(1).replace('.',',')+' %';
  const valid=displayedQuarters.filter(q=>returns[q]);
+ const cap=Math.max(100,Math.ceil(Math.max(0,...displayedQuarters.map(q=>selected[q]?selected[q][0]+selected[q][1]:0))/25)*25);
+ const barHeight=155;
+ const axis=[cap,cap/2,0].map(v=>'<span style="bottom:'+(barHeight*v/cap)+'px">'+new Intl.NumberFormat('nb-NO',{maximumFractionDigits:1}).format(v)+'</span>').join('');
  const returnMetric=companyName==='Tryg'?'ROOF':companyName==='Fremtind'?'Justert EK-avkastning':'ROE';
  return `<div class="profit-head"><h2>Utvikling i lønnsomhet · ${companyName} · Gruppe/konsern</h2>${options?.fixedCompany?'':`<select aria-label="Velg selskap for lønnsomhet" onchange="${options?.onChange||'setProfitabilityCompany(this.value)'}">${names.map(n=>`<option value="${n}" ${n===companyName?'selected':''}>${n==='Sampo'?'Sampo (If)':n}</option>`).join('')}</select>`}</div>
- <div class="profit-legend"><span><i class="legend-loss"></i> Netto skadeprosent (%)</span><span><i class="legend-cost"></i> Kostnadsprosent (%)</span><span><i class="legend-roe"></i> ${returnMetric} annualisert (%)</span></div>
- <div class="profit-chart-frame"><div class="profit-plot">${displayedQuarters.map(q=>{const d=selected[q];if(!d)return `<div class="profit-column"><div class="profit-space"><span class="profit-missing">—</span></div><div class="profit-quarter">${q}</div><div class="profit-return-point">${returns[q]?'<span class="return-dot"></span><strong>'+fmt(returns[q].value)+'</strong>':'<span class="return-empty">—</span>'}</div></div>`;const [loss,cost,cr]=d;return `<div class="profit-column"><div class="profit-space"><div class="profit-total">CR ${fmt(cr)}</div><div class="profit-stack" title="${q}: netto skadeprosent ${loss} %, kostnadsprosent ${cost} %, rapportert CR ${cr} %"><div class="profit-cost" style="height:${cost}%"><span class="profit-segment-label">${fmt(cost)}</span></div><div class="profit-loss" style="height:${loss}%"><span class="profit-segment-label">${fmt(loss)}</span></div></div></div><div class="profit-quarter">${q}</div><div class="profit-return-point">${returns[q]?'<span class="return-dot"></span><strong>'+fmt(returns[q].value)+'</strong>':'<span class="return-empty">—</span>'}</div></div>`}).join('')}</div></div>
- <div class="profit-foot">${valid.length?`${returnMetric}: ${valid.length} av 5 kvartaler med dokumentert annualisert verdi. `:`${returnMetric}: Ingen dokumenterte annualiserte kvartalsverdier ennå. `}Gjensidige: hiå ved kvartalsslutt (Q4 = helår). Tryg: annualisert kvartalsavkastning. Fremtind: annualisert egenkapitalavkastning justert for Eika-transaksjonen (Q4 = helår). Avrunding kan gi mindre avvik mot CR.</div>`;
+ <p class="profit-axis-title">Combined ratio (%) · isolerte kvartaler</p><div class="profit-legend"><span><i class="legend-loss"></i> Netto skadeprosent (%)</span><span><i class="legend-cost"></i> Kostnadsprosent (%)</span><span><i class="legend-roe"></i> ${returnMetric} annualisert (%)</span></div>
+ <div class="profit-chart-frame"><div class="profit-plot" data-profit-axis-max="${cap}"><div class="profit-axis" aria-label="Prosentakse 0 til ${cap}">${axis}</div>${displayedQuarters.map(q=>{const d=selected[q];if(!d)return `<div class="profit-column"><div class="profit-space"><span class="profit-missing">—</span></div><div class="profit-quarter">${q}</div><div class="profit-return-point">${returns[q]?'<span class="return-dot"></span><strong>'+fmt(returns[q].value)+'</strong>':'<span class="return-empty">—</span>'}</div></div>`;const [loss,cost,cr]=d,sum=loss+cost;return `<div class="profit-column"><div class="profit-space"><div class="profit-total"><span>CR</span> <strong>${fmt(cr)}</strong></div><div class="profit-stack" data-total="${sum}" style="height:${barHeight*sum/cap}px" role="img" aria-label="${q}: netto skadeprosent ${fmt(loss)}, kostnadsprosent ${fmt(cost)}, rapportert CR ${fmt(cr)}"><div class="profit-cost" style="height:${sum?cost/sum*100:0}%"><span class="profit-segment-label">${fmt(cost).replace(' %','')}</span></div><div class="profit-loss" style="height:${sum?loss/sum*100:0}%"><span class="profit-segment-label">${fmt(loss).replace(' %','')}</span></div></div></div><div class="profit-quarter">${q}</div><div class="profit-return-point">${returns[q]?'<span class="return-dot"></span><strong>'+fmt(returns[q].value)+'</strong>':'<span class="return-empty">—</span>'}</div></div>`}).join('')}</div></div>
+ <div class="profit-return-coverage">${valid.length?returnMetric+' · '+valid.length+' av '+displayedQuarters.length+' kvartaler':returnMetric+' · ikke rapportert'}</div>`;
 }
 // Rekordmerke Q2 2026: Storebrand, dokumentert i offisiell resultatmelding og presentasjon.
 // https://www.storebrand.com/welcome/investor-relations/quarterly-reporting/storebrand-asa/2026/
@@ -955,7 +958,9 @@ function drawStockYear(c,rows,label){
    sign(dayPct)+'">'+dayChange+'</strong><span>Mot '+previous.date+' · uten utbytte</span></div>'+
    '<div class="stock-figure"><span>KURSUTVIKLING '+range+'</span><strong style="color:'+
    sign(pct)+'">'+change+'</strong><span>Fra '+baseline.date+' · uten utbytte</span></div>';
- const X0=78,X1=874,Y0=32,Y1=268;
+ const compact=window.matchMedia('(max-width:760px)').matches;
+ const W=compact?Math.max(240,Math.floor(el.clientWidth)-16):920,H=compact?245:325;
+ const X0=compact?52:78,X1=W-(compact?25:46),Y0=32,Y1=H-57;
  const firstTime=Date.parse(series[0].date+'T12:00:00Z'),lastTime=now;
  const xx=date=>X0+(X1-X0)*(Date.parse(date+'T12:00:00Z')-firstTime)/Math.max(86400000,lastTime-firstTime);
  const vals=series.map(r=>r.price),low=Math.min(...vals),high=Math.max(...vals);
@@ -965,20 +970,20 @@ function drawStockYear(c,rows,label){
  const area=line+' L'+xx(last.date).toFixed(1)+','+Y1+' L'+X0+','+Y1+' Z';
  const axis=[0,1,2,3,4].map(i=>{const v=lo+(hi-lo)*i/4,y=yy(v);
    return '<line x1="'+X0+'" x2="'+X1+'" y1="'+y+'" y2="'+y+
-   '" stroke="#e8eff2"/><text x="68" y="'+(y+4)+
+   '" stroke="#e8eff2"/><text x="'+(X0-8)+'" y="'+(y+4)+
    '" text-anchor="end" font-size="12" fill="#738794">'+stockFmt(v)+'</text>';
  }).join('');
- const ticks=[0,.25,.5,.75,1].map(p=>{
+ const ticks=(compact?[0,.5,1]:[0,.25,.5,.75,1]).map(p=>{
    const index=Math.round((series.length-1)*p),r=series[index];
-   return '<text x="'+xx(r.date)+'" y="304" text-anchor="middle" font-size="11" fill="#718593">'+
-      r.date.slice(5)+'</text>';
+   return '<text x="'+xx(r.date)+'" y="'+(H-18)+'" text-anchor="middle" font-size="11" fill="#516b7c">'+
+      r.date.slice(8)+'.'+r.date.slice(5,7)+'</text>';
  }).join('');
  const dots=series.filter((_,i)=>i===0||i===series.length-1||i%Math.max(1,Math.ceil(series.length/60))===0)
   .map(r=>'<circle cx="'+xx(r.date)+'" cy="'+yy(r.price)+
   '" r="'+(r===last?4.5:2)+'" fill="#fff" stroke="#087e89" stroke-width="1.7"><title>'+
   r.date+' · '+stockFmt(r.price)+' '+currency+'</title></circle>').join('');
- el.innerHTML='<svg viewBox="0 0 920 325" role="img" aria-label="Daglig kursutvikling for '+c+
-  ' '+range+', datostemplede observasjoner"><rect width="920" height="325" fill="#fff"/>'+
+ el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Daglig kursutvikling for '+c+' i '+currency+
+  ' '+range+', datostemplede observasjoner"><rect width="'+W+'" height="'+H+'" fill="#fff"/><text class="stock-axis-unit" x="'+X0+'" y="17" font-size="12" font-weight="600" fill="#395765">Kurs ('+currency+')</text>'+
   axis+'<path d="'+area+'" fill="#e2f2f3"/><path d="'+line+
   '" fill="none" stroke="#087e89" stroke-width="3" stroke-linejoin="round"/>'+dots+ticks+'</svg>';
  const status=document.getElementById('stock-status-'+c);
@@ -1029,7 +1034,7 @@ async function loadExtendedInsurers(){
  }catch(error){console.warn('Extended issuer feed unavailable:',error.message)}
 }
 function newInsurerPage(c){
- return shell(c,'Offisielle kvartalsrapporter og kildekontrollerte resultater','SELSKAPSANALYSE / '+c.toUpperCase())+'<section class="panel"><p>Avventer verifiserte rapporttall for valgt periode.</p><a href="'+newInsurers[c].source+'" target="_blank" rel="noopener noreferrer">Offisielt rapportarkiv ↗</a></section>'+companyMediaNews(c);
+ return shell(c,'Offisielle kvartalsrapporter og kildekontrollerte resultater','SELSKAPSANALYSE / '+c.toUpperCase())+'<section class="panel"><p>Avventer verifiserte rapporttall for valgt periode.</p><a class="financial-documentation" href="'+newInsurers[c].source+'" target="_blank" rel="noopener noreferrer">Offisielt rapportarkiv ↗</a></section>'+companyMediaNews(c);
 }
 function company(c){if(c==='KLP Skadeforsikring'||c==='Alm. Brand')return newInsurerPage(c);const d=groupData[c], segments=segmentData[c];return `<button class="back" onclick="show('home')">← Tilbake til oversikten</button>${shell(c,'Forsikringsresultat øverst · norsk virksomhet og relevante segmenter nedenfor.','SELSKAPSANALYSE / '+c.toUpperCase())}<div class="section-head"><div><h2 style="margin:0;font-size:16px">${c} | Resultatoversikt</h2></div><span class="pill">Q2 2026</span></div>${quarterComment(c)}${kpiCards(c)}<div class="panel"><div class="section-head"><div><h2>${c==='Sampo'?'Nordiske forretningssegmenter':'<span class="norway-flag" role="img" aria-label="Norsk flagg">🇳🇴</span> <strong style="font-size:1.12em">NORGE</strong> · segmentoversikt'}</h2></div><span class="pill norway-pill">${c==='Sampo'?'NORDEN':'NORGE'}</span></div><div class="tablewrap"><table><thead><tr><th>Virksomhet</th><th>Inntektsvekst</th><th>Forsikringsteknisk resultat</th><th>Combined ratio</th><th>Netto skadeprosent</th><th>Kostnadsprosent</th></tr></thead><tbody>${segments.map(x=>`<tr class="${c==='Gjensidige'&&x.name==='Norge total'?'norway-total':''}"><td>${/\bNorge\b/i.test(x.name)?'<span class="norway-flag" role="img" aria-label="Norsk flagg">🇳🇴</span> ':''}${x.name}</td><td>${segmentCell(x,'growth')}</td><td>${segmentCell(x,'underwriting')}</td><td>${segmentCell(x,'cr')}</td><td>${segmentCell(x,'loss')}</td><td>${segmentCell(x,'cost')}</td></tr>`).join('')}</tbody></table></div></div><section class="panel broker-summary-panel" id="broker-commentary-panel" hidden></section>${stockMarketSection(c)}${companyMediaNews(c)}`}
 function methodology(){
@@ -1040,10 +1045,10 @@ function methodology(){
  <div class="panel"><h2>Storebrand Forsikring AS · Norge totalt</h2><p>Storebrands konsernkort gjelder ASA sitt rapporterte Insurance-segment. Markedsoversiktens Norge-visning følger eiergodkjent avgrensning; selskapsfanens Norge-rad bruker Storebrand Forsikring AS sin egen rapport. Inntektsvekst fra premiebegrepet for egen regning må ikke omtales som hele konsernets IFRS 17-inntekt.</p></div>
  <div class="panel"><h2>Gjensidige Norge, Tryg Norge og nordiske segmenter</h2><p>Gjensidige Norge total omfatter privat og bedrift. Tryg Norge er geografisk virksomhet, ikke nordiske PM/BM. Sampos Private Nordic og Nordic Commercial er nordiske segmenter, ikke norske segmenter. Fremtind Holding og Fremtind Forsikring AS må holdes atskilt. Frende Holdings driftsinntekter etter IFRS 4 sammenlignes på samme grunnlag, og Frende Skadeforsikring AS vises i egen segmentrad.</p></div>
  <div class="panel"><h2>Solvensgrad på konsernnivå – dokumentasjon og sammenlignbarhet</h2><p>Solvens er et kapitaldekningsmål på rapportdatoen. Fremtind viser den rapporterte solvensmarginen for Fremtind Forsikring konsern. KLP Skadeforsikring viser selskapets solvens, ikke KLP-konsernets. Storebrand viser konsernets solvens, ikke Insurance-segmentets. Frende Holdings solvens må ikke erstattes med datterselskapets. Solvensgrad er ikke direkte sammenlignbar mellom ulike kapitalmodeller.</p></div>
- <div class="panel"><h2>Kvartalsmarkører og avkastningskort</h2><p>Avkastningsmål beholder selskapets rapporterte definisjon og periode. Gjensidiges annualiserte HIÅ-ROE sammenlignes med samme HIÅ-periode året før; Tryg rapporterer ROOF og Fremtind justert egenkapitalavkastning. ROE, ROOF og solvens beregnes ikke ved å summere eller trekke fra kvartalsprosenter.</p></div>
+ <div class="panel"><h2>Kvartalsmarkører og avkastningskort</h2><p>Avkastningsmål beholder selskapets rapporterte definisjon og periode. Gjensidiges annualiserte HIÅ-ROE sammenlignes med samme HIÅ-periode året før (Q4 = helår); Tryg viser annualisert kvartals-ROOF og Fremtind annualisert justert egenkapitalavkastning for Eika-transaksjonen (Q4 = helår). ROE, ROOF og solvens beregnes ikke ved å summere eller trekke fra kvartalsprosenter. De stablede søylene viser rapportert netto skadeprosent og kostnadsprosent; avrunding kan gi mindre avvik mot rapportert CR. Avkastning vises separat under kvartalet.</p></div><div class="panel"><h2>Aksjekurser – datagrunnlag og avgrensninger</h2><p>Alle verdier og grafpunkter kommer fra kildefeed uten hardkodede kurser. Kursene er forsinkede, ikke sanntid, og en pågående handelsdag er ikke sluttkurs. Ingen valutakonvertering. Avkastning ekskluderer utbytte. Datakilden er ikke lisensiert for handelsbruk. Hentedato og kildelenker dokumenteres i kildeoversikten og <a href="data/stock_prices.json">aksjekursfeeden ↗</a>.</p></div>
  <div class="panel"><h2>Datakontroll og gjenstående hull</h2><p>Originalrapport, rapportperiode, måledefinisjon, kildehash og sidereferanse lagres i finansdataene. Manglende verdier vises som tankestrek, aldri som eksempelverdier eller gamle kvartalstall. Bare verifiserte observasjoner kan åpne et nytt kvartal. Tidligere ferdigstilte markedsoversikter arkiveres.</p><p><a href="data/quarterly_kpi_completeness.json">Dekningsrapport ↗</a> · <a href="data/prior_year_growth_coverage.json">Fjorårsvekst ↗</a> · <a href="data/all_financial_source_evidence.json">Kildeoversikt ↗</a></p></div>
- <div class="panel"><h2>Redaksjonelle kvartalskommentarer</h2><p>Kommentarene bygger på originalrapportene og kvartalspresentasjonene. Kursnytt, medieomtale og strategisk markedsinnsikt vises separat fra finansielle forklaringer.</p></div>
- <div class="panel"><h2>Kilder</h2><p>Se kildehenvisninger i selskapsfanene, kvartalstallene og de kildeverifiserte datafilene.</p><p><a href="data/verified_financial_feed.json">Finansfeed ↗</a> · <a href="data/market_overview_context.json">Markedsgrunnlag ↗</a> · <a href="data/market_shares.json">Markedsandeler ↗</a></p></div>`;
+ <div class="panel"><h2>Redaksjonelle kvartalskommentarer</h2><p>Kommentarene bygger på originalrapportene og kvartalspresentasjonene. Kursnytt, medieomtale og strategisk markedsinnsikt vises separat fra finansielle forklaringer.</p><p>Historikkens trendkommentarer bruker uvektede selskapsobservasjoner (ikke en samlet markedsprosent), samme sammenlignbare selskaper i begge kvartaler og hele kildegrunnlaget uavhengig av grafutsnittet. CR på 100 % er teknisk balanse før finansresultat. Netto skadeprosent er etter gjenforsikring; kostnadsprosent vurderes relativt til rapporterte inntekter.</p></div>
+ <div class="panel"><h2>Kilder</h2><p>Rapportlenker, beregningsforutsetninger og kildehenvisninger er samlet her. Se selskapsrapportene og historikkgrafenes kildetabeller nedenfor.</p><p><a href="data/verified_financial_feed.json">Finansfeed ↗</a> · <a href="data/market_overview_context.json">Markedsgrunnlag ↗</a> · <a href="data/market_shares.json">Markedsandeler ↗</a></p></div>`;
 }
 const methodHashes=new Set(['#metode','#norge','#kvalitet','#kilder']);
 function isMethodHash(){return methodHashes.has(location.hash);}
@@ -1057,7 +1062,7 @@ function isMethodHash(){return methodHashes.has(location.hash);}
   return '<div class="top"><div><div class="eyebrow">RESULTATER</div><h1>Resultatsammenligning</h1></div></div>'+
    (selector?.outerHTML||'')+(panel?.outerHTML||'<div class="panel"><p>Avventer kildeverifiserte rapporttall.</p></div>');
  }
- function show(page,preserveScroll=false){if(page!=='methodology'&&!preserveScroll&&isMethodHash())history.replaceState(null,'',location.pathname+location.search);current=page;if(['Fremtind',...companies].includes(page))$('#app').dataset.companyPage=page;else delete $('#app').dataset.companyPage;document.querySelectorAll('aside button').forEach(b=>b.classList.remove('active'));let id=page==='home'?'nav-home':'nav-'+page;const active=document.getElementById(id);if(active)active.classList.add('active');$('#app').innerHTML=page!=='home'&&page!=='methodology'&&!window.FBActivePeriod?'<div class="panel"><p>Avventer verifiserte rapporttall …</p></div>':page==='home'?(window.FBMarketOverview?.html()||'<div class="panel">Laster markedsoversikt …</div>'):page==='summary'?resultComparisonPage():page==='methodology'?methodology()+(window.FBMarketOverview?.methodology()||''):company(page);if(stockMarketConfig[page]&&stockCSV[page]?.length)drawStockYear(page,stockCSV[page],'Daglige observasjoner');if(!preserveScroll)window.scrollTo(0,0);window.FBBrokerCommentary?.render?.()}
+ function show(page,preserveScroll=false){if(page!=='methodology'&&!preserveScroll&&isMethodHash())history.replaceState(null,'',location.pathname+location.search);current=page;if(['Fremtind',...companies].includes(page))$('#app').dataset.companyPage=page;else delete $('#app').dataset.companyPage;document.querySelectorAll('aside button').forEach(b=>b.classList.remove('active'));let id=page==='home'?'nav-home':'nav-'+page;const active=document.getElementById(id);if(active)active.classList.add('active');$('#app').innerHTML=page!=='home'&&page!=='methodology'&&!window.FBActivePeriod?'<div class="panel"><p>Avventer verifiserte rapporttall …</p></div>':page==='home'?(window.FBMarketOverview?.html()||'<div class="panel">Laster markedsoversikt …</div>'):page==='summary'?resultComparisonPage():page==='methodology'?methodology()+(window.FBMarketOverview?.methodology()||'')+(window.FBMarketOverview?.documentation()||''):company(page);if(stockMarketConfig[page]&&stockCSV[page]?.length)drawStockYear(page,stockCSV[page],'Daglige observasjoner');if(!preserveScroll)window.scrollTo(0,0);window.FBBrokerCommentary?.render?.()}
 </script><div id="admin-overlay" hidden><div class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-title"><div class="admin-head"><div><div class="eyebrow">ADMINISTRASJON</div><h2 id="admin-title">Oppdater markedsandeler</h2><p>Registrer markedsandelene manuelt, eller last opp Finans Norges Excel-fil (Tab5). Fyll ut både valgt periode og samme periode året før. Tomme felt vises som —.</p></div><button type="button" onclick="closeMarketAdmin()">Lukk ×</button></div><label class="admin-file" style="display:block;margin-bottom:9px">Periode for markedsandel <select id="admin-market-period" aria-label="Periode for markedsandel"></select></label><label class="admin-file">Valgfritt: importer premiestatistikk (.xlsx)<input type="file" id="inline-excel" accept=".xlsx"></label><div id="admin-status" role="status">Velg periode og registrer markedsandelene.</div><div class="admin-scroll"><table class="admin-table"><thead><tr><th rowspan="2" scope="col">Selskap</th><th colspan="3" id="admin-current-label" scope="colgroup">Valgt periode</th><th colspan="3" id="admin-prior-label" scope="colgroup">Året før</th></tr><tr><th scope="col">Totalt</th><th scope="col">PM</th><th scope="col">BM</th><th scope="col">Totalt</th><th scope="col">PM</th><th scope="col">BM</th></tr></thead><tbody id="admin-values"></tbody></table></div><div class="admin-actions"><button onclick="applyMarketPreview()">Forhåndsvis på siden</button><button class="admin-primary" onclick="downloadMarketSite()">Last ned markedsandelsdata</button></div><p class="admin-warning">Forhåndsvisning gjelder bare denne nettleserfanen. For å oppdatere nettstedet for alle lesere må den nedlastede market_shares.json publiseres i data-mappen. Adminvisningen er ikke tilgangsbeskyttet av en server.</p></div></div><script id="inline-admin-script">
 /*!
 
@@ -1219,6 +1224,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElemen
 adminInputs();marketInitialLoad=refreshMarketShares();setInterval(refreshMarketShares,300000);
 if(new URLSearchParams(location.search).get('admin')==='1')openMarketAdmin();
 
+window.matchMedia('(max-width:760px)').addEventListener('change',()=>{if(stockMarketConfig[current]&&stockCSV[current]?.length)drawStockYear(current,stockCSV[current],'Daglige observasjoner');});
 const stockObserver=new MutationObserver(()=>{for(const c of Object.keys(stockMarketConfig)){const el=document.getElementById('stock-plot-'+c);if(el&&!el.dataset.ready){el.dataset.ready='1';if(stockCSV[c]?.length)drawStockYear(c,stockCSV[c],'Daglige observasjoner');}}});
 window.addEventListener('DOMContentLoaded',()=>{stockObserver.observe(document.body,{childList:true,subtree:true});show(isMethodHash()?'methodology':'home');});
 window.addEventListener('hashchange',()=>{if(isMethodHash()&&current!=='methodology')show('methodology');});
@@ -1446,6 +1452,11 @@ home=function(){let html=MON_EXEC_ORIG_HOME();if(MON_QUARTER==='Q3')html+=monCal
  }
  function executivePolish(){
   const app=document.querySelector('#app');if(!app)return;
+  // Source-only legacy markup must not clutter the financial reading pages.
+  if(current!=='methodology'){
+   app.querySelectorAll('.financial-documentation,.frende-skade-source,.revenue-basis-notes,.profit-storebrand-note,.stock-fineprint').forEach(el=>el.remove());
+   for(const el of app.querySelectorAll('p.notice'))if(el.querySelector('a')&&/Kildeverifiserte tall|Offisiell kvartalsrapport|rapportarkiv/i.test(el.textContent))el.remove();
+  }
   // The reporting calendar is decision-critical and belongs directly after the period selector.
   const cal=app.querySelector('.mon-calendar');
   const selector=app.querySelector('.mon-period');
@@ -1923,9 +1934,8 @@ const app=document.getElementById('app');if(app){new MutationObserver(enhance).o
     '<article class="media-news-card"><div class="media-news-body">'+
     '<div class="media-news-meta">Markedsinnsikt · '+esc(x.period||selectedLabel())+
     ' · '+esc((x.companies||[]).join(', '))+'</div>'+
-    '<div class="media-news-title">'+esc(x.title||'Utvikling i markedet')+'</div>'+
+    '<a class="media-news-title" aria-label="Les primærkilden: '+esc(x.title||'Utvikling i markedet')+'" href="'+safeUrl(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title||'Utvikling i markedet')+'</a>'+
     '<p class="media-news-summary">'+esc(x.text)+'</p>'+
-    '<p><a href="'+safeUrl(x.source_url)+'" target="_blank" rel="noopener noreferrer">Les primærkilden ↗</a></p>'+
     '</div></article>').join('');
   const articles=groups.other.map(x=>
     '<a class="media-news-card" href="'+safeUrl(x.source_url)+
@@ -1972,23 +1982,16 @@ const app=document.getElementById('app');if(app){new MutationObserver(enhance).o
    const summary=qualitative(item?.reader_summary)?item.reader_summary:'';
    if(item?.editorial_review?.verified && item.editorial_review.period===period&&qualitative(item.editorial_review.text)&&/^https:\/\//.test(item.editorial_review.source_url||'')){
     const review=item.editorial_review;
-    body=review.text.split('\n\n').map(p=>'<p>'+esc(p)+'</p>').join('')+
-      '<p><a href="'+safeUrl(review.source_url)+'">Offisiell kvartalsomtale</a></p>';
+    body=review.text.split('\n\n').map(p=>'<p>'+esc(p)+'</p>').join('');
    }else{
     const generated=window.FBMarketOverview?.companyQuarterNarrative(c,period);
     if(generated?.period===period&&generated.paragraphs.length===3&&generated.paragraphs.every(qualitative)&&generated.sources.length){
-      body=generated.paragraphs.map(p=>'<p>'+esc(p)+'</p>').join('')+
-        '<p>'+generated.sources.map(s=>'<a href="'+safeUrl(s.url)+'" target="_blank" rel="noopener noreferrer">'+
-          (s.source_type==='official_results_presentation'?'Offisiell resultatpresentasjon':'Offisiell kvartalsrapport')+
-          (s.page?', side '+esc(s.page):'')+' ↗</a>').join(' · ')+'</p>';
+      body=generated.paragraphs.map(p=>'<p>'+esc(p)+'</p>').join('');
     }else if(item?.period===period&&/^https:\/\//.test(item.source_url||'')&&(summary||notes.length)){
       // A financial report may arrive before the supplemental report text.
       // Use only this quarter's known facts until the next refresh.
-      const evidence=notes.length?notes[0].source_url:item.source_url;
       body=(summary?'<p>'+esc(summary)+'</p>':'')+
-        (notes.length?'<p>'+esc(notes[0].text)+'</p>':'')+
-        '<p><a href="'+safeUrl(evidence)+'" target="_blank" rel="noopener noreferrer">Offisiell kvartalsrapport'+
-        (notes.length?', side '+esc(notes[0].source_page):'')+' ↗</a></p>';
+        (notes.length?'<p>'+esc(notes[0].text)+'</p>':'');
     }else body='<p>Ingen kildeverifisert kvartalsoppsummering tilgjengelig for valgt periode.</p>';
    }
   }else{
@@ -2072,18 +2075,14 @@ const app=document.getElementById('app');if(app){new MutationObserver(enhance).o
     '<h3>Kursutvikling · '+esc(c)+'</h3>'+
     '<p class="stock-lead"><strong>'+esc(quote.symbol)+' · '+esc(quote.currency)+
     ' · '+esc(quote.exchange||'Børs')+'</strong> · '+status+
-    ' · observasjonsdato '+esc(last.date)+' · kilde hentet '+esc(quote.observed_at)+
+    ' · '+esc(last.date)+
     ' · '+(quote.provisional?'Pågående handelsdag – ikke sluttkurs':'Daglig sluttkurs')+
     '</p><div class="stock-chart-actions" aria-label="Velg kursperiode">'+ranges+
     '</div><div id="stock-plot-'+esc(c)+
     '" class="stock-chart-frame stock-embedded-chart"></div>'+
     '<div class="stock-chart-actions"><span id="stock-status-'+esc(c)+
     '">Laster daterte markedsobservasjoner</span></div>'+
-    '<div class="stock-fineprint">Alle verdier og grafpunkter kommer fra kildefeed, '+
-    'uten hardkodede kurser. Ikke sanntid. Ingen valutakonvertering. '+
-    'Avkastning ekskluderer utbytte. Datakilden er ikke lisensiert for handelsbruk.'+
-    (source?' <a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">Kilde</a>':'')+
-    '</div></div><div class="stock-market-sidebar">'+
+    '</div><div class="stock-market-sidebar">'+
     '<div class="stock-market-summary" role="group" aria-label="Kursinformasjon for '+esc(c)+'">'+
     '<div id="stock-stats-'+esc(c)+'" class="stock-figures"></div></div>'+news+'</div></div>');
  };
@@ -2103,7 +2102,7 @@ const app=document.getElementById('app');if(app){new MutationObserver(enhance).o
   if(updates[3].status==='fulfilled')strategicEvidence=updates[3].value;
   if(updates.some(x=>x.status==='fulfilled')&&typeof show==='function')show(current,true);
  }
- window.FBNews={unique,newsGroups,get editorial(){return editorial;}};
+ window.FBNews={unique,newsGroups,get editorial(){return editorial;},get stocks(){return stocks;}};
  refresh();setInterval(refresh,300000);
 })();
 </script>
