@@ -622,8 +622,13 @@ async function main(){
      x.scope==='group'&&x.period_type==='quarter'&&x.metric==='insurance_service_result');
    if(r)check(c+' insurance result visible in comparison table',tableQ.includes(nf(r.value)),tableQ.slice(-700));
   }
-  if(view.quarter.Storebrand?.revenueBasis)
-   check('Storebrand APM disclaimer visible',tableQ.includes('APM'),tableQ.slice(-700));
+  if(view.quarter.Storebrand?.revenueBasis){
+   check('Storebrand APM methodology not repeated on comparison page',await page.locator('.revenue-basis-notes').count()===0);
+   await page.evaluate(()=>show('methodology',true));
+   const method=await page.locator('#app').textContent();
+   check('Storebrand APM definition retained in methodology',/Storebrands Insurance-APM gjelder premier for egen regning/.test(method)&&/Insurance premiums f\.o\.a\. \(APM\)/.test(method),method.slice(0,1500));
+   await page.evaluate(()=>show('summary',true));
+  }
   for(const c of companies){
    const now=feed.observations.find(r=>r.company===c&&r.year===year&&r.quarter===quarter&&
       r.scope==='group'&&r.period_type==='quarter'&&r.metric==='insurance_revenue');
