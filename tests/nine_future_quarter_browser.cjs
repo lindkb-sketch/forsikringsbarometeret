@@ -45,6 +45,11 @@ const norm=v=>String(v).replace(/[\s\u00a0\u202f]/g,'').replace(/−/g,'-');
    }
    await page.locator('[data-mo-trend-metric="cr"]').click();
    await page.evaluate(()=>show('methodology',true));
+   for(const c of data.companies){
+    const links=await page.locator('[data-doc-company="'+c.company+'"] a').evaluateAll(els=>els.map(el=>el.getAttribute('href')));
+    assert.ok(links.includes(c.source_url),c.company+' future report must be accessible under methodology');
+   }
+   assert.equal(await page.locator('[data-history-documentation]').count(),3);
    const table=page.locator('#nine-company-kpi-comparison tbody');
    await table.waitFor({state:'visible',timeout:15000});
    for(const mode of ['quarter','ytd']){
@@ -72,9 +77,9 @@ const norm=v=>String(v).replace(/[\s\u00a0\u202f]/g,'').replace(/−/g,'-');
     await article.waitFor({state:'visible'});
     assert.ok((await article.innerText()).includes(label),c.company+' stale article period');
     const paragraphs=await article.locator('p').allTextContents();
-    assert.ok(paragraphs.length>=4&&paragraphs.slice(0,3).every(p=>p.trim().length>25),c.company+' article incomplete');
+    assert.ok(paragraphs.length>=3&&paragraphs.slice(0,3).every(p=>p.trim().length>25),c.company+' article incomplete');
     assert.ok(await page.evaluate(({paragraphs,label})=>paragraphs.slice(0,3).every(p=>FBMarketOverview.companyBriefIsQualitative(p,label)),{paragraphs,label}),c.company+' '+label+' quarterly article repeats KPI figures');
-    assert.ok(await article.locator('a[href^="https://"]').count()>0,c.company+' article missing source');
+    assert.equal(await article.locator('a').count(),0,c.company+' company brief contains report links');
     assert.match(await page.locator('.company-profitability h2').innerText(),/Gruppe\/konsern/);
     const graph=page.locator('.company-profitability .profit-quarter');
     assert.equal(await graph.count(),5,c.company+' chart missing quarters');

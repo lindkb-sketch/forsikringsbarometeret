@@ -727,37 +727,33 @@
     const spec=TREND_METRICS[metric],s=crTrendSummary(history,metric),coverage=s.reported.length,total=history.series.length;
     const nameList=items=>safe(joinNatural(items.map(r=>pretty(r.company))));
     const changeText=(v,kind)=>Math.abs(v)<.05?'var omtrent uendret':kind==='spread'?(v<0?'ble redusert med ':'økte med ')+pp(v):(v<0?'falt med ':'steg med ')+pp(v);
-    const linkRows=new Map();
-    const remember=items=>items.forEach(r=>linkRows.set(r.company,r));
+
     let first='',second='';
     if(!coverage)first='Ingen kildeverifiserte '+(metric==='cr'?'CR-tall':'tall for '+spec.lower)+' foreligger ennå for '+safe(s.latest)+'.';
     else{
       first='I '+safe(s.latest)+' foreligger kildeverifisert '+spec.lower+' for '+coverage+' av '+total+' selskaper. ';
       if(coverage===1){first+=nameList(s.lowest)+' har rapportert '+pct(s.lowest[0].now.cr)+'.';}
       else first+='Lavest rapportert '+spec.lower+' '+(s.lowest.length===1?'har ':'deler ')+nameList(s.lowest)+' ('+pct(s.lowest[0].now.cr)+').';
-      remember(s.lowest);
+
     }
     if(s.paired.length){
       second='Sammenlignet med '+safe(s.previous)+' har '+s.paired.length+' selskaper tall for begge kvartaler. ';
       if(num(s.medianChange))second+=(metric==='cr'?'Medianen av de individuelle CR-endringene ':'Medianen av de individuelle endringene i '+spec.lower+' ')+changeText(s.medianChange,'median')+'. ';
       else second+='Grunnlaget er for lite til å beskrive en bredere trend. ';
-      if(s.improved.length){second+='Størst bedring: '+nameList(s.improved)+' ('+pp(s.improved[0].delta)+'). ';remember(s.improved);}
-      if(s.worsened.length){second+='Størst svekkelse: '+nameList(s.worsened)+' ('+pp(s.worsened[0].delta)+'). ';remember(s.worsened);}
+      if(s.improved.length){second+='Størst bedring: '+nameList(s.improved)+' ('+pp(s.improved[0].delta)+'). ';}
+      if(s.worsened.length){second+='Størst svekkelse: '+nameList(s.worsened)+' ('+pp(s.worsened[0].delta)+'). ';}
       if(!s.improved.length&&!s.worsened.length)second+='Ingen av de sammenlignbare selskapene har en endring på minst 0,1 prosentpoeng. ';
       if(num(s.spreadChange))second+='Avstanden mellom høyeste og laveste '+spec.lower+' i det samme utvalget '+changeText(s.spreadChange,'spread')+'.';
     }else if(coverage)second='Kvartalsendringen kan ikke sammenlignes før det foreligger tall for samme selskap i begge perioder.';
-    const links=[...linkRows.values()].map(r=>safe(pretty(r.company))+': '+crSourceLink(r.now,s.latest)+(r.before?' · '+crSourceLink(r.before,s.previous):'')).join(' · ');
     const heading=metric==='cr'?'Utvikling i forsikringsmarginene':'Utvikling i '+spec.lower;
-    const note=metric==='cr'?'Lavere CR tilsier bedre teknisk margin.':metric==='loss'?'Netto skadeprosent inkluderer virkningen av gjenforsikring etter selskapets rapporterte definisjon.':'Lavere kostnadsprosent betyr lavere kostnader relativt til selskapets rapporterte inntektsgrunnlag.';
-    return '<aside class="mo-cr-analysis" data-cr-analysis data-metric="'+metric+'" data-reported="'+coverage+'" data-paired="'+s.paired.length+'" aria-label="Kildebasert trendkommentar · '+safe(spec.label)+'"><h3>'+safe(heading)+'</h3><p>'+first+'</p>'+(second?'<p>'+second+'</p>':'')+'<p class="mo-cr-analysis-basis">Uvektede selskapsobservasjoner, '+(metric==='cr'?'ikke en samlet markeds-CR':'ikke en samlet markedsprosent')+'. Kommentarene bruker hele kildegrunnlaget uavhengig av grafutsnittet. '+safe(note)+' Årsaker krever egne rapportopplysninger.</p>'+(links?'<details class="mo-cr-comment-sources"><summary>Kilder til de omtalte selskapene</summary><p>'+links+'</p></details>':'')+'</aside>';
+    return '<aside class="mo-cr-analysis" data-cr-analysis data-metric="'+metric+'" data-reported="'+coverage+'" data-paired="'+s.paired.length+'" aria-label="'+safe(heading)+'"><h3>'+safe(heading)+'</h3><p>'+first+'</p>'+(second?'<p>'+second+'</p>':'')+'</aside>';
   }
   function crPointContent(company,label,p,metric='cr'){
     metric=trendKey(metric);
     const point=trendPoint(p,metric);
     if(!point)return '';
     return '<strong>'+safe(pretty(company))+' · '+safe(label)+'</strong><span class="mo-cr-point-value">'+safe(TREND_METRICS[metric].label)+' '+pct(point.cr)+'</span>'+
-      '<span>'+[['cr','CR'],['loss','Netto skadeprosent'],['cost','Kostnadsprosent']].filter(([key])=>key!==metric&&num(p[key])).map(([key,name])=>safe(name)+' '+pct(p[key])).join(' · ')+'</span>'+
-      '<span>'+crSourceLink(point,'Kilderapport')+'</span>';
+      '<span>'+[['cr','CR'],['loss','Netto skadeprosent'],['cost','Kostnadsprosent']].filter(([key])=>key!==metric&&num(p[key])) .map(([key,name])=>safe(name)+' '+pct(p[key])).join(' · ')+'</span>';
   }
   function trendChart(history,showAll=true,compact=false,highlighted=null,metric='cr'){
     metric=trendKey(metric);
@@ -768,7 +764,7 @@
     if(periods.length!==5)return '<div class="section-head mo-cr-head"><h2>'+safe(title)+'</h2></div><p class="mo-empty">Avventer verifisert kvartal.</p>';
     const view=crTrendView(history,showAll);
     if(!view.axis)return '<div class="section-head mo-cr-head"><h2>'+safe(title)+'</h2></div>'+trendMetricControls(metric)+'<p class="mo-empty">Ingen kildeverifiserte historiske tall for valgt nøkkeltall.</p>'+crTrendComment(original,metric);
-    const {low,high,step}=view.axis,w=compact?320:960,h=compact?300:352,left=compact?43:60,right=compact?29:42,top=18,bottom=38;
+    const {low,high,step}=view.axis,w=compact?320:960,h=compact?300:352,left=compact?48:60,right=compact?31:42,top=18,bottom=38;
     const x=i=>left+i*(w-left-right)/4,y=v=>top+(high-v)/(high-low)*(h-top-bottom);
     const ticks=[];for(let i=low;i<=high+1e-9;i+=step)ticks.push(i);
     const focus=view.visible.some(s=>s.company===highlighted)?highlighted:null;
@@ -807,14 +803,72 @@
       return '<button type="button" class="mo-line-legend-item" data-company="'+safe(s.company)+'" data-visible="'+visible+'" aria-pressed="'+isActive+'" aria-label="'+safe(label+' · '+status+(hasData?' · fremhev serie':''))+'" '+(!hasData?'disabled':'onclick="'+action+'"')+'><span class="mo-cr-swatch" style="--cr-color:'+colorFor(s.company)+'" aria-hidden="true"></span><span class="mo-cr-legend-text"><span>'+safe(label)+'</span><small>'+safe(status)+'</small></span></button>';
     }).join('');
     const toggle=view.excluded.length?'<button type="button" class="mo-cr-toggle" data-mo-cr-toggle aria-pressed="'+(!showAll)+'" onclick="FBMarketOverview.selectCrHistory('+(!showAll)+')">'+(showAll?'Tilpass utsnitt':'Vis alle '+view.available.length)+'</button>':'';
-    const note=!showAll&&view.excluded.length?'<p class="mo-cr-note" role="status">Tilpasset utsnitt: '+view.excluded.map(e=>safe(pretty(e.company)+' · '+e.period+' '+pct(e.cr))).join('; ')+' er midlertidig utelatt fra grafen. Alle tall og kilder beholdes nedenfor. Velg selskapet eller «Vis alle» for å hente det tilbake.</p>':'';
-    const table='<details class="mo-history-values"><summary>Se kvartalstall og kilder · '+safe(spec.label)+' · alle selskaper</summary><div class="tablewrap"><table><thead><tr><th>Selskap</th>'+periods.map(p=>'<th>'+safe(p)+'</th>').join('')+'</tr></thead><tbody>'+series.map(s=>'<tr data-company="'+safe(s.company)+'"><th>'+safe(pretty(s.company))+'</th>'+s.points.map(p=>'<td>'+(p?(source(p.source_url)?'<a href="'+safe(p.source_url)+'" target="_blank" rel="noopener noreferrer" title="'+safe(p.method||'Verifisert rapport')+'">'+pct(p.cr)+'</a>':pct(p.cr)):'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>';
-    return '<div class="section-head mo-cr-head"><div><h2>'+safe(title)+'</h2><p class="hint">Rapportert konserntotal / relevant forsikringsvirksomhet · isolerte kvartaler</p><p class="mo-cr-coverage">'+latestCount+' av '+series.length+' rapportert i '+safe(latest)+' · '+view.visible.length+' serier i grafen</p></div>'+toggle+'</div>'+trendMetricControls(metric)+note+
+    const note=!showAll&&view.excluded.length?'<p class="mo-cr-note" role="status">Tilpasset utsnitt: '+view.excluded.map(e=>safe(pretty(e.company)+' · '+e.period+' '+pct(e.cr))).join('; ')+' er midlertidig utelatt fra grafen. Alle kvartalstall beholdes. Velg selskapet eller «Vis alle» for å hente det tilbake.</p>':'';
+    const table=historyValues(history,metric,false);
+    return '<div class="section-head mo-cr-head"><div><h2>'+safe(title)+'</h2><p class="hint">Isolerte kvartaler · %</p><p class="mo-cr-coverage">'+latestCount+' av '+series.length+' rapportert i '+safe(latest)+' · '+view.visible.length+' serier i grafen</p></div>'+toggle+'</div>'+trendMetricControls(metric)+note+
       '<div class="mo-line-scroll">'+svg+'</div>'+
-      (metric==='cr'?'<p class="mo-cr-reference">'+(referenceVisible?'<span aria-hidden="true"></span>':'')+'<span>100 % = teknisk balansepunkt før finansresultat'+(referenceVisible?'':' (utenfor utsnittet)')+'.</span></p>':'')+
-      '<div class="mo-cr-point-detail" data-cr-point-detail aria-live="polite"><span>Velg et punkt i grafen for å se kvartal, verdi og kilde.</span></div>'+
-      '<div class="mo-cr-legend-heading"><p>Velg selskap for å fremheve linjen. Velg igjen for å nullstille. Tallene gjelder '+safe(latest)+'.</p>'+(focus?'<button type="button" class="mo-cr-reset" data-mo-cr-reset onclick="FBMarketOverview.selectCrSeries(null)">Nullstill</button>':'')+'</div>'+
+      (metric==='cr'?'<p class="mo-cr-reference">'+(referenceVisible?'<span aria-hidden="true"></span>':'')+'<span>100 % · teknisk balansepunkt'+(referenceVisible?'':' (utenfor utsnittet)')+'.</span></p>':'')+
+      '<div class="mo-cr-point-detail" data-cr-point-detail aria-live="polite"><span>Trykk på et punkt for kvartal og verdi.</span></div>'+
+      '<div class="mo-cr-legend-heading"><p>Fremhev et selskap · siste tall: '+safe(latest)+'.</p>'+(focus?'<button type="button" class="mo-cr-reset" data-mo-cr-reset onclick="FBMarketOverview.selectCrSeries(null)">Nullstill</button>':'')+'</div>'+
       '<div class="mo-line-legend" role="group" aria-label="Fremhev selskapsserie">'+legend+'</div>'+crTrendComment(original,metric)+table;
+  }
+  function historyValues(history,metric='cr',withSources=false){
+    const spec=TREND_METRICS[trendKey(metric)],{periods,series}=history;
+    return '<details class="mo-history-values"'+(withSources?' data-history-documentation="'+metric+'"':'')+'><summary>'+safe(spec.label)+' · '+(withSources?'kvartalstall og kilder':'kvartalstall')+'</summary><div class="tablewrap"><table><thead><tr><th>Selskap</th>'+periods.map(p=>'<th>'+safe(p)+'</th>').join('')+'</tr></thead><tbody>'+series.map(s=>'<tr data-company="'+safe(s.company)+'"><th>'+safe(pretty(s.company))+'</th>'+s.points.map(p=>'<td>'+(p?(withSources&&source(p.source_url)?crSourceLink(p,pct(p.cr)):pct(p.cr)):'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>';
+  }
+  // Documentation is rebuilt from the admitted sources, not collected from
+  // pages a reader happened to visit.
+  function documentCatalog(feed,segmentData,comparisonData,cx,archiveData,extra=[],editorial=null,stocks=null){
+    const catalog=new Map(COMPANIES.map(c=>[c,new Map()]));
+    const canonical=c=>COMPANIES.find(name=>name===c||pretty(name)===c);
+    const add=(name,url,page,period,kind)=>{
+      name=canonical(name);
+      if(!name||!source(url))return;
+      const records=catalog.get(name),old=records.get(url)||{url,pages:new Set(),periods:new Set(),kinds:new Set()};
+      for(const p of Array.isArray(page)?page:[page])if(Number.isInteger(p)&&p>0)old.pages.add(p);
+      if(periodOf(period))old.periods.add(period);
+      if(kind)old.kinds.add(kind);
+      records.set(url,old);
+    };
+    const fromRow=r=>{
+      if(!r||!canonical(r.company)||!source(r.source_url))return;
+      const label=r.source_document_period||r.period||title(r.year&&r.quarter?{year:r.year,quarter:r.quarter}:null);
+      const kind=r.scope==='subsidiary'?'Frende Skadeforsikring AS':r.scope==='norway'?'Norge':r.scope==='reported_segment'?(r.segment||'Segment'):'Rapport';
+      add(r.company,r.source_url,r.source_page,label,kind);
+      for(const d of r.source_documents||[])add(r.company,d.source_url,d.source_page,d.source_document_period||label,kind);
+    };
+    for(const r of companyDetailRows(feed,segmentData,comparisonData,cx))fromRow(r);
+    for(const r of extra)fromRow(r);
+    for(const r of cx?.profitability_history?.points||[])if(r.status==='verified'&&/^[0-9a-f]{64}$/.test(r.source_sha256||''))fromRow(r);
+    for(const x of cx?.insights||[])if(['official_quarterly_report','official_results_presentation'].includes(x.source_type)&&x.period===x.source_document_period&&/^[0-9a-f]{64}$/.test(x.source_sha256||'')&&Number.isInteger(x.source_page)&&x.source_page>0)add(x.company,x.source_url,x.source_page,x.period,x.source_type==='official_results_presentation'?'Resultatpresentasjon':'Kvartalskommentar');
+    for(const c of comparisonData?.companies||[]){
+      if(!['verified_official_pdf_reconciled','verified_quarterly_feed'].includes(c.status))continue;
+      add(c.company,c.source_url,null,c.period,'Rapport');
+      for(const d of [...Object.values(c.metric_sources||{}),...Object.values(c.ytd_metric_sources||{})])if(d)add(c.company,d.source_url,d.source_page,d.source_document_period||c.period,'Nøkkeltall');
+    }
+    for(const [period,entry] of Object.entries(archiveData?.periods||{}))
+      for(const view of Object.values(entry.views||{}))
+        for(const d of view.sources||[])add(d.name,d.url,d.page,period,'Kvartalsarkiv');
+    for(const [period,entry] of Object.entries(editorial?.periods||{})){
+      for(const [name,c] of Object.entries(entry.by_company||{})){
+        if(c.period!==period)continue;
+        add(name,c.source_url,null,period,'Rapport');
+        const review=c.editorial_review;
+        if(review?.verified&&review.period===period)add(name,review.source_url,null,period,'Kvartalsomtale');
+        for(const n of c.qualitative_notes||[])if(n.source_page)add(name,n.source_url,n.source_page,period,'Kvartalskommentar');
+      }
+    }
+    for(const [name,q] of Object.entries(stocks?.prices||{}))if(q)add(name,q.source_url,null,null,'Aksjekurser');
+    return COMPANIES.map(company=>({company,documents:[...catalog.get(company).values()].map(d=>({url:d.url,pages:[...d.pages].sort((a,b)=>a-b),periods:[...d.periods].sort((a,b)=>cmpPeriod(periodOf(b),periodOf(a))),kinds:[...d.kinds]})).sort((a,b)=>{const ap=periodOf(a.periods[0]),bp=periodOf(b.periods[0]);return ap&&bp?cmpPeriod(bp,ap):ap?-1:bp?1:a.url.localeCompare(b.url);})}));
+  }
+  function documentation(){
+    const feed=window.FBQuarterly?.verified,p=currentView().model.period||window.FBQuarterly?.period;
+    const docs=documentCatalog(feed,segments,comparison,context,archive,window.FBQuarterly?.documentationRows?.()||[],window.FBNews?.editorial,window.FBNews?.stocks);
+    const lists=docs.map(c=>'<details class="method-issuer-docs" data-doc-company="'+safe(c.company)+'"><summary>'+safe(pretty(c.company))+' <small>'+c.documents.length+' dokumenter</small></summary><ul>'+c.documents.map(d=>'<li><a href="'+safe(d.url)+'" target="_blank" rel="noopener noreferrer">'+safe(d.periods[0]||d.kinds[0]||'Dokument')+' ↗</a><span>'+safe(d.kinds.join(' · '))+(d.pages.length?' · side '+safe(d.pages.join(', ')):'')+(d.periods.length>1?' · '+safe(d.periods.join(', ')):'')+'</span></li>').join('')+'</ul></details>').join('');
+    const history=p?profitabilityHistory(feed,context,archive,p):null;
+    return '<div class="panel"><h2>Selskapsrapporter og kildeoversikt</h2><p>Originalrapporter, segmentgrunnlag, kvartalskommentarer og aksjekilder, samlet per selskap. Kilder med flere sidereferanser vises én gang per dokument.</p><div id="financial-document-catalog">'+lists+'</div></div>'+
+      '<div class="panel"><h2>Historikkgrafenes kvartalstall og kilder</h2><p>Gruppe/konsern · isolerte kvartaler'+(p?' · '+safe(title(p)):'')+'. Alle tilgjengelige selskaper og kildelenker, uavhengig av grafutsnittet.</p>'+
+      (history?Object.keys(TREND_METRICS).map(metric=>historyValues(metric==='cr'?history:trendMetricHistory(history,metric),metric,true)).join(''):'')+'</div>';
   }
   function financialNumber(value){
     if(num(value))return value;
@@ -1141,16 +1195,16 @@
         '<span class="mo-cr">'+pct(r.cr)+'</span>'+
         (split?'<div class="mo-cost" style="height:'+(stack?r.cost/stack*100:0)+'%;--mo-part-width:'+(stack?r.cost/stack*100:0)+'%"><span>'+format(r.cost)+'</span></div>'+
         '<div class="mo-loss" style="height:'+(stack?r.loss/stack*100:0)+'%;--mo-part-width:'+(stack?r.loss/stack*100:0)+'%"><span>'+format(r.loss)+'</span></div>':
-        '<div class="mo-cr-only" style="height:100%;--mo-part-width:100%" title="Fremtind rapportert samlet CR (APM). Skade-/kostnadssplitt ikke rapportert."><span>CR</span></div>')+'</div></div><strong class="mo-mobile-cr">'+pct(r.cr)+'</strong></div>'+
-        '<div class="mo-mobile-split">'+(split?'<span>Netto skadeprosent '+pct(r.loss)+'</span><span>Kostnad '+pct(r.cost)+'</span>':'<span>Rapportert CR uten splitt</span>')+'</div>'+
+        '<div class="mo-cr-only" style="height:100%;--mo-part-width:100%" title="Fremtind rapportert samlet CR (APM). Skade-/kostnadssplitt ikke rapportert."><span>CR</span></div>')+'</div></div><strong class="mo-mobile-cr">CR '+pct(r.cr)+'</strong></div>'+
+        '<div class="mo-mobile-split">'+(split?'<span>Netto skadeprosent '+pct(r.loss)+'</span><span>Kostnadsprosent '+pct(r.cost)+'</span>':'<span>Rapportert CR uten splitt</span>')+'</div>'+
         '<div class="mo-name"><button type="button" onclick="show(\''+safe(r.company)+'\')">'+safe(pretty(r.company))+'</button>'+
         (i<3?'<span class="mo-medal mo-medal-'+(i+1)+'" data-cr-rank="'+(i+1)+'" role="img" aria-label="'+(i+1)+'. plass – lavest CR" title="'+(i+1)+'. plass – lavest CR">'+['🥇','🥈','🥉'][i]+'</span>':'<span class="mo-medal-placeholder" aria-hidden="true"></span>')+
         '</div>'+
         '<div class="mo-growth '+(num(r.growth)?r.growth>0?'positive':r.growth<0?'negative':'':'')+'"><span>Inntektsvekst</span><strong>'+growthText(r.growth)+'</strong></div>'+
-        '<div class="mo-income" title="'+safe(r.revenueBasis)+' · '+format(r.revenue,0)+' mill. '+r.currency+'">'+format(r.revenueNok,0)+' mill. NOK</div></div>';
+        '<div class="mo-income" title="'+safe(r.revenueBasis)+' · '+format(r.revenue,0)+' mill. '+r.currency+'">Inntekter · '+format(r.revenueNok,0)+' mill. NOK</div></div>';
     }).join('');
     const ticks=Array.from({length:6},(_,i)=>Math.round(cap*i/5));
-    return '<div class="mo-legend"><span><i class="mo-loss-key"></i> Netto skadeprosent</span><span><i class="mo-cost-key"></i> Kostnadsprosent</span>'+(m.selected.some(r=>!num(r.loss)||!num(r.cost))?'<span><i class="mo-cr-only-key"></i> CR uten splitt (Fremtind PM/BM)</span>':'')+'</div>'+
+    return '<div class="mo-legend"><span><i class="mo-loss-key"></i> Netto skadeprosent (%)</span><span><i class="mo-cost-key"></i> Kostnadsprosent (%)</span>'+(m.selected.some(r=>!num(r.loss)||!num(r.cost))?'<span><i class="mo-cr-only-key"></i> CR uten splitt (Fremtind PM/BM)</span>':'')+'</div><p class="mo-mobile-scale">Combined ratio (%) · skala 0–'+cap+' %</p>'+
       '<div class="mo-scroll"><div class="mo-chart" style="--mo-columns:'+m.selected.length+'"><div class="mo-axis" aria-hidden="true">'+ticks.map(t=>'<span style="bottom:'+t/cap*100+'%">'+t+' %</span>').join('')+'</div>'+
       '<div class="mo-chart-body"><div class="mo-guides" aria-hidden="true">'+ticks.map(t=>'<i style="bottom:'+t/cap*100+'%"></i>').join('')+'</div><div class="mo-bars">'+bars+'</div></div></div></div>';
   }
@@ -1246,10 +1300,10 @@
       '<p>Frende Holding, KLP Skadeforsikring AS og Storebrand ASA (Insurance) inngår i Gruppe totalt og Norge totalt med samme tallgrunnlag etter avgrensningen av markedsoversikten, men ikke PM eller BM. KLP gjelder skadeforsikringsselskapet, ikke hele KLP-konsernet. Frendes inntektsmål er samlede driftsinntekter, ikke et rent IFRS 17-premiemål. Storebrand gjelder Insurance-segmentet i ASA med rapportert Insurance premiums f.o.a. (APM). Protector bruker rapportert total for den geografien i BM, som omfatter offentlig sektor og affinity. Fremtind bruker de samme PM/BM-segmentene for Gruppe og Norge. Kun Fremtind PM/BM kan vises med CR uten separat skade-/kostnadssplitt. Fremtinds isolerte kvartalsinntekter kommer fra differansen mellom kumulative APM-tabeller, mens CR og vekst hentes fra rapporterte APM-tall.</p>'+
       '<p>HIÅ bruker rapporterte kumulative beløp og prosenter når de finnes. Der bare komplette kvartalstall finnes, beregnes inntekt som sum og CR-komponenter som inntektsvektet gjennomsnitt. Avrunding og ulike APM-/IFRS-definisjoner kan gi mindre avvik. Ingen eldre perioder eller konserntall brukes for et urelatert segment. Selskaper uten komplett grunnlag utelates. Kommentarene oppsummerer sammenlignbare nøkkeltall i valgt marked; hendelser brukes bare når rapportens periode og virksomhet støtter avgrensningen.</p>'+
       '<p>Netto skadeprosent er skadeandelen etter gjenforsikring, etter selskapets rapporterte definisjon. Brutto skadeprosent og underliggende/justerte skadeprosenter brukes ikke som erstatning. For Sampo brukes rapportert Risk ratio på netto forsikringsinntekter; for Storebrand Insurance brukes Claims f.o.a. mot Insurance premiums f.o.a.; for Frende brukes skadeprosent for egen regning. Alm. Brand og KLP inkluderer netto gjenforsikringsresultat i skadeandelen. Definisjoner og fordeling av skadebehandlingskostnader kan variere.</p>'+
-      '<p>Historikkgrafen viser fem isolerte kvartaler med valg mellom CR, netto skadeprosent og kostnadsprosent. Y-aksen tilpasses de viste verdiene, med minst ti prosentpoeng i spenn. Alle tilgjengelige selskaper vises som standard. Ved tydelige uteliggere kan leseren velge et tilpasset utsnitt som midlertidig skjuler hele selskapsserier: kvartilgrensen er 2,5 ganger interkvartilbredden (minst 12 prosentpoeng), og utelatelsen må redusere spennet vesentlig. Minst fem og minst to tredeler av tilgjengelige selskaper beholdes. Skjulte selskaper er navngitt, «Vis alle» eller valg av en utelatt serie gjenoppretter hele grafen, og samtlige tall og kilder beholdes i tabellen. Tegnforklaringen fremhever valgte selskaper uten å endre utvalget. Trendkommentaren bruker hele det verifiserte datasettet; kvartalsendring og spredning sammenlignes for samme selskaper. Dette endrer ikke rangeringen, finansverdiene eller øvrige visninger.</p>'+
+      '<p>Historikkgrafen viser fem isolerte kvartaler med valg mellom CR, netto skadeprosent og kostnadsprosent. Y-aksen tilpasses de viste verdiene, med minst ti prosentpoeng i spenn. Alle tilgjengelige selskaper vises som standard. Ved tydelige uteliggere kan leseren velge et tilpasset utsnitt som midlertidig skjuler hele selskapsserier: kvartilgrensen er 2,5 ganger interkvartilbredden (minst 12 prosentpoeng), og utelatelsen må redusere spennet vesentlig. Minst fem og minst to tredeler av tilgjengelige selskaper beholdes. Skjulte selskaper er navngitt, «Vis alle» eller valg av en utelatt serie gjenoppretter hele grafen, og samtlige kvartalstall beholdes i tabellen. Originalkildene finnes i kildeoversikten under Forutsetninger og kilder. Tegnforklaringen fremhever valgte selskaper uten å endre utvalget. Trendkommentaren bruker hele det verifiserte datasettet; kvartalsendring og spredning sammenlignes for samme selskaper. Dette endrer ikke rangeringen, finansverdiene eller øvrige visninger.</p>'+
       '<p>Det aktive rapportkvartalet oppdateres når nye verifiserte rapporter kommer. Når neste kvartal åpnes, fryses forrige publiserte kvartals rangeringer, tall, valutagrunnlag og kommentarer. Velg et låst kvartal for å se det opprinnelige bildet.</p>'+
       (m.period?'<p><strong>Kilder for sist valgte markedsvisning · '+safe(title(m.period))+' · '+safe(mode==='ytd'?'HIÅ':'Kvartal')+'</strong></p><ul>'+sourceLinks.map(r=>'<li><a href="'+safe(r.url)+'" target="_blank" rel="noopener noreferrer">'+safe(r.name)+(r.page?' · side '+safe(r.page):'')+'</a></li>').join('')+'</ul>'+
       '<p>Uten tilstrekkelig grunnlag eller utenfor valgt avgrensning: '+safe(m.missing.map(pretty).join(', ')||'Ingen')+'.</p>':'')+'</div>';
   }
-  return {model,comments,makeView,archivedView,viewKey,html,methodology,select,selectProfitability,refresh,start,timeline,profitabilityHistory,profitabilityOptions,companySegmentRows,sampoNordicSegments,financialNumber,financialTrend,companyHistoricalMetrics,companyExtraObservations,reportQueues,trendChart,trendMetricHistory,crTrendView,crTrendSummary,crTrendComment,selectTrendMetric,selectCrHistory,selectCrSeries,selectCrPoint,companyQuarterNarrative,companyBriefIsQualitative,companyBriefInsight,companyDetailRows};
+  return {model,comments,makeView,archivedView,viewKey,html,methodology,documentation,documentCatalog,historyValues,select,selectProfitability,refresh,start,timeline,profitabilityHistory,profitabilityOptions,companySegmentRows,sampoNordicSegments,financialNumber,financialTrend,companyHistoricalMetrics,companyExtraObservations,reportQueues,trendChart,trendMetricHistory,crTrendView,crTrendSummary,crTrendComment,selectTrendMetric,selectCrHistory,selectCrSeries,selectCrPoint,companyQuarterNarrative,companyBriefIsQualitative,companyBriefInsight,companyDetailRows};
 });

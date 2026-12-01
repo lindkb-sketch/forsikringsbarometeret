@@ -44,7 +44,15 @@ class VerifiedDashboardTests(unittest.TestCase):
   self.assertIn('block?.by_company?.[c]',html)
   self.assertIn('item?.period===period',html)
   self.assertIn("esc(item.reader_summary)",html)
-  self.assertIn("safeUrl(evidence)",html)
+  # Quarterly prose remains source-backed, but financial documentation
+  # is now rendered exclusively in the dedicated methodology section.
+  self.assertIn("FBMarketOverview?.documentation()",html)
+  market=(ROOT/'scripts/market_overview.js').read_text(encoding='utf-8')
+  self.assertIn("function documentCatalog(",market)
+  self.assertIn("add(name,c.source_url,null,period,'Rapport')",market)
+  self.assertIn("add(name,n.source_url,n.source_page,period,'Kvartalskommentar')",market)
+  self.assertIn('item.source_url',html)
+  self.assertIn('qualitative(item?.reader_summary)',html)
   self.assertIn('item.reader_summary',html)
   self.assertIn('setInterval(refresh,300000)',html)
   data=json.loads((ROOT/'data/quarterly_editorial.json').read_text(encoding='utf-8'))
