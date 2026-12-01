@@ -252,3 +252,67 @@
  .mo-trend-metric{display:grid;grid-template-columns:.65fr 1.3fr 1.15fr;width:100%;gap:3px}
  .mo-trend-metric button{min-width:0;min-height:44px;padding:6px 3px;font-size:11px;overflow-wrap:anywhere}
 }
+
+
+/* Presentation-first financial pages; source details live in methodology. */
+.mo-mobile-scale{display:none}
+.profit-axis-title{font-size:12px;font-weight:650;color:#435f70;margin:10px 0 0}
+#app .profit-legend{margin:9px 0 13px;gap:7px 15px;font-size:12px;line-height:1.35}
+#app .profit-plot{grid-template-columns:32px repeat(5,minmax(0,1fr));align-items:start;gap:8px;padding:4px 0 0}
+#app .profit-space{height:190px}
+.profit-axis{position:relative;height:190px;align-self:start;color:#526e80;font-size:11px;font-variant-numeric:tabular-nums}
+.profit-axis span{position:absolute;right:5px;transform:translateY(50%);white-space:nowrap}
+#app .profit-total{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.18;margin:0 0 4px;white-space:normal}
+#app .profit-total span{font-size:10px;color:#607989;font-weight:650}
+#app .profit-total strong{font-size:12px;color:#173447;font-variant-numeric:tabular-nums}
+#app .profit-stack{border-radius:5px 5px 0 0;overflow:visible;width:min(64px,91%);min-height:0}
+#app .profit-segment-label{font-variant-numeric:tabular-nums;line-height:1.1}
+#app .profit-quarter{min-height:35px;display:flex;align-items:center;justify-content:center;padding:7px 0;font-size:11px}
+#app .profit-return-point{height:auto;min-height:29px;line-height:1.3}
+.profit-return-coverage{font-size:11px;color:#526e80;text-align:right;margin-top:8px}
+#app .mo-cr-analysis p:last-child{margin-bottom:0}
+#app .mo-history-values summary{font-size:13px;font-weight:650;color:#126f73;cursor:pointer;min-height:44px;display:flex;align-items:center}
+#app .mo-history-values .tablewrap{overflow:auto;max-width:100%;min-width:0}
+#app .method-issuer-docs{border:1px solid #dce7ec;border-radius:8px;margin:7px 0;background:white}
+#app .method-issuer-docs summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 13px;min-height:44px;font-weight:700;cursor:pointer;list-style:none}
+#app .method-issuer-docs summary small{font-size:11px;font-weight:500;color:#607989;white-space:nowrap}
+#app .method-issuer-docs ul{list-style:none;margin:0;padding:0 13px 10px}
+#app .method-issuer-docs li{display:flex;flex-direction:column;gap:2px;border-top:1px solid #e8eef1;padding:9px 0;overflow-wrap:anywhere}
+#app .method-issuer-docs li span{font-size:12px;color:#526e80}
+#app .stock-axis-unit{font-weight:650}
+#app .media-news-title{color:#173447;text-decoration:none}
+#app .media-news-title:hover{text-decoration:underline}
+@media(max-width:760px){
+ #app .profit-head{align-items:flex-start;gap:10px}
+ #app .profit-head select{width:100%;max-width:100%;font-size:16px}
+ #app .profit-plot{grid-template-columns:25px repeat(5,minmax(0,1fr));gap:3px}
+ #app .profit-axis{font-size:10px}
+ #app .profit-total strong{font-size:10px;white-space:nowrap}
+ #app .profit-segment-label{font-size:10px;white-space:nowrap}
+ #app .profit-quarter{font-size:10px;line-height:1.2;min-height:36px}
+ #app .profit-return-point{gap:2px}
+ #app .profit-return-point strong{font-size:10px}
+ #app .stock-news-section .stock-chart-frame{aspect-ratio:auto;min-height:0}
+ #app .stock-chart-frame svg{display:block;width:100%;height:auto}
+ #app .stock-chart-actions button{min-height:44px}
+ #app .quarter-comment{padding:15px 14px}
+ #app .quarter-comment p+p{margin-top:9px}
+ #app .quarter-comment p,#app .mo-comment-grid p{font-size:14px;line-height:1.6}
+ #app .method-issuer-docs summary{padding:10px}
+}
+@media(max-width:600px){
+ .mo-mobile-scale{display:block;font-size:12px;font-weight:650;color:#526e80;margin:3px 0 9px}
+ .mo-mobile-cr{font-size:14px}
+ .mo-mobile-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 8px;font-size:11px}
+ .mo-mobile-split span{overflow-wrap:anywhere}
+ .mo-income{white-space:normal;font-size:12px}
+ .mo-line-legend-item{padding:9px 7px;min-height:48px}
+ .mo-cr-legend-text>span{font-size:12px}
+ .mo-cr-legend-text small{font-size:12px}
+ .mo-cr-point-detail{font-size:12px;line-height:1.5}
+ .mo-cr-point-detail strong{width:100%}
+ .mo-cr-analysis{font-size:14px}
+ .mo-trend-metric{grid-template-columns:.55fr 1.35fr 1.15fr}
+ .mo-trend-metric button{font-size:12px;padding-inline:4px}
+ .mo-line-svg text{font-size:11px}
+}

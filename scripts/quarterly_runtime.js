@@ -560,7 +560,7 @@
         }
         const panel=table.closest('.panel');
         if(panel&&rows.some(r=>r.method==='calculated_ytd')){
-          const hint=document.createElement('p');hint.className='hint';
+          const hint=document.createElement('p');hint.className='hint financial-documentation';
           hint.textContent='HIÅ er beregnet fra alle kildeverifiserte isolerte kvartaler. Forsikringsresultat summeres; CR og delprosenter inntektsvektes. Avrunding kan gi avvik fra rapporterte HIÅ-prosenter.';
           panel.append(hint);
         }
@@ -953,7 +953,12 @@
       document.getElementById('profitability-panel').innerHTML=profitabilityChart();
     }
   };
-  window.FBQuarterly={refresh,isReportPublished,selectBasis(value){if(['Q3','H3'].includes(value)){period=value;populate();show(current,true);}},get period(){return selection&&{...selection};},
+  function documentationRows(){
+    const frende=(frendeSkadeFinancials?.observations||[]).filter(r=>r.scope==='subsidiary'&&r.source_entity==='Frende Skadeforsikring AS'&&valid(r)&&/^[0-9a-f]{64}$/i.test(r.source_sha256||''));
+    const extended=EXTENDED_NAMES.flatMap(company=>periodList.map(p=>extendedRecord(company,p)).filter(Boolean).map(r=>({...r,company,source_page:Object.values(r.source_pages||{}).flat(Infinity).filter(Number.isInteger)})));
+    return [...frende,...extended];
+  }
+  window.FBQuarterly={refresh,isReportPublished,documentationRows,selectBasis(value){if(['Q3','H3'].includes(value)){period=value;populate();show(current,true);}},get period(){return selection&&{...selection};},
     get available(){return periodList.map(p=>({...p}));},get verified(){return verified;},
     get selectedData(){return {quarter:MON_Q3,ytd:MON_YTD_Q3};},
     get quarterlyGraph(){return profitabilityQuarters.slice();}};
