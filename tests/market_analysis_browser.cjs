@@ -1,0 +1,91 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const D=require('../scripts/market_analysis_data.js');
+const {workbookFromSnapshot}=require('./fixtures/market_workbook.cjs');
+const BASE=process.env.BAROMETER_URL||'https://lindkb-sketch.github.io/forsikringsbarometeret/';
+async function zip(page,book){
+ return Buffer.from(await page.evaluate(async book=>{
+  const z=new JSZip(),ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  z.file('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+book.SheetNames.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>');
+  z.file('_rels/.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  z.file('xl/workbook.xml','<workbook xmlns="'+ns+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+book.SheetNames.map((n,i)=>'<sheet name="'+esc(n)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>');
+  z.file('xl/_rels/workbook.xml.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+book.SheetNames.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'</Relationships>');
+  for(const [i,n] of book.SheetNames.entries()){
+   const rows=book.Sheets[n].map((row,r)=>'<row r="'+(r+1)+'">'+row.map((v,j)=>v==null?'':typeof v==='number'?'<c r="'+columnName(j)+(r+1)+'"><v>'+v+'</v></c>':'<c r="'+columnName(j)+(r+1)+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>').join('')+'</row>').join('');
+   z.file('xl/worksheets/sheet'+(i+1)+'.xml','<worksheet xmlns="'+ns+'"><sheetData>'+rows+'</sheetData></worksheet>');
+  }
+  return Array.from(await z.generateAsync({type:'uint8array'}));
+ },book));
+}
+async function main(){
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});let checks=0;
+ const verify=(ok,name)=>{checks++;assert.ok(ok,name);};
+ try{
+  for(const width of [1440,320,390,430]){
+   const page=await browser.newPage({viewport:{width,height:900},isMobile:width<800,hasTouch:width<800,acceptDownloads:true,deviceScaleFactor:1});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(BASE,{waitUntil:'domcontentloaded'});
+   const data=await (await page.request.get(BASE+'data/market_shares.json')).json();
+   await page.waitForFunction(()=>window.FBMarketAnalysis&&window.FBQuarterly?.period&&marketUpload.analysis?.snapshots?.length);
+   if(width<800)await page.locator('.exec-mobile-toggle').click();
+   await page.locator('#nav-market').click();
+   const root=page.locator('#market-analysis');await root.waitFor();
+   const latest=data.analysis.snapshots.at(-1),expected=D.compare(latest,5,'T',latest.period,'*');
+   verify(await root.getAttribute('data-period')===latest.period,'latest market period');
+   verify(await root.locator('[data-ma-chart]').count()===11,'all eleven chart panels');
+   verify((await root.locator('.ma-kpi').first().innerText()).includes(D.fmt(expected.market/1e6)),'market total');
+   const company=root.locator('[data-ma-filter="company"]');
+   verify(await company.locator('option').count()===latest.companies.length+1,'all company options');
+   await company.selectOption('Landkreditt Forsikring');
+   verify((await root.locator('.ma-kpis').innerText()).includes('Landkreditt'),'Landkreditt selection');
+   await root.locator('[data-ma-filter="company"]').selectOption('Fremtind');
+   const viewport=async()=>page.evaluate(()=>({w:innerWidth,doc:document.documentElement.scrollWidth,body:document.body.scrollWidth,root:document.querySelector('#market-analysis').getBoundingClientRect().right}));
+   for(const [tab,,segments] of D.PRODUCTS){
+    await root.locator('[data-ma-filter="tab"]').selectOption(String(tab));
+    const choices=await root.locator('[data-ma-filter="segment"] option').evaluateAll(els=>els.map(e=>e.value));
+    verify(choices.join('')===segments,'scope '+tab);
+    for(const seg of segments){
+     await root.locator('[data-ma-filter="segment"]').selectOption(seg);
+     verify(await root.getAttribute('data-segment')===seg,'active segment');
+     const v=await viewport();verify(v.doc<=v.w+1&&v.body<=v.w+1&&v.root<=v.w+1,JSON.stringify({width,tab,seg,...v}));
+     verify(!(await root.innerText()).includes('NaN'),'no NaN');
+    }
+   }
+   await root.locator('.ma-reset').click();
+   if(width===390||width===1440)await page.screenshot({path:'data/browser_market_analysis_'+width+'.png',fullPage:true,animations:'disabled'});
+   verify(errors.length===0,errors.join('; '));
+   if(width===1440||width===390){
+    await root.locator('.ma-import').click();await page.locator('#admin-overlay').waitFor({state:'visible'});
+    // Future quarter drill. Use source data for the values and synthetic
+    // reporting dates; this never writes a production file.
+    const future=latest.period==='Q3 2026'?'Q4 2026':latest.period==='Q4 2026'?'Q1 2027':('Q'+(Number(latest.period[1])%4+1)+' '+(Number(latest.period.slice(3))+(latest.period[1]==='4'?1:0)));
+    const b=workbookFromSnapshot(latest,future),payload=await zip(page,b);
+    await page.locator('#inline-excel').setInputFiles({name:'synthetic_market_next.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:payload});
+    await page.waitForFunction(()=>document.getElementById('admin-status').textContent.includes('Tab5–16 kontrollert'),null,{timeout:15000});
+    verify(await page.locator('#admin-market-period').inputValue()===future,'auto-selected future period');
+    const exported=await page.evaluate(()=>marketDataForExport());
+    verify(exported.analysis.snapshots.some(s=>s.period===latest.period)&&exported.analysis.snapshots.some(s=>s.period===future),'append preserved history');
+    const next=exported.analysis.snapshots.find(s=>s.period===future);
+    assert.deepEqual(next.series,latest.series);checks++;
+    const dl=page.waitForEvent('download');await page.getByRole('button',{name:'Last ned markedsandelsdata'}).click();
+    assert.deepEqual(JSON.parse(await fs.readFile(await (await dl).path(),'utf8')),exported);checks++;
+    await page.getByRole('button',{name:'Forhåndsvis på siden'}).click();await page.locator('#admin-overlay').waitFor({state:'hidden'});
+    await root.waitFor();verify(await root.getAttribute('data-period')===future,'preview new quarter');
+    await root.locator('[data-ma-filter="period"]').selectOption(latest.period);verify(await root.getAttribute('data-period')===latest.period,'historical view retained');
+    // Reject an incomplete multi-tab upload before it changes the fields.
+    await root.locator('.ma-import').click();await page.locator('#admin-overlay').waitFor({state:'visible'});
+    const before=await page.locator('#admin-values input').evaluateAll(els=>els.map(e=>e.value));
+    delete b.Sheets.Tab7;b.SheetNames=b.SheetNames.filter(x=>x!=='Tab7');
+    await page.locator('#inline-excel').setInputFiles({name:'broken.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await zip(page,b)});
+    await page.waitForFunction(()=>document.getElementById('admin-status').textContent.includes('Mangler Tab7'));
+    assert.deepEqual(await page.locator('#admin-values input').evaluateAll(els=>els.map(e=>e.value)),before);checks++;
+    assert.deepEqual(await (await page.request.get(BASE+'data/market_shares.json')).json(),data);checks++;
+   }
+   await page.close();
+  }
+  console.log('MARKET_ANALYSIS_BROWSER_PASS',checks,'checks: 1440/320/390/430, all products and segments, full Excel import, period rollover, archive and export');
+ }finally{await browser.close();}
+}
+main().catch(e=>{console.error('MARKET_ANALYSIS_BROWSER_FAIL',e.stack||e);process.exitCode=1});
