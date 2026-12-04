@@ -35,7 +35,9 @@ jobs:
           python -m unittest discover -s tests -p 'test_company_segment_details.py' -v
           python -m unittest discover -s tests -p 'test_market_overview_fx.py' -v
           node --check scripts/market_overview.js
-          node --test tests/test_market_overview.cjs tests/test_market_overview_archive.cjs
+          node --check scripts/market_analysis.js
+          node --check scripts/market_analysis_data.js
+          node --test tests/test_market_overview.cjs tests/test_market_overview_archive.cjs tests/test_market_analysis.cjs
       - name: Verify owner market-share entry and finance feed wiring
         run: |
           python -m unittest discover -s tests -p 'test_no_hardcoded_financials.py' -v
@@ -46,6 +48,7 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           sleep 2
           BAROMETER_URL=http://127.0.0.1:8766/ node tests/market_share_admin_browser.cjs
+          BAROMETER_URL=http://127.0.0.1:8766/ node tests/market_analysis_browser.cjs
           BAROMETER_URL=http://127.0.0.1:8766/ node tests/mobile_browser_e2e.cjs
       - name: Reconcile official live market-segment PDFs
         run: |
@@ -180,5 +183,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mobile-browser-audit
-          path: data/browser_mobile_*.png
+          path: |
+            data/browser_mobile_*.png
+            data/browser_market_analysis_*.png
           if-no-files-found: warn

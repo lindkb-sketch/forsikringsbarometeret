@@ -1,0 +1,11 @@
+# Markedsandeler – Finans Norge
+
+Den nye analysefanen har perioder, produkter, segmenter og selskaper som felles filtre. Standard er nyeste periode, landbasert total og Fremtind (kan endres til hele markedet eller alle andre aktører). Vis alle aktører utvider rangeringer og heatmap.
+
+Data er lagret som et separat `analysis`-felt i eksisterende `data/market_shares.json`. Hver kildeimport er et snapshot med opprinnelig filnavn, SHA-256, tre rapportdatoer, aktørnavn og fullpresise premier i tusen kroner og antall. Flate arrays er markedsraden I ALT først, deretter selskapsrader, hver med tre perioder. Kildekontrollen avstemmer alle rader mot I ALT og alle rapporterte markedsandeler mot premie/antall. Opplasting av full Excel i eksisterende administrasjon bygger snapshot og oppdaterer gamle Tab5-kort; nye perioder beholdes side om side med tidligere importerte perioder. Samme rapportperiode erstattes ved ny godkjent fil. Tab5 alene eller manuelt registrerte kort beholder eldre, verifisert analysehistorikk, men kan ikke lage nye produktdata.
+
+Tab5–16 gir 12 produkter, 30 kombinasjoner og 22 antallsserier i Q3 2026. Tab7, Tab11 og Tab16 er bare total. Person individuell/kollektiv er ikke selskapsspesifikk PM/BM. Tab3 brukes som aggregert referanse for Person PM/BM i sammenligningen av hovedproduktvekst. Tab8 privat har antall; næring har forsikringssum, ikke antall. Se Forutsetninger og kilder for beregningsregler. Snittpremie er ikke ren prisvekst. Historikk bygges opp kvartal for kvartal uten interpolerte data.
+
+Bruk eksisterende Oppdater markedsandeler eller knappen Importer Excel i analysefanen. Velg hele originalfilen, kontroller status, forhåndsvis, last ned market_shares.json og publiser denne i data-mappen. GitHub Pages kan ikke skrive til repoet fra nettleseren uten en autorisert publiseringstjeneste; ingen hemmeligheter eller skriveadgang bygges inn i nettstedet.
+
+Fremtidstestene benytter en redusert rekonstruert arbeidsbok fra de eksakte, kontrollerte seriene med simulerte rapportdatoer. De faktiske Q4- og Q1-filene må kontrolleres ved mottak. Q3-seriene er avstemt direkte mot vedlagte originalfil (SHA-256 89ebaf196ca940f77cfad33bdcb61e097a5fbaab344c8f7e8f05252a52a2d767).

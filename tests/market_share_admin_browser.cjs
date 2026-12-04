@@ -2,6 +2,92 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
+const {createHash}=require('node:crypto');
+const fixture=require('./fixtures/tab5_2026q3_excerpt.json');
+const expected={
+ Fremtind:['18,2','23,4','8,8','18,6','24,2','9,0'],
+ Gjensidige:['25,8','23,5','30,1','26,3','23,6','30,9'],
+ Tryg:['11,8','13,0','9,7','12,5','13,8','10,4'],
+ Sampo:['20,5','18,3','24,3','20,6','18,3','24,5'],
+ Frende:['4,0','4,9','2,3','3,7','4,6','2,0'],
+ Protector:['2,2','','6,0','1,9','','5,2'],
+ Storebrand:['6,3','8,3','2,6','5,7','7,7','2,2'],
+ 'KLP Skadeforsikring':['2,8','2,3','3,5','2,5','1,9','3,5']
+};
+async function tab5Upload(page,snapshot,preview=false){
+ const result=await page.evaluate(rows=>{
+  const parsed=parseMarketTab5(rows);
+  // Inserting spacer columns must not move PM/BM to the wrong period.
+  const shifted=rows.map(r=>[...r.slice(0,8),null,...r.slice(8,15),null,null,...r.slice(15)]);
+  const small=structuredClone(rows);small[7][13]=0.42;
+  const broken=structuredClone(rows);broken[2][20]='30.06.2026';
+  const missing=structuredClone(rows);missing[1][18]='';
+  const rejected=r=>{try{parseMarketTab5(r);return false}catch{return true}};
+  return {parsed,shifted:parseMarketTab5(shifted),small:parseMarketTab5(small).imported.find(r=>r[0]==='Fremtind'&&r[1]==='pm')[2],zero:excelPct(0),dash:excelPct('-   '),broken:rejected(broken),missing:rejected(missing)};
+ },fixture.rows);
+ assert.deepEqual(result.parsed.columns,{total:{current:'G',prior:'F'},pm:{current:'N',prior:'M'},bm:{current:'U',prior:'T'}});
+ assert.deepEqual(result.parsed.counts,{current:{total:8,pm:7,bm:8},prior:{total:8,pm:7,bm:8}});
+ assert.deepEqual(result.shifted.imported,result.parsed.imported);
+ assert.equal(result.small,'0,4');assert.equal(result.zero,'0,0');assert.equal(result.dash,'');
+ assert.ok(result.broken&&result.missing,'Misaligned or missing segment headers must be rejected');
+ // Exercise the real file picker and XLSX XML reader using a reduced,
+ // source-derived OOXML workbook, preserving the original shared strings,
+ // column coordinates, premium values, percentage points and blank cells.
+ const payload=Buffer.from(await page.evaluate(async rows=>{
+  const z=new JSZip(),ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const xml=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const strings=[],index=new Map();
+  const str=v=>{if(!index.has(v)){index.set(v,strings.length);strings.push(v)}return index.get(v)};
+  const rowXml=rows.map((r,i)=>'<row r="'+(i+4)+'">'+r.map((v,j)=>{
+   if(v==null)return '';
+   const ref=columnName(j)+(i+4);
+   return typeof v==='number'?'<c r="'+ref+'"><v>'+v+'</v></c>':'<c r="'+ref+'" t="s"><v>'+str(v)+'</v></c>';
+  }).join('')+'</row>').join('');
+  z.file('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>');
+  z.file('_rels/.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  z.file('xl/workbook.xml','<workbook xmlns="'+ns+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Tab5" sheetId="1" r:id="rId1"/></sheets></workbook>');
+  z.file('xl/_rels/workbook.xml.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>');
+  z.file('xl/sharedStrings.xml','<sst xmlns="'+ns+'">'+strings.map(v=>'<si><t xml:space="preserve">'+xml(v)+'</t></si>').join('')+'</sst>');
+  z.file('xl/worksheets/sheet1.xml','<worksheet xmlns="'+ns+'"><sheetData>'+rowXml+'</sheetData></worksheet>');
+  return Array.from(await z.generateAsync({type:'uint8array'}));
+ },fixture.rows));
+ await page.locator('#admin-market-period').selectOption('Q2 2026');
+ await page.locator('#inline-excel').setInputFiles({name:'Tab5_Q3_2026_regression.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:payload});
+ await page.waitForFunction(()=>document.getElementById('admin-status').textContent.startsWith('Tab5 lest: Q3 2026'));
+ assert.equal(await page.locator('#admin-market-period').inputValue(),'Q3 2026');
+ assert.equal(await page.locator('#admin-prior-label').textContent(),'Q3 2025');
+ assert.match(await page.locator('#admin-status').textContent(),/8\/8 · 7\/8 · 8\/8/);
+ for(const [company,values] of Object.entries(expected)){
+  let i=0;
+  for(const p of ['current','prior'])for(const k of ['total','pm','bm']){
+   assert.equal(await page.locator('[data-ac="'+company+'"][data-ak="'+k+'"][data-ap="'+p+'"]').inputValue(),values[i++],company+' '+p+' '+k);
+  }
+ }
+ const exported=await page.evaluate(()=>marketDataForExport());
+ const p=v=>v?v+' %':null;
+ assert.equal(exported.status,'tab5_import');assert.equal(exported.period,'Q3 2026');assert.equal(exported.prior_period,'Q3 2025');
+ assert.equal(exported.source_sha256,createHash('sha256').update(payload).digest('hex'));
+ for(const [c,[total,pm,bm,pt,pp,pb]] of Object.entries(expected)){
+  assert.equal(exported.shares[c],p(total));
+  assert.deepEqual(exported.segments[c],{pm:p(pm),bm:p(bm)});
+  assert.deepEqual(exported.previous[c],{total:p(pt),pm:p(pp),bm:p(pb)});
+ }
+ if(snapshot.source_sha256===fixture.source_sha256){
+  for(const k of ['shares','segments','previous'])assert.deepEqual(exported[k],snapshot[k],'Published source-derived data must agree with exact Tab5 fixture: '+k);
+ }
+ const download=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Last ned markedsandelsdata'}).click();
+ const file=await download;
+ assert.deepEqual(JSON.parse(await fs.readFile(await file.path(),'utf8')),exported);
+ if(preview){
+  await page.getByRole('button',{name:'Forhåndsvis på siden'}).click();
+  await page.locator('#admin-overlay').waitFor({state:'hidden'});
+  await page.evaluate(()=>show('Fremtind',true));
+  const card=await page.locator('.market-card').innerText();
+  assert.ok(card.includes('Q3 2026')&&card.includes('23,4 %')&&card.includes('8,8 %'),card);
+  assert.equal(await page.evaluate(()=>marketSegments.Protector.pm),null);
+ }
+}
 const base=process.env.BAROMETER_URL;
 if(!base)throw Error('BAROMETER_URL must identify the test checkout');
 async function main(){
@@ -94,9 +180,10 @@ async function main(){
   await entry.click();
   await page.locator('#admin-overlay').waitFor({state:'visible'});
   assert.equal(await input('Fremtind','total','current').inputValue(),normalize(snapshot.shares.Fremtind));
+  await tab5Upload(page,snapshot,true);
   assert.deepEqual(await (await page.request.get(new URL('data/market_shares.json',base).href)).json(),snapshot);
   await page.close();
-  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
   await mobile.goto(base,{waitUntil:'domcontentloaded'});
   await mobile.locator('.exec-mobile-toggle').click();
   await mobile.locator('#admin-entry').click();
@@ -120,8 +207,9 @@ async function main(){
   await mobile.locator('#admin-overlay').waitFor({state:'hidden'});
   await mobile.goto(new URL('?admin=1',base).href,{waitUntil:'domcontentloaded'});
   await mobile.locator('#admin-overlay').waitFor({state:'visible'});
+  await tab5Upload(mobile,snapshot);
   await mobile.close();
-  console.log('MARKET_SHARE_ADMIN_BROWSER PASS: desktop, mobile, direct link, existing data, period isolation, validation, JSON download, preview and unchanged published snapshot');
+  console.log('MARKET_SHARE_ADMIN_BROWSER PASS: desktop, mobile, direct link, existing data, period isolation, validation, JSON download, preview, real Tab5 XLSX import (all segment columns and periods), and unchanged published snapshot');
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
