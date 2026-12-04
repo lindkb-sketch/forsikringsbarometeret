@@ -34,7 +34,9 @@ async function main(){
    const root=page.locator('#market-analysis');await root.waitFor();
    const latest=data.analysis.snapshots.at(-1),expected=D.compare(latest,5,'T',latest.period,'*');
    verify(await root.getAttribute('data-period')===latest.period,'latest market period');
-   verify(await root.locator('[data-ma-chart]').count()===11,'all eleven chart panels');
+   verify(await root.locator('[data-ma-chart]').count()===10,'all ten chart panels');
+   verify(await root.locator('[data-ma-chart="growth-share"]').count()===0,'removed market growth share chart');
+   verify((await root.locator('[data-ma-chart="growth-compare"] h3').innerText()).includes('Bestandspremieutvikling'),'explicit premium growth terminology');
    verify((await root.locator('.ma-kpi').first().innerText()).includes(D.fmt(expected.market/1e6)),'market total');
    const company=root.locator('[data-ma-filter="company"]');
    verify(await company.locator('option').count()===latest.companies.length+1,'all company options');
@@ -51,6 +53,12 @@ async function main(){
      verify(await root.getAttribute('data-segment')===seg,'active segment');
      const v=await viewport();verify(v.doc<=v.w+1&&v.body<=v.w+1&&v.root<=v.w+1,JSON.stringify({width,tab,seg,...v}));
      verify(!(await root.innerText()).includes('NaN'),'no NaN');
+     const countChart=root.locator('[data-ma-chart="price-volume"]');
+     const policyProducts=await countChart.locator('[data-ma-policy-product]').evaluateAll(els=>els.map(e=>Number(e.dataset.maPolicyProduct)));
+     const expectedPolicy={T:[6,7,16],P:[6,8],B:[6],I:[],K:[]}[seg];
+     assert.deepEqual(policyProducts,expectedPolicy,'policy-only product scope '+tab+seg);checks++;
+     verify((await countChart.locator('h3').innerText()).includes('Bestandspremieutvikling')&&(await countChart.locator('h3').innerText()).includes('snittpremieutvikling'),'distinct premium labels');
+     verify(await countChart.locator('[data-ma-policy-product]').count()===0||!(await countChart.innerText()).includes('kr / forsikret'),'never average per insured person');
     }
    }
    await root.locator('.ma-reset').click();

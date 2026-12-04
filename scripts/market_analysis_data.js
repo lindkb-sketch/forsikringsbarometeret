@@ -14,6 +14,10 @@
  ];
  const SEGMENTS={T:'Total',P:'PM – Privat',B:'BM – Næring',I:'Individuell',K:'Kollektiv'};
  const VOLUME={6:'TPB',7:'T',8:'P',9:'TIK',10:'TIK',11:'T',12:'TIK',13:'TIK',14:'TIK',16:'T'};
+ // Source volume series also include insured persons; those are retained for
+ // provenance, but must never enter the policy-count / average-premium analysis.
+ const POLICY_COUNTS={6:'TPB',7:'T',8:'P',16:'T'};
+ const hasPolicyCount=(tab,segment)=>Boolean((POLICY_COUNTS[tab]||'').includes(segment));
  const volumeUnit=tab=>tab===7?'trafikkforsikring':tab>=9&&tab<=14?'forsikret':'forsikring';
  const product=tab=>PRODUCTS.find(p=>p[0]===Number(tab));
  const norm=v=>String(v??'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
@@ -187,11 +191,12 @@
  function compare(s,tab,segment,p,c){
   const q=prior(p),a=value(s,tab,segment,p,c),b=value(s,tab,segment,q,c),ma=value(s,tab,segment,p,'*'),mb=value(s,tab,segment,q,'*');
   const v=value(s,tab,segment,p,c,'volume'),pv=value(s,tab,segment,q,c,'volume');
-  const avg=num(a)&&num(v)&&v>0?a*1000/v:null,oldAvg=num(b)&&num(pv)&&pv>0?b*1000/pv:null;
-  const dc=diff(a,b),dm=diff(ma,mb);
+  const policy=hasPolicyCount(tab,segment);
+  const avg=policy&&num(a)&&num(v)&&v>0?a*1000/v:null,oldAvg=policy&&num(b)&&num(pv)&&pv>0?b*1000/pv:null;
+  const dc=diff(a,b);
   return {premium:a,priorPremium:b,market:ma,priorMarket:mb,share:share(s,tab,segment,p,c),priorShare:share(s,tab,segment,q,c),
-   shareChange:diff(ratio(a,ma),ratio(b,mb)),growth:growth(a,b),marketGrowth:growth(ma,mb),marketGrowthShare:num(dc)&&num(dm)&&dm!==0?100*dc/dm:null,
-   volume:v,priorVolume:pv,average:avg,volumeGrowth:growth(v,pv),averageGrowth:growth(avg,oldAvg),change:dc};
+   shareChange:diff(ratio(a,ma),ratio(b,mb)),growth:growth(a,b),marketGrowth:growth(ma,mb),
+   volume:v,priorVolume:pv,average:avg,volumeGrowth:policy?growth(v,pv):null,averageGrowth:growth(avg,oldAvg),change:dc};
  }
  function productChanges(s,tab,segment,p,c){
   const parent=compare(s,tab,segment,p,c);
@@ -208,5 +213,5 @@
    return {tab:t,label:product(t)[1],premium:num(a)?a:null,priorPremium:num(b)?b:null,growth:growth(a,b)};
   }).filter(r=>num(r.premium));
  }
- return {PRODUCTS,SEGMENTS,VOLUME,product,volumeUnit,periodOf,validPeriod,order,prior,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,available,snapshot,value,share,compare,productChanges,marketProducts};
+ return {PRODUCTS,SEGMENTS,VOLUME,POLICY_COUNTS,hasPolicyCount,product,volumeUnit,periodOf,validPeriod,order,prior,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,available,snapshot,value,share,compare,productChanges,marketProducts};
 });

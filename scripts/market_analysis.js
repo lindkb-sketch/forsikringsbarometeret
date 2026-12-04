@@ -100,7 +100,7 @@
   out+='<path d="'+path+'" fill="none" stroke="#146f76" stroke-width="2.5"/>';
   points.forEach((q,i)=>{if(num(q.growth)){out+='<circle cx="'+x(i)+'" cy="'+yg(q.growth)+'" r="4" fill="#146f76"><title>'+esc(q.p+' · '+pct(q.growth))+'</title></circle>';if(points.length<=5)out+=tx(x(i),yg(q.growth)-10,f(q.growth)+' %','middle','class="ma-growth-label"');}});
   out+=periodTicks(periods,x,h-13);
-  return svg(w,h,'Markedsvolum i milliarder kroner og vekst mot samme kvartal året før i prosent',out)+'<div class="ma-legend"><span><i style="background:#a8c4d4"></i> Bestandspremie</span><span><i style="background:#146f76"></i> Vekst år/år</span></div>';
+  return svg(w,h,'Bestandspremie i milliarder kroner og bestandspremievekst mot samme kvartal året før i prosent',out)+'<div class="ma-legend"><span><i style="background:#a8c4d4"></i> Bestandspremie</span><span><i style="background:#146f76"></i> Bestandspremievekst år/år</span></div>';
  }
  function marketComparison(s,segment,p){
   const rows=D.marketProducts(s,segment,p);
@@ -122,14 +122,6 @@
   const shown=chooseList(rows,c),max=Math.max(1,...shown.flatMap(r=>r.values.filter(num)));
   return '<div class="ma-scroll ma-heatmap" tabindex="0" role="region" aria-label="Markedsandeler per produkt i prosent"><table><thead><tr><th>Selskap</th>'+products.map(([t,n])=>'<th title="'+esc(n)+'">'+esc(productShort[t])+'</th>').join('')+'</tr></thead><tbody>'+shown.map(r=>'<tr'+(r.name===c?' class="ma-selected"':'')+'><th>'+esc(short(r.name))+'</th>'+r.values.map((v,i)=>{const a=num(v)?Math.min(1,v/max):0;return '<td title="'+esc(short(r.name)+' · '+products[i][1]+': '+pct(v))+'" style="'+(num(v)?'background:rgba(35,105,158,'+(.10+a*.82)+');color:'+(a>.58?'#fff':'#18384c'):'')+'">'+esc(num(v)?f(v):'—')+'</td>';}).join('')+'</tr>').join('')+'</tbody></table></div><p class="ma-small">Markedsandel (%) · mørkere blå betyr større andel.</p>';
  }
- function growthShare(s,tab,seg,p,c){
-  if(c==='*')return empty('Velg et selskap for å se hvor stor del av markedsveksten det tar.');
-  const a=D.compare(s,tab,seg,p,c);
-  if(!num(a.marketGrowthShare)||!num(a.priorShare))return empty('Ingen sammenlignbar premieendring.');
-  const marketDelta=D.diff(a.market,a.priorMarket);
-  return bars([{name:'Markedsandel året før',value:a.priorShare},{name:marketDelta>0?'Andel av premieveksten':'Andel av netto premieendring',value:a.marketGrowthShare,selected:true}],pct,{signed:a.marketGrowthShare<0})+
-   '<div class="ma-inline"><span>Selskapets endring <strong>'+esc(mil(a.change))+'</strong></span><span>Markedets endring <strong>'+esc(mil(marketDelta))+'</strong></span></div>';
- }
  function waterfall(s,tab,segment,p,c){
   const a=D.productChanges(s,tab,segment,p,c);
   if(!a)return empty('Produktbidrag krever bestandspremie for begge perioder.');
@@ -146,10 +138,10 @@
   return svg(w,h,'Produktbidrag til endring i bestandspremie',out)+'<div class="ma-contributions">'+a.children.map((r,i)=>'<div><span>'+String(i+1)+'. '+esc(r.name)+'</span><strong class="'+tone(r.value)+'">'+(r.value>0?'+':'')+esc(mil(r.value))+'</strong></div>').join('')+'</div>';
  }
  function priceVolume(s,segment,p,c,tab){
-  const rows=D.PRODUCTS.filter(([t,,segs])=>segs.includes(segment)&&(D.VOLUME[t]||'').includes(segment)).map(([t,n])=>({t,n,...D.compare(s,t,segment,p,c)})).filter(r=>num(r.average)||num(r.volume));
-  if(!rows.length)return empty('Antall forsikringer eller forsikrede er ikke tilgjengelig for valgt segment.');
+  const rows=D.PRODUCTS.filter(([t,,segs])=>segs.includes(segment)&&D.hasPolicyCount(t,segment)).map(([t,n])=>({t,n,...D.compare(s,t,segment,p,c)})).filter(r=>num(r.average)||num(r.volume));
+  if(!rows.length)return empty('Antall forsikringer eller trafikkforsikringer er ikke tilgjengelig for valgt segment.');
   const max=Math.max(1,...rows.flatMap(r=>[r.growth,r.volumeGrowth,r.averageGrowth]).filter(num).map(Math.abs)),negative=rows.some(r=>[r.growth,r.volumeGrowth,r.averageGrowth].some(v=>num(v)&&v<0)),lo=negative?-max:0,pos=v=>(v-lo)/(max-lo)*100;
-  return '<div class="ma-legend"><span><i style="background:#2866a2"></i> Premievekst</span><span><i style="background:#8db9d3"></i> Antallsvekst</span><span><i style="background:#87969e"></i> Snittpremievekst</span></div><div class="ma-paired">'+rows.map(r=>'<div class="ma-pair-row'+(r.t===tab?' ma-selected':'')+'"><div class="ma-pair-label"><strong>'+esc(productShort[r.t])+'</strong><span>'+esc(num(r.average)?f(r.average,0)+' kr / '+D.volumeUnit(r.t):'—')+'</span></div><div class="ma-pair-plot">'+[r.growth,r.volumeGrowth,r.averageGrowth].map((v,i)=>'<div class="ma-pair-line"><div class="ma-track'+(negative?' ma-zero':'')+'">'+(num(v)?'<i style="background:'+['#2866a2','#8db9d3','#87969e'][i]+';left:'+Math.min(pos(0),pos(v))+'%;width:'+Math.abs(pos(v)-pos(0))+'%"></i>':'')+'</div><span>'+esc(signed(v))+'</span></div>').join('')+'</div></div>').join('')+'</div>';
+  return '<div class="ma-legend"><span><i style="background:#2866a2"></i> Bestandspremievekst</span><span><i style="background:#8db9d3"></i> Antallsvekst (forsikringer)</span><span><i style="background:#87969e"></i> Snittpremievekst</span></div><div class="ma-paired">'+rows.map(r=>'<div data-ma-policy-product="'+r.t+'" class="ma-pair-row'+(r.t===tab?' ma-selected':'')+'"><div class="ma-pair-label"><strong>'+esc(productShort[r.t])+'</strong><span>'+esc(num(r.average)?f(r.average,0)+' kr / '+D.volumeUnit(r.t):'—')+'</span></div><div class="ma-pair-plot">'+[r.growth,r.volumeGrowth,r.averageGrowth].map((v,i)=>'<div class="ma-pair-line"><div class="ma-track'+(negative?' ma-zero':'')+'">'+(num(v)?'<i style="background:'+['#2866a2','#8db9d3','#87969e'][i]+';left:'+Math.min(pos(0),pos(v))+'%;width:'+Math.abs(pos(v)-pos(0))+'%"></i>':'')+'</div><span>'+esc(signed(v))+'</span></div>').join('')+'</div></div>').join('')+'</div>';
  }
  function bubbles(s,segment,p,c,tab){
   let rows=D.marketProducts(s,segment,p).filter(r=>r.tab!==5&&num(r.growth));
@@ -160,13 +152,13 @@
   rows=rows.map(r=>({...r,share:c==='*'?null:D.share(s,r.tab,segment,p,c)}));
   const {w,h,l,r,t,b}=dimensions(compact()?280:310,true),right=w-r-10,base=h-b-10,maxX=Math.max(1,...rows.map(r=>r.premium))*1.20,lo=Math.min(0,...rows.map(r=>r.growth))-1,hi=Math.max(1,...rows.map(r=>r.growth))+2,maxShare=Math.max(1,...rows.map(r=>r.share||0));
   const x=v=>l+(right-l)*v/maxX,y=v=>base-(base-t)*(v-lo)/(hi-lo);
-  let out=tx(l,12,'Markedsvekst (%)','start','class="ma-axis-title"')+tx((l+right)/2,h-5,'Markedsstørrelse (mrd. kr)','middle','class="ma-axis-title"');
+  let out=tx(l,12,'Bestandspremievekst (%)','start','class="ma-axis-title"')+tx((l+right)/2,h-5,'Bestandspremie i markedet (mrd. kr)','middle','class="ma-axis-title"');
   for(let i=0;i<=4;i++){const a=maxX*i/4,g=lo+(hi-lo)*i/4;out+=line(x(a),t,x(a),base,'class="ma-gridline"')+line(l,y(g),right,y(g),'class="ma-gridline"')+tx(x(a),base+17,f(a/1e6,0))+tx(l-5,y(g)+4,f(g,0),'end');}
   rows.forEach(r=>{const cx=x(r.premium),cy=y(r.growth),radius=c==='*'?8+17*Math.sqrt(r.premium/maxX):num(r.share)?7+17*Math.sqrt(r.share/maxShare):8,fill=r.tab===tab?'#147d83':'#7da9c5';
    out+='<circle cx="'+cx+'" cy="'+cy+'" r="'+radius+'" fill="'+(c!=='*'&&!num(r.share)?'none':fill)+'" stroke="'+fill+'" stroke-width="1.5" opacity=".86" tabindex="0"><title>'+esc(r.label+' · '+mrd(r.premium)+' · '+pct(r.growth)+(c!=='*'?' · markedsandel '+pct(r.share):''))+'</title></circle>';
    out+=tx(cx,cy-radius-5,compact()?String(rows.indexOf(r)+1):productShort[r.tab],'middle','class="ma-bubble-label"');
   });
-  return svg(w,h,'Markedsstørrelse og markedsvekst per hovedprodukt',out)+'<div class="ma-bubble-list">'+rows.map((r,i)=>'<div><strong>'+esc((compact()?(i+1)+'. ':'')+productShort[r.tab])+'</strong><span>'+esc(mrd(r.premium))+'</span><span class="'+tone(r.growth)+'">'+esc(signed(r.growth))+'</span>'+(c==='*'?'':'<span>'+esc(pct(r.share))+'</span>')+'</div>').join('')+'</div><p class="ma-small">'+(c==='*'?'Boblestørrelse: markedsvolum.':'Boblestørrelse: valgt selskaps markedsandel. Åpen sirkel: andel ikke rapportert.')+'</p>';
+  return svg(w,h,'Markedsstørrelse (bestandspremie) og bestandspremievekst per hovedprodukt',out)+'<div class="ma-bubble-list">'+rows.map((r,i)=>'<div><strong>'+esc((compact()?(i+1)+'. ':'')+productShort[r.tab])+'</strong><span>'+esc(mrd(r.premium))+'</span><span class="'+tone(r.growth)+'">'+esc(signed(r.growth))+'</span>'+(c==='*'?'':'<span>'+esc(pct(r.share))+'</span>')+'</div>').join('')+'</div><p class="ma-small">'+(c==='*'?'Boblestørrelse: markedsvolum.':'Boblestørrelse: valgt selskaps markedsandel. Åpen sirkel: andel ikke rapportert.')+'</p>';
  }
  function html(analysis){
   if(!analysis)return '<div class="top"><div><div class="eyebrow">MARKEDSANALYSE</div><h1>Markedsandeler</h1></div></div><div class="panel">'+empty('Ingen komplett premiestatistikk er importert.')+'<button class="ma-import" onclick="openMarketAdmin()">Importer Excel</button></div>';
@@ -177,25 +169,24 @@
   const a=D.compare(s,tab,segment,p,company),mk=D.compare(s,tab,segment,p,'*'),scope=product[1]+' · '+D.SEGMENTS[segment],subject=short(company);
   const controls=select('period','Periode',periods.slice().reverse().map(x=>[x,x]),p)+select('tab','Produkt',D.PRODUCTS.map(([t,n])=>[t,n]),tab)+select('segment','Segment',[...product[2]].map(k=>[k,D.SEGMENTS[k]]),segment)+select('company','Selskap',[['*','Hele markedet'],...s.companies.slice().sort((a,b)=>short(a).localeCompare(short(b),'nb')).map(c=>[c,short(c)])],company);
   const metric=(label,value,sub,cls='')=>'<div class="ma-kpi"><span>'+esc(label)+'</span><strong class="'+cls+'">'+esc(value)+'</strong><small>'+esc(sub)+'</small></div>';
-  let cards=metric('Markedsvolum',mrd(mk.premium),scope)+metric('Markedsvekst',signed(mk.growth),'Mot '+D.prior(p),tone(mk.growth));
-  if(company!=='*')cards+=metric('Markedsandel · '+subject,pct(a.share),pp(a.shareChange)+' mot '+D.prior(p))+metric('Premievekst · '+subject,signed(a.growth),num(a.growth)&&num(a.marketGrowth)?pp(a.growth-a.marketGrowth)+' mot markedet':'Ingen sammenlignbar vekst',tone(a.growth));
-  else cards+=metric('Premieendring',mil(mk.change),'Mot '+D.prior(p))+metric('Aktører',String(s.companies.filter(c=>num(D.share(s,tab,segment,p,c))).length),'Med rapportert premieandel');
+  let cards=metric('Bestandspremie i markedet',mrd(mk.premium),scope)+metric('Markedets bestandspremievekst',signed(mk.growth),'Mot '+D.prior(p),tone(mk.growth));
+  if(company!=='*')cards+=metric('Markedsandel · '+subject,pct(a.share),pp(a.shareChange)+' mot '+D.prior(p))+metric('Bestandspremievekst · '+subject,signed(a.growth),num(a.growth)&&num(a.marketGrowth)?pp(a.growth-a.marketGrowth)+' mot markedet':'Ingen sammenlignbar vekst',tone(a.growth));
+  else cards+=metric('Bestandspremieendring',mil(mk.change),'Mot '+D.prior(p))+metric('Aktører',String(s.companies.filter(c=>num(D.share(s,tab,segment,p,c))).length),'Med rapportert premieandel');
   return '<div id="market-analysis" data-period="'+esc(p)+'" data-product="'+tab+'" data-segment="'+segment+'"><div class="top ma-top"><div><div class="eyebrow">MARKEDSANALYSE · NORGE</div><h1>Markedsandeler</h1><p>'+esc(scope+' · '+p)+'</p></div><button type="button" class="ma-import" onclick="openMarketAdmin()">Importer Excel</button></div>'+
    '<div class="ma-filters">'+controls+'<label class="ma-all"><input type="checkbox" '+(state.all?'checked ':'')+'onchange="FBMarketAnalysis.select(\'all\',this.checked)"> Vis alle aktører</label><button type="button" class="ma-reset" onclick="FBMarketAnalysis.reset()">Nullstill valg</button></div><div class="ma-kpis">'+cards+'</div>'+
    sec(1,'Markedsoversikt','Hvor står vi, og hvordan utvikler konkurransebildet seg?',
     card('shares','Markedsandeler',scope+' · '+p,rank(s,tab,segment,p,company))+
     card('change','Endring i markedsandeler','Prosentpoeng · mot '+D.prior(p),changes(s,tab,segment,p,company))+
     card('history','Historisk utvikling','Markedsandel (%) · største aktører og valgt selskap',history(analysis,s,tab,segment,p,company),true)+
-    card('market-growth','Markedsvolum og markedsvekst',scope,marketHistory(analysis,tab,segment,p))+
-    card('market-products',(['I','K'].includes(segment)?'Markedsvekst per personprodukt':'Markedsvekst per hovedprodukt'),D.SEGMENTS[segment]+' · '+D.prior(p)+' / '+p,marketComparison(s,segment,p)))+
+    card('market-growth','Markedets bestandspremieutvikling',scope,marketHistory(analysis,tab,segment,p))+
+    card('market-products',(['I','K'].includes(segment)?'Bestandspremieutvikling per personprodukt':'Bestandspremieutvikling per hovedprodukt'),D.SEGMENTS[segment]+' · '+D.prior(p)+' / '+p,marketComparison(s,segment,p)))+
    sec(2,'Konkurranse- og vekstanalyse','Hvem vokser raskere enn markedet, og i hvilke produkter?',
-    card('growth-compare','Premievekst mot markedet',subject+' · '+D.SEGMENTS[segment],company==='*'?empty('Velg et selskap for å sammenligne veksten med markedet.'):compareGrowth(s,segment,p,company,tab))+
-    card('heatmap','Markedsandeler per produkt',D.SEGMENTS[segment]+' · '+p,heatmap(s,segment,p,company,tab))+
-    card('growth-share','Andel av markedsveksten',subject+' · '+scope,growthShare(s,tab,segment,p,company),true))+
+    card('growth-compare','Bestandspremieutvikling mot markedet',subject+' · '+D.SEGMENTS[segment],company==='*'?empty('Velg et selskap for å sammenligne veksten med markedet.'):compareGrowth(s,segment,p,company,tab))+
+    card('heatmap','Markedsandeler per produkt',D.SEGMENTS[segment]+' · '+p,heatmap(s,segment,p,company,tab)))+
    sec(3,'Drivere og strategiske muligheter','Hvilke produktområder og bestandsendringer driver veksten?',
-    card('waterfall','Produktbidrag',subject+' · '+scope,waterfall(s,tab,segment,p,company))+
-    card('price-volume','Premie-, antalls- og snittpremievekst',subject+' · '+D.SEGMENTS[segment],priceVolume(s,segment,p,company,tab))+
-    card('bubble','Markedsstørrelse og attraktivitet',D.SEGMENTS[segment]+' · '+p+' · størrelse, vekst og markedsandel',bubbles(s,segment,p,company,tab),true))+'</div>';
+    card('waterfall','Produktbidrag til bestandspremieutvikling',subject+' · '+scope,waterfall(s,tab,segment,p,company))+
+    card('price-volume','Bestandspremieutvikling, antallsvekst og snittpremieutvikling',subject+' · '+D.SEGMENTS[segment],priceVolume(s,segment,p,company,tab))+
+    card('bubble','Markedsstørrelse og attraktivitet',D.SEGMENTS[segment]+' · '+p+' · bestandspremie, bestandspremievekst og markedsandel',bubbles(s,segment,p,company,tab),true))+'</div>';
  }
  function selectField(key,value){
   if(key==='tab')state.tab=Number(value);else if(['segment','period','company'].includes(key))state[key]=value;else if(key==='all')state.all=Boolean(value);
@@ -204,7 +195,7 @@
  function reset(){Object.assign(state,{period:null,tab:5,segment:'T',company:'Fremtind',all:false});if(typeof root.show==='function')root.show('market',true);}
  function methodology(analysis){
   const docs=(analysis?.snapshots||[]).map(s=>'<li><strong>'+esc(s.period)+'</strong> · '+esc(s.source_filename)+' · '+s.companies.length+' aktører · '+esc(s.periods.join(', '))+'<br><small>SHA-256: '+esc(s.source_sha256)+'</small></li>').join('');
-  return '<div class="panel"><h2>Markedsandeler – Finans Norge, metode og import</h2><p>Markedsanalysen bygger på Tab5–16 i Finans Norges premiestatistikk. Markedet er I ALT i hver tabell; alle aktører inkluderes. Tab3 brukes kun som aggregert referanse for personmarkedets PM/BM. Tab7, Tab11 og Tab16 har kun total. Individuell/kollektiv er egne segmenter og omklassifiseres ikke til PM/BM.</p><p>Bestandspremie er rapportert i 1 000 kroner, omregnet til mill. og mrd. kroner i grafene. Markedsandel = bestandspremie / I ALT. Tankestrek ved null premie beholdes som manglende rapportert andel; eksplisitt null premie kan inngå som null i endringsberegningen. Vekst sammenlignes med samme kvartal året før innen samme Excel-snapshot. Historikken viser tilgjengelige datoer, uten estimerte kvartaler.</p><p>Andel av markedsvekst = selskapets netto premieendring / markedets netto premieendring; kan være negativ eller over 100 %. Produktbidrag summerer direkte underprodukter og viser resterende premieendring separat, uten dobbelttelling. I PM/BM inngår person i ikke-fordelt bidrag fordi selskapsfordelingen er individuell/kollektiv. Snittpremie = bestandspremie × 1 000 / antall forsikringer, trafikkforsikringer eller forsikrede. Snittpremievekst inkluderer endringer i produkt- og risikomiks, og er ikke ren prisvekst. Tab8 næring har forsikringssum, ikke antall; snittpremie vises derfor kun i PM. Attraktivitet vises deskriptivt gjennom størrelse, vekst og andel, ikke som investerings- eller lønnsomhetsvurdering.</p><p>Last opp komplett Excel-fil via Oppdater markedsandeler, forhåndsvis og last ned market_shares.json. Importen kontrollerer alle tabeller, perioder, summer og rapporterte markedsandeler; historiske snapshots beholdes. Publiser JSON-filen i data-mappen etter kontroll. Manuelle markedsandeler erstatter ikke kildebaserte produktdata.</p>'+(docs?'<h3>Importert grunnlag</h3><ul>'+docs+'</ul>':'')+'</div>';
+  return '<div class="panel"><h2>Markedsandeler – Finans Norge, metode og import</h2><p>Markedsanalysen bygger på Tab5–16 i Finans Norges premiestatistikk. Markedet er I ALT i hver tabell; alle aktører inkluderes. Tab3 brukes kun som aggregert referanse for personmarkedets PM/BM. Tab7, Tab11 og Tab16 har kun total. Individuell/kollektiv er egne segmenter og omklassifiseres ikke til PM/BM.</p><p>Bestandspremie er rapportert i 1 000 kroner, omregnet til mill. og mrd. kroner i grafene. Markedsandel = bestandspremie / I ALT. Tankestrek ved null premie beholdes som manglende rapportert andel; eksplisitt null premie kan inngå som null i endringsberegningen. Vekst sammenlignes med samme kvartal året før innen samme Excel-snapshot. Historikken viser tilgjengelige datoer, uten estimerte kvartaler.</p><p>Produktbidrag summerer direkte underprodukter og viser resterende bestandspremieendring separat, uten dobbelttelling. I PM/BM inngår person i ikke-fordelt bidrag fordi selskapsfordelingen er individuell/kollektiv. Bestandspremieutvikling er endringen i samlet bestandspremie, mens snittpremieutvikling er endringen i bestandspremie per forsikring eller trafikkforsikring. Snittpremie = bestandspremie × 1 000 / antall forsikringer eller trafikkforsikringer. Antall forsikrede (Tab9–14) er ikke antall forsikringer; disse produktene inngår derfor ikke i grafen for snittpremie og antallsvekst. Tallene beholdes i kildegrunnlaget og bestandspremieanalysen. Snittpremievekst inkluderer endringer i produkt- og risikomiks, og er ikke ren prisvekst. Tab8 næring har forsikringssum, ikke antall; snittpremie vises derfor kun i PM. Attraktivitet vises deskriptivt gjennom størrelse, vekst og andel, ikke som investerings- eller lønnsomhetsvurdering.</p><p>Last opp komplett Excel-fil via Oppdater markedsandeler, forhåndsvis og last ned market_shares.json. Importen kontrollerer alle tabeller, perioder, summer og rapporterte markedsandeler; historiske snapshots beholdes. Publiser JSON-filen i data-mappen etter kontroll. Manuelle markedsandeler erstatter ikke kildebaserte produktdata.</p>'+(docs?'<h3>Importert grunnlag</h3><ul>'+docs+'</ul>':'')+'</div>';
  }
  root.FBMarketAnalysis={html,select:selectField,reset,methodology};
  if(typeof matchMedia==='function')matchMedia('(max-width:700px)').addEventListener('change',()=>{if(typeof root.show==='function'&&document.getElementById('market-analysis'))root.show('market',true);});

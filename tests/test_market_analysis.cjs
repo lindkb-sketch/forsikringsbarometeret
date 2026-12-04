@@ -70,3 +70,16 @@ test('financial calculations respect product scopes, annual comparison and count
   assert.equal(w.start+w.children.reduce((sum,r)=>sum+r.value,0),w.end);
  }
 });
+
+test('policy-count analytics exclude insured-person counts without discarding source data',()=>{
+ const expected={6:'TPB',7:'T',8:'P',16:'T'};
+ assert.deepEqual(D.POLICY_COUNTS,expected);
+ for(const [tab,,segs] of D.PRODUCTS)for(const seg of segs){
+  const eligible=Boolean((expected[tab]||'').includes(seg));
+  assert.equal(D.hasPolicyCount(tab,seg),eligible,tab+seg);
+  const r=D.compare(s,tab,seg,s.period,'*');
+  if(eligible){assert.ok(r.average>0,tab+seg);assert.ok(Number.isFinite(r.volumeGrowth),tab+seg);assert.ok(Number.isFinite(r.averageGrowth),tab+seg);}
+  else{assert.equal(r.average,null,tab+seg);assert.equal(r.averageGrowth,null,tab+seg);assert.equal(r.volumeGrowth,null,tab+seg);}
+  if(tab>=9&&tab<=14){assert.equal(r.volume,D.value(s,tab,seg,s.period,'*','volume'));assert.ok(r.volume>0,tab+seg+' raw source counts retained');assert.ok(r.premium>0,tab+seg+' source premiums retained');assert.ok(Number.isFinite(r.growth),tab+seg+' premium growth retained');}
+ }
+});
