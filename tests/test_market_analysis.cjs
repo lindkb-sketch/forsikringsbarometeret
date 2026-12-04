@@ -83,3 +83,36 @@ test('policy-count analytics exclude insured-person counts without discarding so
   if(tab>=9&&tab<=14){assert.equal(r.volume,D.value(s,tab,seg,s.period,'*','volume'));assert.ok(r.volume>0,tab+seg+' raw source counts retained');assert.ok(r.premium>0,tab+seg+' source premiums retained');assert.ok(Number.isFinite(r.growth),tab+seg+' premium growth retained');}
  }
 });
+
+test('grouped Others uses strict unrounded total threshold and preserves all source values',()=>{
+ const p=s.period,raw=JSON.stringify(s),members=D.otherMembers(s,p),g=D.groupedSnapshot(s,members);
+ assert.equal(members.length,23);
+ assert.equal(g.companies.length,9);
+ assert.ok(members.includes('Landkreditt Forsikring'));
+ assert.ok(!members.includes('Protector Forsikring'));
+ assert.ok(!members.includes('KLP Skadeforsikring'));
+ near(D.share(g,5,'T',p,D.OTHER),8.494129744008408);
+ D.validateSnapshot(g);
+ for(const [tab,,segs] of D.PRODUCTS)for(const seg of segs)for(const q of s.periods){
+  const k=tab+seg;
+  for(const metric of ['premium','volume'])if(s.series[k][metric]){
+   assert.equal(D.value(g,tab,seg,q,'*',metric),D.value(s,tab,seg,q,'*',metric));
+   assert.equal(D.value(g,tab,seg,q,D.OTHER,metric),members.reduce((sum,c)=>sum+D.value(s,tab,seg,q,c,metric),0));
+  }
+  assert.equal(D.share(g,tab,seg,q,D.OTHER),D.groupShare(s,tab,seg,q,members));
+ }
+ const a=D.compare(g,6,'T',p,D.OTHER);
+ near(a.average,a.premium*1000/a.volume);
+ near(a.growth,100*(a.premium/a.priorPremium-1));
+ near(a.shareChange,100*a.premium/a.market-100*a.priorPremium/a.priorMarket);
+ // Protector was below 2% in Q3 2025, but above it in Q3 2026.
+ // It remains separate in both years of the Q3 2026 comparison.
+ assert.ok(D.otherMembers(s,D.prior(p)).includes('Protector Forsikring'));
+ assert.equal(D.value(g,5,'T',D.prior(p),'Protector Forsikring'),D.value(s,5,'T',D.prior(p),'Protector Forsikring'));
+ assert.equal(JSON.stringify(s),raw,'Source snapshot not mutated');
+ const w=D.productChanges(g,5,'T',p,D.OTHER);
+ assert.equal(w.start+w.children.reduce((sum,r)=>sum+r.value,0),w.end);
+ assert.equal(D.groupShare(s,5,'T',p,[...members,'Absent actor']),null);
+ const threshold={periods:['Q3 2024','Q3 2025','Q3 2026'],companies:['Exactly','Below','Above','Remainder'],series:{'5T':{premium:[100000,100000,100000,2000,2000,2000,1999,1999,1999,2001,2001,2001,94000,94000,94000]}}};
+ assert.deepEqual(D.otherMembers(threshold,'Q3 2026'),['Below']);
+});
