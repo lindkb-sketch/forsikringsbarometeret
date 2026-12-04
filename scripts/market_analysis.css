@@ -1,0 +1,66 @@
+/* Dedicated market analysis: restrained financial dashboard, mobile first. */
+#market-analysis{--ma-ink:#173447;--ma-muted:#597181;--ma-border:#dce6ea;--ma-teal:#147d83;min-width:0;max-width:100%;color:var(--ma-ink)}
+#market-analysis *{box-sizing:border-box}
+.ma-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.ma-top p{color:var(--ma-muted);font-size:13px;margin:7px 0 0}
+.ma-import,.ma-reset{border:1px solid #b7d0d5;border-radius:8px;background:white;color:#12656b;font:inherit;font-size:13px;font-weight:650;min-height:44px;padding:10px 15px;cursor:pointer}
+.ma-import{background:#126f73;color:white;border-color:#126f73}
+.ma-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:white;border:1px solid var(--ma-border);border-radius:12px;padding:15px;margin-bottom:14px;align-items:end}
+.ma-field{display:flex;flex-direction:column;gap:5px;min-width:0;color:#365665;font-size:12px;font-weight:650}
+.ma-field select{width:100%;max-width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px solid #cbdde2;border-radius:7px;background:#f8fafb;color:#19384a;font:inherit;font-size:14px}
+.ma-all{grid-column:1/3;display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px}
+.ma-all input{width:18px;height:18px;accent-color:#126f73}.ma-reset{grid-column:4}
+.ma-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:24px}
+.ma-kpi{background:white;border:1px solid var(--ma-border);border-radius:10px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:7px}
+.ma-kpi>span{font-size:12px;font-weight:650;color:var(--ma-muted);overflow-wrap:anywhere}
+.ma-kpi>strong{font-size:clamp(19px,2vw,27px);font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
+.ma-kpi>small{color:var(--ma-muted);line-height:1.35;font-size:11px;overflow-wrap:anywhere}
+.ma-section{margin:24px 0 30px;min-width:0}
+.ma-section-head{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px}
+.ma-section-head>span{height:29px;width:29px;border-radius:7px;display:grid;place-content:center;flex:none;background:#e9f3f3;color:#126f73;font-weight:750;font-size:14px}
+.ma-section-head h2{font-size:19px;line-height:1.3;margin:0}.ma-section-head p{font-size:12px;color:var(--ma-muted);margin:4px 0 0}
+.ma-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.ma-card{min-width:0;max-width:100%;border:1px solid var(--ma-border);background:#fff;border-radius:11px;padding:16px;box-shadow:0 1px 5px #18344706}
+.ma-wide{grid-column:1/-1}
+.ma-card header{margin-bottom:14px}.ma-card h3{font-size:15px;line-height:1.4;margin:0}.ma-card header p{font-size:12px;color:var(--ma-muted);margin:4px 0 0;line-height:1.4}
+.ma-empty{padding:14px;background:#f3f7f8;border-radius:7px;color:var(--ma-muted);font-size:13px;line-height:1.5}
+.ma-bars,.ma-paired{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ma-bar-row{display:grid;grid-template-columns:minmax(68px,1.05fr) minmax(34px,2fr) minmax(52px,auto);align-items:center;gap:8px;min-height:25px;padding:3px 4px;border-radius:5px}
+.ma-bar-row>strong{font-size:12px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.ma-bar-label{font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.ma-selected{background:#eaf4f5!important;font-weight:700}
+.ma-track,.ma-pair-track{position:relative;min-width:0;height:14px;background:#f0f4f6;border-radius:3px;overflow:hidden}
+.ma-track i,.ma-pair-track i{position:absolute;display:block;height:100%;border-radius:2px}
+.ma-pair-track i{left:0}
+.ma-zero:after{content:"";position:absolute;left:50%;height:100%;width:1px;background:#91a4ad;pointer-events:none}
+.ma-base{background:#9fb9c9}.ma-accent,.ma-current{background:#2376a5}.ma-prior{background:#c5d2db}.ma-track .positive{background:#23906c}.ma-track .negative{background:#c65b58}.ma-track .neutral{background:#8a9ca4}
+.ma-bar-axis{display:flex;justify-content:space-between;margin-left:30%;margin-right:66px;color:#68808e;font-size:10px;line-height:1.2}
+.ma-small{font-size:11px;color:var(--ma-muted);margin:10px 0 0;line-height:1.45}
+.ma-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible}
+.ma-svg text{font-family:system-ui,sans-serif;font-size:11px;fill:#526b7b;font-variant-numeric:tabular-nums}
+.ma-svg .ma-axis-title{font-weight:650;font-size:11px;fill:#39586a}
+.ma-svg .ma-growth-label,.ma-svg .ma-bubble-label{font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.ma-gridline{stroke:#e1e9ed;stroke-width:1}
+.ma-legend{display:flex;flex-wrap:wrap;gap:7px 13px;margin-top:10px;color:#526b7b;font-size:11px;line-height:1.4}
+.ma-legend span{display:flex;align-items:center;gap:5px}.ma-legend i{width:12px;height:9px;border-radius:2px;display:block;flex:none}
+.ma-details{margin-top:10px}.ma-details summary{cursor:pointer;font-size:12px;color:#126f73;font-weight:650;min-height:40px;display:flex;align-items:center}
+.ma-scroll{max-width:100%;min-width:0;overflow:auto;overscroll-behavior-inline:contain}
+#market-analysis .ma-scroll table{border-collapse:separate;border-spacing:2px;width:max-content;min-width:100%;font-size:11px}
+#market-analysis .ma-scroll th,#market-analysis .ma-scroll td{padding:7px 8px;text-align:right;white-space:nowrap;border:0;min-width:55px;font-variant-numeric:tabular-nums}
+#market-analysis .ma-scroll th:first-child{position:sticky;left:0;background:#fff;text-align:left;z-index:1;max-width:150px;white-space:normal;overflow-wrap:anywhere}
+#market-analysis .ma-heatmap td{border-radius:3px}
+#market-analysis .ma-scroll tr.ma-selected th:first-child{background:#eaf4f5}
+.ma-pair-row{padding:7px 6px;border-radius:5px;border-bottom:1px solid #eaf0f3}
+.ma-pair-label{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:12px;margin-bottom:5px;line-height:1.3}
+.ma-pair-label>strong{min-width:0;overflow-wrap:anywhere}.ma-pair-label>span{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:11px}
+.ma-pair-plot{display:flex;flex-direction:column;gap:3px}.ma-pair-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(50px,auto);gap:8px;align-items:center}
+.ma-pair-line span{font-size:11px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ma-pair-line .ma-track,.ma-pair-line .ma-pair-track{height:9px}
+.ma-inline,.ma-contributions,.ma-bubble-list{margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ma-muted)}
+.ma-inline>span,.ma-contributions>div{display:flex;justify-content:space-between;gap:10px}.ma-inline strong,.ma-contributions strong{font-variant-numeric:tabular-nums;color:var(--ma-ink);white-space:nowrap}
+.ma-bubble-list>div{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,.6fr);gap:5px;align-items:center;padding:6px 0;border-bottom:1px solid #edf2f4}
+.ma-bubble-list span{text-align:right;font-variant-numeric:tabular-nums;white-space:normal}
+#market-analysis .positive{color:#16815f}#market-analysis .negative{color:#b74b48}#market-analysis .neutral{color:#526b7b}
+#market-analysis button:focus-visible,#market-analysis select:focus-visible,#market-analysis input:focus-visible,#market-analysis [tabindex]:focus-visible{outline:2px solid #147d83;outline-offset:2px}
+@media(max-width:1000px){.ma-grid{grid-template-columns:1fr}.ma-wide{grid-column:1}.ma-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ma-all{grid-column:1}.ma-reset{grid-column:2}.ma-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.ma-top h1{font-size:26px}.ma-top .ma-import{min-height:44px}.ma-filters{padding:11px;gap:9px}.ma-field select{font-size:16px}.ma-kpis{gap:8px}.ma-kpi{padding:11px}.ma-kpi>strong{font-size:19px}.ma-section{margin:20px 0 24px}.ma-section-head h2{font-size:17px}.ma-card{padding:12px}.ma-card h3{font-size:14px}.ma-grid{gap:10px}.ma-bar-row{grid-template-columns:minmax(66px,1.15fr) minmax(32px,1.55fr) minmax(52px,auto);gap:6px;min-height:27px}.ma-bar-label,.ma-bar-row>strong{font-size:11px}.ma-bar-axis{margin-left:32%;margin-right:60px}.ma-svg text{font-size:11px}.ma-svg .ma-axis-title{font-size:11px}.ma-bubble-list{font-size:11px}.ma-legend{font-size:11px}.ma-contributions{font-size:11px}}
