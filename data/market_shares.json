@@ -1,18 +1,21 @@
 {
   "schema_version": 1,
-  "status": "published_manual_snapshot",
-  "period": "Q2 2026",
-  "prior_period": "Q2 2025",
-  "source": "Finans Norge – premiestatistikk",
-  "source_note": "Migrert fra nettstedets tidligere publiserte, manuelt innlagte Finans Norge Tab5-verdier. Original Excel-fil er ikke tilgjengelig i repoet; behold rapporteringsperioden. Eieren oppdaterer manuelt eller importerer en ny Tab5-fil.",
+  "status": "tab5_import",
+  "period": "Q3 2026",
+  "prior_period": "Q3 2025",
+  "source": "Finans Norge – Tab5 premiestatistikk",
+  "source_filename": "premiestatistikken_2026q3 (1).xlsx",
+  "source_sha256": "89ebaf196ca940f77cfad33bdcb61e097a5fbaab344c8f7e8f05252a52a2d767",
+  "source_sheet": "Tab5",
   "shares": {
-    "Gjensidige": "26,1 %",
-    "Sampo": "20,4 %",
     "Fremtind": "18,2 %",
-    "Tryg": "12,1 %",
-    "Storebrand": "6,2 %",
-    "Frende": "3,9 %",
-    "Protector": "2,0 %"
+    "Gjensidige": "25,8 %",
+    "Tryg": "11,8 %",
+    "Sampo": "20,5 %",
+    "Frende": "4,0 %",
+    "Protector": "2,2 %",
+    "Storebrand": "6,3 %",
+    "KLP Skadeforsikring": "2,8 %"
   },
   "segments": {
     "Fremtind": {
@@ -21,49 +24,53 @@
     },
     "Gjensidige": {
       "pm": "23,5 %",
-      "bm": "30,7 %"
+      "bm": "30,1 %"
     },
     "Tryg": {
-      "pm": "13,4 %",
-      "bm": "9,6 %"
+      "pm": "13,0 %",
+      "bm": "9,7 %"
     },
     "Sampo": {
-      "pm": "18,2 %",
-      "bm": "24,4 %"
+      "pm": "18,3 %",
+      "bm": "24,3 %"
     },
     "Frende": {
-      "pm": "4,8 %",
+      "pm": "4,9 %",
       "bm": "2,3 %"
     },
     "Protector": {
       "pm": null,
-      "bm": "5,6 %"
+      "bm": "6,0 %"
     },
     "Storebrand": {
-      "pm": "8,2 %",
-      "bm": "2,4 %"
+      "pm": "8,3 %",
+      "bm": "2,6 %"
+    },
+    "KLP Skadeforsikring": {
+      "pm": "2,3 %",
+      "bm": "3,5 %"
     }
   },
   "previous": {
     "Fremtind": {
       "total": "18,6 %",
-      "pm": "24,3 %",
+      "pm": "24,2 %",
       "bm": "9,0 %"
     },
     "Gjensidige": {
       "total": "26,3 %",
-      "pm": "23,4 %",
-      "bm": "31,1 %"
+      "pm": "23,6 %",
+      "bm": "30,9 %"
     },
     "Tryg": {
       "total": "12,5 %",
-      "pm": "13,9 %",
-      "bm": "10,3 %"
+      "pm": "13,8 %",
+      "bm": "10,4 %"
     },
     "Sampo": {
       "total": "20,6 %",
       "pm": "18,3 %",
-      "bm": "24,3 %"
+      "bm": "24,5 %"
     },
     "Frende": {
       "total": "3,7 %",
@@ -72,12 +79,18 @@
     },
     "Protector": {
       "total": "1,9 %",
+      "pm": null,
       "bm": "5,2 %"
     },
     "Storebrand": {
       "total": "5,7 %",
-      "pm": "7,6 %",
+      "pm": "7,7 %",
       "bm": "2,2 %"
+    },
+    "KLP Skadeforsikring": {
+      "total": "2,5 %",
+      "pm": "1,9 %",
+      "bm": "3,5 %"
     }
   }
 }

@@ -1039,7 +1039,7 @@ function newInsurerPage(c){
 function company(c){if(c==='KLP Skadeforsikring'||c==='Alm. Brand')return newInsurerPage(c);const d=groupData[c], segments=segmentData[c];return `<button class="back" onclick="show('home')">← Tilbake til oversikten</button>${shell(c,'Forsikringsresultat øverst · norsk virksomhet og relevante segmenter nedenfor.','SELSKAPSANALYSE / '+c.toUpperCase())}<div class="section-head"><div><h2 style="margin:0;font-size:16px">${c} | Resultatoversikt</h2></div><span class="pill">Q2 2026</span></div>${quarterComment(c)}${kpiCards(c)}<div class="panel"><div class="section-head"><div><h2>${c==='Sampo'?'Nordiske forretningssegmenter':'<span class="norway-flag" role="img" aria-label="Norsk flagg">🇳🇴</span> <strong style="font-size:1.12em">NORGE</strong> · segmentoversikt'}</h2></div><span class="pill norway-pill">${c==='Sampo'?'NORDEN':'NORGE'}</span></div><div class="tablewrap"><table><thead><tr><th>Virksomhet</th><th>Inntektsvekst</th><th>Forsikringsteknisk resultat</th><th>Combined ratio</th><th>Netto skadeprosent</th><th>Kostnadsprosent</th></tr></thead><tbody>${segments.map(x=>`<tr class="${c==='Gjensidige'&&x.name==='Norge total'?'norway-total':''}"><td>${/\bNorge\b/i.test(x.name)?'<span class="norway-flag" role="img" aria-label="Norsk flagg">🇳🇴</span> ':''}${x.name}</td><td>${segmentCell(x,'growth')}</td><td>${segmentCell(x,'underwriting')}</td><td>${segmentCell(x,'cr')}</td><td>${segmentCell(x,'loss')}</td><td>${segmentCell(x,'cost')}</td></tr>`).join('')}</tbody></table></div></div><section class="panel broker-summary-panel" id="broker-commentary-panel" hidden></section>${stockMarketSection(c)}${companyMediaNews(c)}`}
 function methodology(){
  return shell('Forutsetninger og kilder','Definisjoner, sammenlignbarhet og dokumentasjon av rapporterte nøkkeltall.','DOKUMENTASJON')+
- `<div class="panel"><h2>Markedsandel i resultatsammenligningen</h2><p>Markedsandelene er separat periodisert premiestatistikk fra Finans Norge, Tab5. Den sist publiserte statistikken beholder sin egen periode; den endres ikke ved bytte av finanskvartal. Sammenligningen gjelder samme statistikkperiode året før. Oppdateringer gjøres manuelt av eieren via «Oppdater markedsandeler» i menyen, eventuelt ved opplasting av Excel (Tab5). Bare data/market_shares.json publiseres; finansimporten endres ikke.</p><p>Dataperiode: ${marketUpload.period||'Avventer statistikk'}. Manglende markedsandeler er ikke null.</p></div>
+ `<div class="panel"><h2>Markedsandel i resultatsammenligningen</h2><p>Markedsandelene er separat periodisert premiestatistikk fra Finans Norge, Tab5. Den sist publiserte statistikken beholder sin egen periode; den endres ikke ved bytte av finanskvartal. Sammenligningen gjelder samme statistikkperiode året før. Oppdateringer gjøres manuelt av eieren via «Oppdater markedsandeler» i menyen, eventuelt ved opplasting av Excel (Tab5). Importen finner markedsandelskolonnene for TOTALT, PRIVAT (PM) og NÆRING (BM) fra overskriftene og velger nyeste rapportdato og samme kvartal året før. Verdiene er prosent, ikke Excel-brøker; en tankestrek beholdes som manglende verdi. Bare data/market_shares.json publiseres; finansimporten endres ikke.</p><p>Dataperiode: ${marketUpload.period||'Avventer statistikk'}. Manglende markedsandeler er ikke null.</p></div>
  <div class="panel"><h2>Inntektsvekst · beregning og kvalitetskontroll</h2><p>Inntektsvekst er årets inntekt delt på sammenlignbar inntekt i samme periode året før, minus én, uttrykt i prosent. Fjorårets vekst sammenligner fjoråret med året før der igjen. Kvartal isolert og HIÅ behandles separat. Enheter, valuta, juridisk omfang og inntektsdefinisjoner må samsvare. Valutajustert vekst og organisk vekst merkes eksplisitt.</p><p>IFRS 17-forsikringsinntekter, premieinntekter, GWP og driftsinntekter blandes ikke. Frende Holding rapporterer etter IFRS 4. Storebrands Insurance-APM gjelder premier for egen regning. Når HIÅ beregnes fra isolerte, verifiserte kvartaler, summeres forsikringsresultat og delprosenter inntektsvektes; avrunding kan gi avvik fra rapportert HIÅ.</p></div>
  <div class="panel"><h2>Piler, segmentresultat og kilder</h2><p>En grønn pil viser gunstig endring mot tilsvarende periode året før, og en rød pil ugunstig endring. For netto skadeprosent, kostnadsprosent og CR er lavere normalt bedre. Uendret markeres nøytralt. Ingen pil vises uten et sammenlignbart fjorårstall. Isolerte kvartaler brukes i lønnsomhetsgrafene, med historikken begrenset til fem rullerende kvartaler.</p></div>
  <div class="panel"><h2>Storebrand Forsikring AS · Norge totalt</h2><p>Storebrands konsernkort gjelder ASA sitt rapporterte Insurance-segment. Markedsoversiktens Norge-visning følger eiergodkjent avgrensning; selskapsfanens Norge-rad bruker Storebrand Forsikring AS sin egen rapport. Inntektsvekst fra premiebegrepet for egen regning må ikke omtales som hele konsernets IFRS 17-inntekt.</p></div>
@@ -1119,7 +1119,7 @@ async function readWorkbook(buffer){
 }
 
 const adminNames=['Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand','KLP Skadeforsikring'];
-const adminAliases={Fremtind:['fremtind'],Gjensidige:['gjensidige'],Tryg:['tryg'],Sampo:['if skadeforsikring','if skade','if forsikring'],Frende:['frende forsikring','frende'],Protector:['protector'],Storebrand:['storebrand'],'KLP Skadeforsikring':['klp skadeforsikring','klp skadeforsikring as','klp']};
+const adminAliases={Fremtind:['fremtind'],Gjensidige:['gjensidige'],Tryg:['tryg'],Sampo:['if skadeforsikring','if skade','if forsikring'],Frende:['frende forsikring','frende'],Protector:['protector','protector forsikring','protector forsikring asa'],Storebrand:['storebrand'],'KLP Skadeforsikring':['klp skadeforsikring','klp skadeforsikring as','klp']};
 let adminPeriod='',adminWorkbook=null,marketPreview=false,marketInitialLoad=null;
 function marketPeriodOptions(selected=''){
  const select=document.getElementById('admin-market-period');
@@ -1154,7 +1154,83 @@ async function refreshMarketShares(){
 }
 
 function adminPct(v){if(v===null||v===undefined)return '';const raw=String(v).trim().replace(/\s*%$/,'').trim();if(!/^\d+(?:[.,]\d+)?$/.test(raw))return '';const n=Number(raw.replace(',','.'));return Number.isFinite(n)&&n>=0&&n<=100?n.toFixed(1).replace('.',','):''}
-function excelPct(v){if(v===null||v===undefined||v==='-'||v==='')return '';let n=Number(String(v).replace(/\s|%/g,'').replace(',','.'));if(!Number.isFinite(n)||n<0)return '';if(n>0&&n<1)n*=100;return n<=100?n.toFixed(1).replace('.',','):''}
+// Tab5's "Markedsandel i prosent" contains percentage points, not
+// fractional Excel percentages. 0.42 means 0.42 %, never 42 %.
+function excelPct(v){
+ const raw=String(v??'').trim();
+ if(!raw||/^[-–—]$/.test(raw))return '';
+ const value=adminPct(raw);
+ if(!value)throw Error('Ugyldig markedsandel i Tab5: '+raw);
+ return value;
+}
+function tab5Period(value){
+ // The source uses dd.mm.yyyy strings. Also accept an Excel date serial
+ // or an ISO date, but only if it is the actual last day of a quarter.
+ let y,m,d;
+ if(typeof value==='number'&&Number.isInteger(value)&&value>30000&&value<80000){
+  const date=new Date(Date.UTC(1899,11,30)+value*86400000);
+  [y,m,d]=[date.getUTCFullYear(),date.getUTCMonth()+1,date.getUTCDate()];
+ }else{
+  const raw=String(value??'').trim();
+  const local=/^(\d{1,2})[./](\d{1,2})[./](20\d{2})$/.exec(raw);
+  const iso=/^(20\d{2})-(\d{2})-(\d{2})$/.exec(raw);
+  if(local)[d,m,y]=local.slice(1).map(Number);
+  else if(iso)[y,m,d]=iso.slice(1).map(Number);
+  else return null;
+ }
+ if(y<2000||y>2099||![3,6,9,12].includes(m)||d!==new Date(Date.UTC(y,m,0)).getUTCDate())return null;
+ return 'Q'+m/3+' '+y;
+}
+function parseMarketTab5(rows){
+ const norm=v=>String(v??'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
+ const groups={totalt:'total',privat:'pm','næring':'bm'};
+ const keys=['total','pm','bm'];
+ const tables=[];
+ for(let i=1;i+1<rows.length;i++){
+  const header=rows[i-1]||[],metrics=rows[i]||[],dates=rows[i+1]||[];
+  if(norm(dates[0])!=='selskap')continue;
+  const columns={};
+  let group=null;
+  for(let j=0;j<metrics.length;j++){
+   const label=groups[norm(header[j])];
+   if(label)group=label;
+   if(norm(metrics[j])!=='markedsandel i prosent')continue;
+   if(!group||columns[group])throw Error('Tvetydige markedsandelsoverskrifter i Tab5.');
+   const byPeriod=new Map();
+   for(let k=j;k<dates.length;k++){
+    if(k!==j&&(norm(metrics[k])||groups[norm(header[k])]))break;
+    const period=tab5Period(dates[k]);
+    if(!period)break;
+    if(byPeriod.has(period))throw Error('Duplisert periode i Tab5: '+period);
+    byPeriod.set(period,k);
+   }
+   columns[group]=byPeriod;
+  }
+  if(keys.every(k=>columns[k]?.size))tables.push({columns,start:i+2});
+ }
+ if(tables.length!==1)throw Error('Fant ikke entydig Tab5 med TOTALT, PRIVAT og NÆRING og daterte markedsandeler.');
+ const {columns,start}=tables[0];
+ const sortKey=p=>Number(p.slice(3))*4+Number(p[1]);
+ const newest=key=>[...columns[key].keys()].sort((a,b)=>sortKey(b)-sortKey(a))[0];
+ const period=newest('total'),priorPeriod=marketPriorPeriod(period);
+ if(!keys.every(k=>newest(k)===period&&columns[k].has(priorPeriod)))throw Error('Totalt, PM og BM må ha samme nyeste kvartal og sammenlignbar fjorårsperiode.');
+ const imported=[],counts={current:{total:0,pm:0,bm:0},prior:{total:0,pm:0,bm:0}};
+ for(const n of adminNames){
+  // Match the company-name column, never a random string elsewhere in a row.
+  const matches=rows.slice(start).filter(r=>Array.isArray(r)&&adminAliases[n].includes(norm(r[0])));
+  if(matches.length>1)throw Error('Flere rader for '+n+' i Tab5.');
+  if(!matches.length)continue;
+  const row=matches[0];
+  for(const k of keys){
+   const val=excelPct(row[columns[k].get(period)]),prev=excelPct(row[columns[k].get(priorPeriod)]);
+   imported.push([n,k,val,prev]);
+   if(val!=='')counts.current[k]++;
+   if(prev!=='')counts.prior[k]++;
+  }
+ }
+ if(!keys.every(k=>counts.current[k]>0&&counts.prior[k]>0))throw Error('Tab5 mangler lesbare markedsandeler for totalt, PM eller BM. Ingen felt er endret.');
+ return {period,priorPeriod,imported,counts,columns:Object.fromEntries(keys.map(k=>[k,{current:columnName(columns[k].get(period)),prior:columnName(columns[k].get(priorPeriod))}]))};
+}
 function marketPriorPeriod(label){return label.replace(/\d{4}/,v=>String(Number(v)-1))}
 function adminInput(n,k,p){return document.querySelector('[data-ac="'+n+'"][data-ak="'+k+'"][data-ap="'+p+'"]')}
 function adminInputs(){
@@ -1193,22 +1269,21 @@ function applyMarketPreview(){try{const data=marketDataForExport();admitMarketSh
 function downloadMarketSite(){try{const data=marketDataForExport();const blob=new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='market_shares.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);document.getElementById('admin-status').textContent='market_shares.json er lastet ned. Publiser filen i data-mappen.'}catch(e){document.getElementById('admin-status').textContent=e.message}}
 document.getElementById('inline-excel').addEventListener('change',async e=>{try{
  const file=e.target.files[0];if(!file)return;
- adminWorkbook=null;const requestedPeriod=adminPeriod;const bytes=await file.arrayBuffer();const book=await readWorkbook(bytes);const sheet=book.SheetNames.find(n=>n.trim().toLowerCase()==='tab5');if(!sheet)throw Error('Fant ikke Tab5 i Excel-filen.');
- const rows=book.Sheets[sheet],config={total:[6,5],pm:[14,13],bm:[22,21]},imported=[];let count=0;
- for(const n of adminNames){
-  const row=rows.find(r=>Array.isArray(r)&&r.some(cell=>typeof cell==='string'&&adminAliases[n].some(a=>cell.trim().toLowerCase()===a)));
-  if(!row)continue;
-  for(const [k,cols] of Object.entries(config)){
-   const val=excelPct(row[cols[0]]),prev=excelPct(row[cols[1]]);
-   imported.push([n,k,val,prev]);if(val)count++;
-  }
- }
- if(!count)throw Error('Ingen markedsandeler funnet');const digest=await crypto.subtle.digest('SHA-256',bytes);
- if(requestedPeriod!==adminPeriod||document.getElementById('admin-overlay').hidden)throw Error('Åpne administrasjonen og velg periode før du importerer på nytt');
+ const requestedPeriod=adminPeriod;
+ const bytes=await file.arrayBuffer(),book=await readWorkbook(bytes);
+ const sheet=book.SheetNames.find(n=>n.trim().toLowerCase()==='tab5');
+ if(!sheet)throw Error('Fant ikke Tab5 i Excel-filen.');
+ const result=parseMarketTab5(book.Sheets[sheet]);
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ if(requestedPeriod!==adminPeriod||document.getElementById('admin-overlay').hidden||e.target.files[0]!==file)throw Error('Åpne administrasjonen og velg periode før du importerer på nytt');
+ // Select the actual period from Tab5, not the period that happened to
+ // be selected when the workbook was opened. Update only after validation.
+ marketPeriodOptions(result.period);adminInputs();
  for(const input of document.querySelectorAll('#admin-values input'))input.value='';
- for(const [n,k,val,prev] of imported){adminInput(n,k,'current').value=val;adminInput(n,k,'prior').value=prev}
+ for(const [n,k,val,prev] of result.imported){adminInput(n,k,'current').value=val;adminInput(n,k,'prior').value=prev}
  adminWorkbook={filename:file.name,sha256:Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')};
- document.getElementById('admin-status').textContent='Tab5 lest: '+count+' av '+(adminNames.length*3)+' markedsandeler funnet. Manglende felt blir tomme. Kontroller periode og verdier før publisering.';
+ const fmt=c=>['total','pm','bm'].map(k=>c[k]+'/'+adminNames.length).join(' · ');
+ document.getElementById('admin-status').textContent='Tab5 lest: '+result.period+' mot '+result.priorPeriod+'. Totalt / PM / BM: '+fmt(result.counts.current)+' (valgt periode), '+fmt(result.counts.prior)+' (året før). Tankestrek i kilden forblir tomt felt. Kontroller verdiene før publisering.';
 }catch(err){document.getElementById('admin-status').textContent='Kunne ikke lese Excel: '+err.message}});
 
 document.getElementById('admin-values').addEventListener('input',()=>{adminWorkbook=null;});
