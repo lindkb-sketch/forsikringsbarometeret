@@ -34,13 +34,39 @@ async function main(){
    const root=page.locator('#market-analysis');await root.waitFor();
    const latest=data.analysis.snapshots.at(-1),expected=D.compare(latest,5,'T',latest.period,'*');
    verify(await root.getAttribute('data-period')===latest.period,'latest market period');
-   verify(await root.locator('[data-ma-chart]').count()===11,'all eleven chart panels');
+   verify(await root.locator('[data-ma-chart]').count()===10,'all ten chart panels');
+   verify(await root.locator('[data-ma-chart="growth-share"]').count()===0,'removed market growth share chart');
+   verify((await root.locator('[data-ma-chart="growth-compare"] h3').innerText()).includes('Bestandspremieutvikling'),'explicit premium growth terminology');
    verify((await root.locator('.ma-kpi').first().innerText()).includes(D.fmt(expected.market/1e6)),'market total');
    const company=root.locator('[data-ma-filter="company"]');
+   const display=root.locator('[data-ma-filter="display"]');
+   const members=D.otherMembers(latest,latest.period),grouped=D.groupedSnapshot(latest,members);
+   const otherShare=D.share(grouped,5,'T',latest.period,D.OTHER);
+   const rank=root.locator('[data-ma-chart="shares"]');
+   verify(await display.inputValue()==='grouped','default group filter');
+   verify(await company.locator('option').count()===grouped.companies.length+1,'grouped company options');
+   verify(await company.locator('option[value="'+D.OTHER+'"]').count()===1,'Others is selectable');
+   verify(await rank.locator('[data-ma-actor="'+D.OTHER+'"]').count()===1,'Others occurs once in share ranking');
+   verify((await rank.locator('[data-ma-actor="'+D.OTHER+'"]').innerText()).includes(D.fmt(otherShare)+' %'),'correct grouped market share');
+   verify(await root.locator('[data-ma-chart="heatmap"] [data-ma-actor="'+D.OTHER+'"]').count()===1,'Others in heatmap');
+   verify(await root.locator('[data-ma-chart="history"] .ma-legend [data-ma-actor="'+D.OTHER+'"]').count()===1,'Others in history');
+   verify(await root.locator('[data-ma-chart="change"] [data-ma-actor="'+D.OTHER+'"]').count()===1,'Others in change chart');
+   const allRows=await rank.locator('[data-ma-actor]').evaluateAll(els=>els.map(e=>e.dataset.maActor));
+   verify(allRows.every(c=>!members.includes(c)),'no double counted individual group members');
+   await company.selectOption(D.OTHER);
+   verify((await root.locator('.ma-kpis').innerText()).includes('Markedsandel · Andre'),'group aggregate can be selected');
+   await display.selectOption('all');
    verify(await company.locator('option').count()===latest.companies.length+1,'all company options');
+   verify(await rank.locator('[data-ma-actor="'+D.OTHER+'"]').count()===0,'no synthetic group when disabled');
+   verify(await company.locator('option[value="'+D.OTHER+'"]').count()===0,'group option removed');
    await company.selectOption('Landkreditt Forsikring');
    verify((await root.locator('.ma-kpis').innerText()).includes('Landkreditt'),'Landkreditt selection');
-   await root.locator('[data-ma-filter="company"]').selectOption('Fremtind');
+   await display.selectOption('grouped');
+   verify(await company.inputValue()===D.OTHER,'individual group member maps to Others');
+   await display.selectOption('top');
+   verify(await company.locator('option').count()===latest.companies.length+1,'largest actors mode keeps individual choices');
+   await display.selectOption('grouped');
+   await company.selectOption('Fremtind');
    const viewport=async()=>page.evaluate(()=>({w:innerWidth,doc:document.documentElement.scrollWidth,body:document.body.scrollWidth,root:document.querySelector('#market-analysis').getBoundingClientRect().right}));
    for(const [tab,,segments] of (process.env.MARKET_ANALYSIS_SMOKE==='1'?D.PRODUCTS.filter(p=>[5,7,8,9].includes(p[0])):D.PRODUCTS)){
     await root.locator('[data-ma-filter="tab"]').selectOption(String(tab));
@@ -51,6 +77,16 @@ async function main(){
      verify(await root.getAttribute('data-segment')===seg,'active segment');
      const v=await viewport();verify(v.doc<=v.w+1&&v.body<=v.w+1&&v.root<=v.w+1,JSON.stringify({width,tab,seg,...v}));
      verify(!(await root.innerText()).includes('NaN'),'no NaN');
+     const actorRows=await root.locator('[data-ma-chart="shares"] [data-ma-actor]').evaluateAll(els=>els.map(e=>e.dataset.maActor));
+     const expectedActors=grouped.companies.filter(c=>Number.isFinite(D.share(grouped,tab,seg,latest.period,c)));
+     assert.deepEqual([...actorRows].sort(),[...expectedActors].sort(),'grouped ranking reconciles '+tab+seg);checks++;
+     verify((await root.locator('.ma-kpi').first().innerText()).includes(D.fmt(D.value(latest,tab,seg,latest.period,'*')/1e6)),'market premium unchanged by grouping');
+     const countChart=root.locator('[data-ma-chart="price-volume"]');
+     const policyProducts=await countChart.locator('[data-ma-policy-product]').evaluateAll(els=>els.map(e=>Number(e.dataset.maPolicyProduct)));
+     const expectedPolicy={T:[6,7,16],P:[6,8],B:[6],I:[],K:[]}[seg];
+     assert.deepEqual(policyProducts,expectedPolicy,'policy-only product scope '+tab+seg);checks++;
+     verify((await countChart.locator('h3').innerText()).includes('Bestandspremieutvikling')&&(await countChart.locator('h3').innerText()).includes('snittpremieutvikling'),'distinct premium labels');
+     verify(await countChart.locator('[data-ma-policy-product]').count()===0||!(await countChart.innerText()).includes('kr / forsikret'),'never average per insured person');
     }
    }
    await root.locator('.ma-reset').click();

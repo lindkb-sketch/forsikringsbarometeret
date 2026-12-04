@@ -14,6 +14,10 @@
  ];
  const SEGMENTS={T:'Total',P:'PM – Privat',B:'BM – Næring',I:'Individuell',K:'Kollektiv'};
  const VOLUME={6:'TPB',7:'T',8:'P',9:'TIK',10:'TIK',11:'T',12:'TIK',13:'TIK',14:'TIK',16:'T'};
+ // Source volume series also include insured persons; those are retained for
+ // provenance, but must never enter the policy-count / average-premium analysis.
+ const POLICY_COUNTS={6:'TPB',7:'T',8:'P',16:'T'};
+ const hasPolicyCount=(tab,segment)=>Boolean((POLICY_COUNTS[tab]||'').includes(segment));
  const volumeUnit=tab=>tab===7?'trafikkforsikring':tab>=9&&tab<=14?'forsikret':'forsikring';
  const product=tab=>PRODUCTS.find(p=>p[0]===Number(tab));
  const norm=v=>String(v??'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
@@ -180,6 +184,43 @@
   if(j<0||(company!=='*'&&i===0))return null;
   const x=s.series[tab+segment]?.[metric]?.[i*3+j];return num(x)?x:null;
  }
+ // Group membership is based on the unrounded Tab5 total share in the
+ // selected period, never the selected product/segment. The same cohort
+ // is used in the comparison year and historical trend.
+ const OTHER='__market_other__';
+ function otherMembers(s,p){
+  const total=value(s,5,'T',p,'*');
+  if(!num(total)||total<=0)return [];
+  return s.companies.filter(c=>{
+   const premium=value(s,5,'T',p,c);
+   return num(premium)&&premium*100<total*2;
+  });
+ }
+ function groupValue(s,tab,segment,p,members,metric='premium'){
+  if(!members.length)return null;
+  const values=members.map(c=>value(s,tab,segment,p,c,metric));
+  return values.every(num)?values.reduce((a,b)=>a+b,0):null;
+ }
+ function groupShare(s,tab,segment,p,members){
+  const a=groupValue(s,tab,segment,p,members);
+  return a===0?null:ratio(a,value(s,tab,segment,p,'*'));
+ }
+ function groupedSnapshot(s,members){
+  if(!members.length)return s;
+  const set=new Set(members),companies=s.companies.filter(c=>!set.has(c));
+  companies.push(OTHER);
+  const series={};
+  for(const [key,row] of Object.entries(s.series)){
+   const tab=Number(key.slice(0,-1)),segment=key.slice(-1);
+   series[key]={};
+   for(const metric of ['premium','volume'])if(row[metric]){
+    series[key][metric]=['*',...companies].flatMap(c=>s.periods.map(p=>
+     c===OTHER?groupValue(s,tab,segment,p,members,metric):value(s,tab,segment,p,c,metric)));
+   }
+  }
+  // View projection only. Never store/export this derived snapshot.
+  return {...s,companies,series,otherMembers:members.slice()};
+ }
  function share(s,tab,segment,p,c,display=true){
   const a=value(s,tab,segment,p,c),b=value(s,tab,segment,p,'*');
   return display&&a===0?null:ratio(a,b);
@@ -187,11 +228,12 @@
  function compare(s,tab,segment,p,c){
   const q=prior(p),a=value(s,tab,segment,p,c),b=value(s,tab,segment,q,c),ma=value(s,tab,segment,p,'*'),mb=value(s,tab,segment,q,'*');
   const v=value(s,tab,segment,p,c,'volume'),pv=value(s,tab,segment,q,c,'volume');
-  const avg=num(a)&&num(v)&&v>0?a*1000/v:null,oldAvg=num(b)&&num(pv)&&pv>0?b*1000/pv:null;
-  const dc=diff(a,b),dm=diff(ma,mb);
+  const policy=hasPolicyCount(tab,segment);
+  const avg=policy&&num(a)&&num(v)&&v>0?a*1000/v:null,oldAvg=policy&&num(b)&&num(pv)&&pv>0?b*1000/pv:null;
+  const dc=diff(a,b);
   return {premium:a,priorPremium:b,market:ma,priorMarket:mb,share:share(s,tab,segment,p,c),priorShare:share(s,tab,segment,q,c),
-   shareChange:diff(ratio(a,ma),ratio(b,mb)),growth:growth(a,b),marketGrowth:growth(ma,mb),marketGrowthShare:num(dc)&&num(dm)&&dm!==0?100*dc/dm:null,
-   volume:v,priorVolume:pv,average:avg,volumeGrowth:growth(v,pv),averageGrowth:growth(avg,oldAvg),change:dc};
+   shareChange:diff(ratio(a,ma),ratio(b,mb)),growth:growth(a,b),marketGrowth:growth(ma,mb),
+   volume:v,priorVolume:pv,average:avg,volumeGrowth:policy?growth(v,pv):null,averageGrowth:growth(avg,oldAvg),change:dc};
  }
  function productChanges(s,tab,segment,p,c){
   const parent=compare(s,tab,segment,p,c);
@@ -208,5 +250,5 @@
    return {tab:t,label:product(t)[1],premium:num(a)?a:null,priorPremium:num(b)?b:null,growth:growth(a,b)};
   }).filter(r=>num(r.premium));
  }
- return {PRODUCTS,SEGMENTS,VOLUME,product,volumeUnit,periodOf,validPeriod,order,prior,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,available,snapshot,value,share,compare,productChanges,marketProducts};
+ return {PRODUCTS,SEGMENTS,VOLUME,POLICY_COUNTS,OTHER,otherMembers,groupValue,groupShare,groupedSnapshot,hasPolicyCount,product,volumeUnit,periodOf,validPeriod,order,prior,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,available,snapshot,value,share,compare,productChanges,marketProducts};
 });
