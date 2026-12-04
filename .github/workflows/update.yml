@@ -150,6 +150,7 @@ jobs:
           sleep 2
           BAROMETER_URL=http://127.0.0.1:8765/ node tests/live_browser_e2e.cjs
           BAROMETER_URL=http://127.0.0.1:8765/ node tests/mobile_browser_e2e.cjs
+          MARKET_ANALYSIS_SMOKE=1 BAROMETER_URL=http://127.0.0.1:8765/ node tests/market_analysis_browser.cjs
       - name: Report validation and publication diagnostics
         if: always()
         run: |
@@ -300,6 +301,7 @@ jobs:
         run: |
           node tests/live_browser_e2e.cjs
           node tests/mobile_browser_e2e.cjs
+          MARKET_ANALYSIS_SMOKE=1 node tests/market_analysis_browser.cjs
       - name: Record nine-company scheduled advance and public parity evidence
         run: python scripts/nine_import_receipt.py
       - name: Save nine-company import evidence
@@ -318,6 +320,7 @@ jobs:
             data/browser_home_q3.png
             data/browser_home_ytd.png
             data/browser_mobile_*.png
+            data/browser_market_analysis_*.png
             data/browser_e2e_report.json
           if-no-files-found: warn
 

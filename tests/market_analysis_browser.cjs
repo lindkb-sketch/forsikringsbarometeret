@@ -42,7 +42,7 @@ async function main(){
    verify((await root.locator('.ma-kpis').innerText()).includes('Landkreditt'),'Landkreditt selection');
    await root.locator('[data-ma-filter="company"]').selectOption('Fremtind');
    const viewport=async()=>page.evaluate(()=>({w:innerWidth,doc:document.documentElement.scrollWidth,body:document.body.scrollWidth,root:document.querySelector('#market-analysis').getBoundingClientRect().right}));
-   for(const [tab,,segments] of D.PRODUCTS){
+   for(const [tab,,segments] of (process.env.MARKET_ANALYSIS_SMOKE==='1'?D.PRODUCTS.filter(p=>[5,7,8,9].includes(p[0])):D.PRODUCTS)){
     await root.locator('[data-ma-filter="tab"]').selectOption(String(tab));
     const choices=await root.locator('[data-ma-filter="segment"] option').evaluateAll(els=>els.map(e=>e.value));
     verify(choices.join('')===segments,'scope '+tab);
@@ -56,7 +56,7 @@ async function main(){
    await root.locator('.ma-reset').click();
    if(width===390||width===1440)await page.screenshot({path:'data/browser_market_analysis_'+width+'.png',fullPage:true,animations:'disabled'});
    verify(errors.length===0,errors.join('; '));
-   if(width===1440||width===390){
+   if(process.env.MARKET_ANALYSIS_SMOKE!=='1'&&(width===1440||width===390)){
     await root.locator('.ma-import').click();await page.locator('#admin-overlay').waitFor({state:'visible'});
     // Future quarter drill. Use source data for the values and synthetic
     // reporting dates; this never writes a production file.

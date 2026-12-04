@@ -202,7 +202,7 @@
   return {start:parent.priorPremium,end:parent.premium,children};
  }
  function marketProducts(s,segment,p){
-  return [6,8,9,15,5].map(t=>{
+  return (['I','K'].includes(segment)?[10,12,13,14,9]:[6,8,9,15,5]).map(t=>{
    const a=t===9&&['P','B'].includes(segment)?s.marketPerson?.[segment]?.[s.periods.indexOf(p)]:value(s,t,segment,p,'*');
    const b=t===9&&['P','B'].includes(segment)?s.marketPerson?.[segment]?.[s.periods.indexOf(prior(p))]:value(s,t,segment,prior(p),'*');
    return {tab:t,label:product(t)[1],premium:num(a)?a:null,priorPremium:num(b)?b:null,growth:growth(a,b)};

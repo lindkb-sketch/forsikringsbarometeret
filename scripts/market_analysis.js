@@ -53,8 +53,8 @@
  function tx(x,y,t,anchor='middle',extra=''){return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" '+extra+'>'+esc(t)+'</text>';}
  function line(x1,y1,x2,y2,extra=''){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" '+extra+'/>';}
  function periodTicks(periods,x,y){
-  const keep=Math.max(1,Math.ceil(periods.length/(compact()?5:10)));
-  return periods.map((p,i)=>i%keep===0||i===periods.length-1?tx(x(i),y,p,'middle','class="ma-tick"'):'').join('');
+  const minGap=compact()?43:60,last=periods.length-1;let prev=-Infinity;
+  return periods.map((p,i)=>{if(i!==last&&(x(i)-prev<minGap||x(last)-x(i)<minGap))return '';prev=x(i);return tx(x(i),y,compact()&&periods.length>3?p.slice(0,2)+" '"+p.slice(-2):p,'middle','class="ma-tick"');}).join('');
  }
  function timePoints(analysis,p){
   const ps=D.available(analysis).filter(x=>D.order(x)<=D.order(p));
@@ -67,9 +67,9 @@
   const companies=ranked.slice(0,5).map(r=>r.name);
   if(c!=='*'&&!companies.includes(c))companies.push(c);
   if(!periods.length||!companies.length)return empty();
-  const series=companies.map(name=>({name,values:periods.map(q=>D.share(D.snapshot(analysis,q),tab,segment,q,name,false))}));
+  const series=companies.map(name=>({name,values:periods.map(q=>D.share(D.snapshot(analysis,q),tab,segment,q,name))}));
   const {w,h,l,r,t,b}=dimensions(compact()?250:280,true),right=w-r,base=h-b,top=Math.max(5,Math.ceil(Math.max(0,...series.flatMap(s=>s.values.filter(num)))/5)*5);
-  const x=i=>periods.length===1?(l+right)/2:l+(right-l)*i/(periods.length-1),y=v=>base-(base-t)*v/top;
+  const x=i=>periods.length===1?(l+right)/2:l+(right-l)*(D.order(periods[i])-D.order(periods[0]))/(D.order(periods.at(-1))-D.order(periods[0])),y=v=>base-(base-t)*v/top;
   let out='';
   for(let i=0;i<=4;i++){const v=top*i/4;out+=line(l,y(v),right,y(v),'class="ma-gridline"')+tx(l-6,y(v)+4,f(v,0),'end');}
   out+=tx(l,12,'Markedsandel (%)','start','class="ma-axis-title"')+periodTicks(periods,x,h-13);
@@ -164,9 +164,9 @@
   for(let i=0;i<=4;i++){const a=maxX*i/4,g=lo+(hi-lo)*i/4;out+=line(x(a),t,x(a),base,'class="ma-gridline"')+line(l,y(g),right,y(g),'class="ma-gridline"')+tx(x(a),base+17,f(a/1e6,0))+tx(l-5,y(g)+4,f(g,0),'end');}
   rows.forEach(r=>{const cx=x(r.premium),cy=y(r.growth),radius=c==='*'?8+17*Math.sqrt(r.premium/maxX):num(r.share)?7+17*Math.sqrt(r.share/maxShare):8,fill=r.tab===tab?'#147d83':'#7da9c5';
    out+='<circle cx="'+cx+'" cy="'+cy+'" r="'+radius+'" fill="'+(c!=='*'&&!num(r.share)?'none':fill)+'" stroke="'+fill+'" stroke-width="1.5" opacity=".86" tabindex="0"><title>'+esc(r.label+' · '+mrd(r.premium)+' · '+pct(r.growth)+(c!=='*'?' · markedsandel '+pct(r.share):''))+'</title></circle>';
-   out+=tx(cx,cy-radius-5,productShort[r.tab],'middle','class="ma-bubble-label"');
+   out+=tx(cx,cy-radius-5,compact()?String(rows.indexOf(r)+1):productShort[r.tab],'middle','class="ma-bubble-label"');
   });
-  return svg(w,h,'Markedsstørrelse og markedsvekst per hovedprodukt',out)+'<div class="ma-bubble-list">'+rows.map(r=>'<div><strong>'+esc(productShort[r.tab])+'</strong><span>'+esc(mrd(r.premium))+'</span><span class="'+tone(r.growth)+'">'+esc(signed(r.growth))+'</span>'+(c==='*'?'':'<span>'+esc(pct(r.share))+'</span>')+'</div>').join('')+'</div><p class="ma-small">'+(c==='*'?'Boblestørrelse: markedsvolum.':'Boblestørrelse: valgt selskaps markedsandel. Åpen sirkel: andel ikke rapportert.')+'</p>';
+  return svg(w,h,'Markedsstørrelse og markedsvekst per hovedprodukt',out)+'<div class="ma-bubble-list">'+rows.map((r,i)=>'<div><strong>'+esc((compact()?(i+1)+'. ':'')+productShort[r.tab])+'</strong><span>'+esc(mrd(r.premium))+'</span><span class="'+tone(r.growth)+'">'+esc(signed(r.growth))+'</span>'+(c==='*'?'':'<span>'+esc(pct(r.share))+'</span>')+'</div>').join('')+'</div><p class="ma-small">'+(c==='*'?'Boblestørrelse: markedsvolum.':'Boblestørrelse: valgt selskaps markedsandel. Åpen sirkel: andel ikke rapportert.')+'</p>';
  }
  function html(analysis){
   if(!analysis)return '<div class="top"><div><div class="eyebrow">MARKEDSANALYSE</div><h1>Markedsandeler</h1></div></div><div class="panel">'+empty('Ingen komplett premiestatistikk er importert.')+'<button class="ma-import" onclick="openMarketAdmin()">Importer Excel</button></div>';
@@ -187,7 +187,7 @@
     card('change','Endring i markedsandeler','Prosentpoeng · mot '+D.prior(p),changes(s,tab,segment,p,company))+
     card('history','Historisk utvikling','Markedsandel (%) · største aktører og valgt selskap',history(analysis,s,tab,segment,p,company),true)+
     card('market-growth','Markedsvolum og markedsvekst',scope,marketHistory(analysis,tab,segment,p))+
-    card('market-products','Markedsvekst per hovedprodukt',D.SEGMENTS[segment]+' · '+D.prior(p)+' / '+p,marketComparison(s,segment,p)))+
+    card('market-products',(['I','K'].includes(segment)?'Markedsvekst per personprodukt':'Markedsvekst per hovedprodukt'),D.SEGMENTS[segment]+' · '+D.prior(p)+' / '+p,marketComparison(s,segment,p)))+
    sec(2,'Konkurranse- og vekstanalyse','Hvem vokser raskere enn markedet, og i hvilke produkter?',
     card('growth-compare','Premievekst mot markedet',subject+' · '+D.SEGMENTS[segment],company==='*'?empty('Velg et selskap for å sammenligne veksten med markedet.'):compareGrowth(s,segment,p,company,tab))+
     card('heatmap','Markedsandeler per produkt',D.SEGMENTS[segment]+' · '+p,heatmap(s,segment,p,company,tab))+
