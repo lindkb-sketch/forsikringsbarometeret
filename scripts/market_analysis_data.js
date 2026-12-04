@@ -1,0 +1,212 @@
+/* Finans Norge market statistics: source-normalized model, no financial-feed mixing. */
+(function(root,factory){
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ else root.FBMarketData=api;
+})(typeof globalThis==='object'?globalThis:this,function(){
+ 'use strict';
+ const PRODUCTS=[
+  [5,'Landbasert i alt','TPB',null],[6,'Motorvogn i alt','TPB',5],
+  [7,'Person- og varebil < 3,5 t','T',6],[8,'Brann-kombinert','TPB',5],
+  [9,'Person i alt','TIK',5],[10,'Ulykke','TIK',9],[11,'Yrkesskade','T',9],
+  [12,'Barn','TIK',9],[13,'Kritisk sykdom','TIK',9],[14,'Behandling','TIK',9],
+  [15,'Spesial i alt','TPB',5],[16,'Ansvar','T',15]
+ ];
+ const SEGMENTS={T:'Total',P:'PM – Privat',B:'BM – Næring',I:'Individuell',K:'Kollektiv'};
+ const VOLUME={6:'TPB',7:'T',8:'P',9:'TIK',10:'TIK',11:'T',12:'TIK',13:'TIK',14:'TIK',16:'T'};
+ const volumeUnit=tab=>tab===7?'trafikkforsikring':tab>=9&&tab<=14?'forsikret':'forsikring';
+ const product=tab=>PRODUCTS.find(p=>p[0]===Number(tab));
+ const norm=v=>String(v??'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
+ const num=v=>typeof v==='number'&&Number.isFinite(v);
+ const order=p=>Number(String(p).slice(3))*4+Number(String(p)[1])-1;
+ const validPeriod=p=>/^Q[1-4] 20\d{2}$/.test(p);
+ const prior=p=>p.replace(/\d{4}/,y=>String(Number(y)-1));
+ const group={totalt:'T',privat:'P','næring':'B',individuell:'I',kollektiv:'K'};
+ const fmt=(v,d=1)=>num(v)?new Intl.NumberFormat('nb-NO',{minimumFractionDigits:d,maximumFractionDigits:d}).format(Math.abs(v)<1e-10?0:v):'—';
+ const growth=(a,b)=>num(a)&&num(b)&&b>0?100*(a/b-1):null;
+ const ratio=(a,b)=>num(a)&&num(b)&&b>0?100*a/b:null;
+ const diff=(a,b)=>num(a)&&num(b)?a-b:null;
+ function periodOf(v){
+  let y,m,d;
+  if(Number.isInteger(v)&&v>30000&&v<80000){
+   const x=new Date(Date.UTC(1899,11,30)+v*86400000);[y,m,d]=[x.getUTCFullYear(),x.getUTCMonth()+1,x.getUTCDate()];
+  }else{
+   const s=String(v??'').trim(),a=/^(\d{1,2})[./](\d{1,2})[./](20\d{2})$/.exec(s),b=/^(20\d{2})-(\d{2})-(\d{2})$/.exec(s);
+   if(a)[d,m,y]=a.slice(1).map(Number);else if(b)[y,m,d]=b.slice(1).map(Number);else return null;
+  }
+  return [3,6,9,12].includes(m)&&d===new Date(Date.UTC(y,m,0)).getUTCDate()?'Q'+m/3+' '+y:null;
+ }
+ function integer(v,where){
+  if(typeof v==='string'&&/^\d+$/.test(v.trim()))v=Number(v.trim());
+  if(!Number.isSafeInteger(v)||v<0)throw Error(where+': mangler gyldig bestandstall');
+  return v;
+ }
+ function checkArray(a,n,where){
+  if(!Array.isArray(a)||a.length!==n*3||!a.every(v=>Number.isSafeInteger(v)&&v>=0))throw Error(where+': ugyldig dataserie');
+  for(let j=0;j<3;j++)if(a[j]!==a.slice(3+j).filter((_,i)=>i%3===0).reduce((s,x)=>s+x,0))throw Error(where+': selskapsrader avviker fra I ALT');
+ }
+ function validateSnapshot(s){
+  if(!s||!validPeriod(s.period)||!Array.isArray(s.periods)||s.periods.length!==3||
+    s.periods[2]!==s.period||s.periods[1]!==prior(s.period)||s.periods[0]!==prior(s.periods[1])||
+    !/^[0-9a-f]{64}$/.test(s.source_sha256||'')||!s.source_filename||
+    !Array.isArray(s.companies)||!s.companies.length||
+    s.companies.some(c=>typeof c!=='string'||!c.trim()||norm(c)==='i alt')||
+    new Set(s.companies.map(norm)).size!==s.companies.length)throw Error('Ugyldig Finans Norge-snapshot');
+  const keys=PRODUCTS.flatMap(([tab,,segments])=>[...segments].map(k=>tab+k));
+  if(!s.series||Object.keys(s.series).length!==keys.length||keys.some(k=>!s.series[k]))throw Error('Mangler produkt-/segmentserier i Tab5–16');
+  for(const [k,v] of Object.entries(s.series)){
+   const tab=Number(k.slice(0,-1)),segment=k.slice(-1);
+   checkArray(v.premium,s.companies.length+1,k+' bestandspremie');
+   const shouldVolume=(VOLUME[tab]||'').includes(segment);
+   if(shouldVolume!==Boolean(v.volume))throw Error(k+': antall må samsvare med kildens enhet');
+   if(v.volume)checkArray(v.volume,s.companies.length+1,k+' antall');
+  }
+  if(s.marketPerson){
+   for(const k of ['P','B'])if(!Array.isArray(s.marketPerson[k])||s.marketPerson[k].length!==3||s.marketPerson[k].some(v=>v!==null&&(!Number.isSafeInteger(v)||v<0)))throw Error('Tab3: ugyldig personmarked');
+   for(let j=0;j<3;j++){const a=s.marketPerson.P[j],b=s.marketPerson.B[j];if(num(a)&&num(b)&&a+b!==s.series['9T'].premium[j])throw Error('Tab3: personmarked avviker fra Tab9 total');}
+  }
+  return s;
+ }
+ function validate(analysis){
+  if(!analysis||analysis.version!==1||!Array.isArray(analysis.snapshots)||!analysis.snapshots.length)throw Error('Mangler markedsanalysedata');
+  const seen=new Set();for(const s of analysis.snapshots){validateSnapshot(s);if(seen.has(s.period))throw Error('Duplisert importperiode');seen.add(s.period);}
+  return analysis;
+ }
+ // Read each table by its actual header, metric, dates and I ALT row.
+ // Preserve zero premiums, but keep the source's dash as an absent published share.
+ function readTable(rows,i,kind,tab,expected){
+  const heading=rows[i-2]||[],metrics=rows[i-1]||[],dates=rows[i]||[];
+  const groups=[];
+  for(let j=1;j<metrics.length;j++){
+   const label=norm(metrics[j]);
+   const isPremium=label==='bestandspremie i 1000 kr';
+   const isVolume=['antall forsikringer','antall trafikkforsikringer','antall forsikrede'].includes(label);
+   const isExposure=label.startsWith('forsikringssum');
+   if(!(kind==='premium'?isPremium:isVolume||isExposure))continue;
+   const ps=[];let k=j;
+   while(k<dates.length&&periodOf(dates[k])&&(k===j||!norm(metrics[k])))ps.push({p:periodOf(dates[k]),col:k++});
+   if(!ps.length||norm(metrics[k])!=='markedsandel i prosent')throw Error('Tab'+tab+': ukjent kolonneoppsett');
+   const shares=[];for(let x=k;x<dates.length&&periodOf(dates[x])&&(x===k||!norm(metrics[x]));x++)shares.push({p:periodOf(dates[x]),col:x});
+   if(ps.length!==3||shares.length!==3||new Set(ps.map(a=>a.p)).size!==3||ps.some(a=>!shares.some(b=>b.p===a.p)))throw Error('Tab'+tab+': manglende samsvar mellom tre perioder');
+   const labels=heading.slice(j,k+shares.length).map(norm).map(x=>group[x]).filter(Boolean);
+   const segment=labels.length?labels[0]:j===1?'T':null;
+   if(!segment||labels.some(x=>x!==segment)||groups.some(x=>x.segment===segment))throw Error('Tab'+tab+': tvetydig segment');
+   if(isExposure){if(tab!==8||segment!=='B')throw Error('Tab'+tab+': forsikringssum er ikke antall');continue;}
+   if(kind==='volume'){
+    const expectedLabel=tab===7?'antall trafikkforsikringer':tab>=9&&tab<=14?'antall forsikrede':'antall forsikringer';
+    if(label!==expectedLabel)throw Error('Tab'+tab+': antallsenhet er endret');
+   }
+   groups.push({segment,ps,shares});
+  }
+  if(groups.map(g=>g.segment).sort().join('')!==[...expected].sort().join(''))throw Error('Tab'+tab+': uventede segmenter i '+kind);
+  let end=i+1;while(end<rows.length&&norm(rows[end]?.[0])!=='i alt')end++;
+  if(end>=rows.length)throw Error('Tab'+tab+': finner ikke I ALT');
+  const records=new Map();
+  for(const r of rows.slice(i+1,end)){
+   const name=String(r?.[0]??'').trim();
+   if(!name)continue;
+   if(records.has(norm(name)))throw Error('Tab'+tab+': duplisert selskap '+name);
+   records.set(norm(name),{name,row:r});
+  }
+  if(!records.size)throw Error('Tab'+tab+': ingen selskaper');
+  return {records,total:rows[end],groups};
+ }
+ function parseWorkbook(book,meta){
+  const sheet=tab=>{const n=book.SheetNames.find(n=>norm(n)==='tab'+tab);return n?book.Sheets[n]:null;};
+  const names=[];let periods;const series={};
+  for(const [tab,,segments] of PRODUCTS){
+   const rows=sheet(tab);if(!rows)throw Error('Mangler Tab'+tab+' – last opp komplett premiestatistikk.');
+   const heads=rows.map((r,i)=>norm(r?.[0])==='selskap'?i:-1).filter(i=>i>=2);
+   const premiumHeads=heads.filter(i=>(rows[i-1]||[]).some(v=>norm(v)==='bestandspremie i 1000 kr'));
+   if(premiumHeads.length!==1)throw Error('Tab'+tab+': finner ikke entydig premietabell');
+   const tables=[['premium',readTable(rows,premiumHeads[0],'premium',tab,segments)]];
+   if(VOLUME[tab]){
+    const vheads=heads.filter(i=>(rows[i-1]||[]).some(v=>norm(v).startsWith('antall ')));
+    if(vheads.length!==1)throw Error('Tab'+tab+': finner ikke entydig antallstabell');
+    tables.push(['volume',readTable(rows,vheads[0],'volume',tab,VOLUME[tab])]);
+   }
+   for(const [kind,t] of tables){
+    if(!names.length)names.push(...[...t.records.values()].map(r=>r.name));
+    if(t.records.size!==names.length||names.some(n=>!t.records.has(norm(n))))throw Error('Tab'+tab+': aktørlisten avviker fra Tab5');
+    for(const g of t.groups){
+     const ps=g.ps.map(x=>x.p).sort((a,b)=>order(a)-order(b));
+     if(!periods)periods=ps;
+     if(ps.join('|')!==periods.join('|'))throw Error('Tab'+tab+': rapportdato avviker fra Tab5');
+     const values=[],all=[t.total,...names.map(n=>t.records.get(norm(n)).row)];
+     for(let i=0;i<all.length;i++)for(const p of periods){
+      const col=g.ps.find(x=>x.p===p).col,sc=g.shares.find(x=>x.p===p).col;
+      const row=all[i],where='Tab'+tab+' '+g.segment+' '+String(row[0])+' '+p;
+      const v=integer(row[col],where),total=integer(t.total[col],where+' I ALT'),reported=row[sc];
+      const expectedShare=ratio(v,total),parsed=typeof reported==='string'&&/^\d+(?:[.,]\d+)?$/.test(reported.trim())?Number(reported.replace(',','.')):reported;
+      if(v===0){if(!(parsed==null||parsed===''||parsed===0||/^[-–—]$/.test(String(parsed).trim())))throw Error(where+': markedsandel avviker fra null bestand');}
+      else if(!num(parsed)||!num(expectedShare)||Math.abs(parsed-expectedShare)>0.000001)throw Error(where+': markedsandel avviker fra bestand');
+      values.push(v);
+     }
+     const key=tab+g.segment;series[key]??={};series[key][kind]=values;
+    }
+   }
+  }
+  const s={period:periods[2],periods,source_filename:meta.filename,source_sha256:meta.sha256,companies:names,series};
+  // Tab3 is only an aggregate reference. Individual/collective company
+  // rows are never reclassified as PM/BM.
+  const tab3=sheet(3);
+  if(tab3){
+   const row=tab3.find(r=>norm(r?.[0])==='person i alt'),i=tab3.findIndex(r=>norm(r?.[0])==='alle selskap');
+   if(row&&i>=2){
+    const h=tab3[i-2],m=tab3[i-1],d=tab3[i],marketPerson={P:[null,null,null],B:[null,null,null]};
+    for(let j=1;j<m.length;j++)if(norm(m[j])==='bestandspremie i 1000 kr'){
+     const g=h.slice(j,j+3).map(norm).map(x=>group[x]).find(Boolean);
+     if(!['P','B'].includes(g))continue;
+     for(let c=j;c<j+2;c++){const p=periodOf(d[c]),index=periods.indexOf(p);if(index>=0)marketPerson[g][index]=integer(row[c],'Tab3 '+g+' '+p);}
+    }
+    if(marketPerson.P.some(num)&&marketPerson.B.some(num))s.marketPerson=marketPerson;
+   }
+  }
+  return validateSnapshot(s);
+ }
+ function append(analysis,s){
+  validateSnapshot(s);
+  const old=analysis?validate(analysis).snapshots:[];
+  return {version:1,snapshots:[...old.filter(x=>x.period!==s.period),s].sort((a,b)=>order(a.period)-order(b.period))};
+ }
+ function available(analysis){return [...new Set((analysis?.snapshots||[]).flatMap(s=>s.periods))].sort((a,b)=>order(a)-order(b));}
+ function snapshot(analysis,p){
+  const all=(analysis?.snapshots||[]).filter(s=>s.periods.includes(p)).sort((a,b)=>order(b.period)-order(a.period));
+  return all.find(s=>s.period===p)||all[0]||null;
+ }
+ function value(s,tab,segment,p,company,metric='premium'){
+  if(!s)return null;
+  const j=s.periods.indexOf(p),i=company==='*'?0:s.companies.findIndex(c=>c===company)+1;
+  if(j<0||(company!=='*'&&i===0))return null;
+  const x=s.series[tab+segment]?.[metric]?.[i*3+j];return num(x)?x:null;
+ }
+ function share(s,tab,segment,p,c,display=true){
+  const a=value(s,tab,segment,p,c),b=value(s,tab,segment,p,'*');
+  return display&&a===0?null:ratio(a,b);
+ }
+ function compare(s,tab,segment,p,c){
+  const q=prior(p),a=value(s,tab,segment,p,c),b=value(s,tab,segment,q,c),ma=value(s,tab,segment,p,'*'),mb=value(s,tab,segment,q,'*');
+  const v=value(s,tab,segment,p,c,'volume'),pv=value(s,tab,segment,q,c,'volume');
+  const avg=num(a)&&num(v)&&v>0?a*1000/v:null,oldAvg=num(b)&&num(pv)&&pv>0?b*1000/pv:null;
+  const dc=diff(a,b),dm=diff(ma,mb);
+  return {premium:a,priorPremium:b,market:ma,priorMarket:mb,share:share(s,tab,segment,p,c),priorShare:share(s,tab,segment,q,c),
+   shareChange:diff(ratio(a,ma),ratio(b,mb)),growth:growth(a,b),marketGrowth:growth(ma,mb),marketGrowthShare:num(dc)&&num(dm)&&dm!==0?100*dc/dm:null,
+   volume:v,priorVolume:pv,average:avg,volumeGrowth:growth(v,pv),averageGrowth:growth(avg,oldAvg),change:dc};
+ }
+ function productChanges(s,tab,segment,p,c){
+  const parent=compare(s,tab,segment,p,c);
+  if(!num(parent.premium)||!num(parent.priorPremium))return null;
+  const children=PRODUCTS.filter(x=>x[3]===tab&&x[2].includes(segment)).map(([t,n])=>({name:n,value:compare(s,t,segment,p,c).change})).filter(x=>num(x.value));
+  const residual=parent.change-children.reduce((sum,r)=>sum+r.value,0);
+  if(!children.length||residual!==0)children.push({name:children.length?'Øvrig / ikke fordelt':'Netto endring',value:residual});
+  return {start:parent.priorPremium,end:parent.premium,children};
+ }
+ function marketProducts(s,segment,p){
+  return [6,8,9,15,5].map(t=>{
+   const a=t===9&&['P','B'].includes(segment)?s.marketPerson?.[segment]?.[s.periods.indexOf(p)]:value(s,t,segment,p,'*');
+   const b=t===9&&['P','B'].includes(segment)?s.marketPerson?.[segment]?.[s.periods.indexOf(prior(p))]:value(s,t,segment,prior(p),'*');
+   return {tab:t,label:product(t)[1],premium:num(a)?a:null,priorPremium:num(b)?b:null,growth:growth(a,b)};
+  }).filter(r=>num(r.premium));
+ }
+ return {PRODUCTS,SEGMENTS,VOLUME,product,volumeUnit,periodOf,validPeriod,order,prior,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,available,snapshot,value,share,compare,productChanges,marketProducts};
+});
