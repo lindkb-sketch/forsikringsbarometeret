@@ -59,7 +59,8 @@ for(const c of ['Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Sto
         js=HTML[start:end]+'''
 const assert=require('node:assert/strict');
 const adminNames=['Fremtind','Gjensidige'];
-let adminPeriod='Q3 2026',adminWorkbook=null;
+let adminPeriod='Q3 2026',adminWorkbook=null,adminEdited=false;
+const FBMarketData=require('./scripts/market_analysis_data.js');
 const marketUpload={period:'Q2 2026'},marketShares={Fremtind:'18,2 %'},marketSegments={},marketPrevious={};
 const values=new Map(),elements={};
 const document={querySelector:s=>({value:values.get(s)||''}),getElementById:id=>elements[id]??(elements[id]={})};
@@ -76,8 +77,13 @@ assert(!('source_sha256' in d));
 adminWorkbook={filename:'Tab5.xlsx',sha256:'a'.repeat(64)};
 assert.equal(marketDataForExport().status,'tab5_import');
 put('Fremtind','bm','prior','101');assert.throws(marketDataForExport,/Ugyldig prosent/);
+put('Fremtind','bm','prior','');
+marketUpload.period='Q3 2026';marketUpload.snapshot=d;adminWorkbook=null;adminEdited=false;
+assert.deepEqual(marketDataForExport(),d);
+adminPeriod='Q2 2026';adminEdited=true;
+assert.throws(marketDataForExport,/Historisk periode/);
 '''
-        p=subprocess.run(['node','-e',js],capture_output=True,text=True)
+        p=subprocess.run(['node','-e',js],cwd=ROOT,capture_output=True,text=True)
         self.assertEqual(p.returncode,0,p.stderr)
 
 if __name__=='__main__':unittest.main()

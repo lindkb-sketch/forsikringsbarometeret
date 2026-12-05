@@ -116,3 +116,48 @@ test('grouped Others uses strict unrounded total threshold and preserves all sou
  const threshold={periods:['Q3 2024','Q3 2025','Q3 2026'],companies:['Exactly','Below','Above','Remainder'],series:{'5T':{premium:[100000,100000,100000,2000,2000,2000,1999,1999,1999,2001,2001,2001,94000,94000,94000]}}};
  assert.deepEqual(D.otherMembers(threshold,'Q3 2026'),['Below']);
 });
+
+test('historical imports preserve the latest publication, including exact source metadata and all previous imports',()=>{
+ const strip=({analysis,...rest})=>rest;
+ const initial=structuredClone(data),period=s.period;
+ const oldPeriods=['Q2 2026','Q4 2025','Q1 2024'];
+ let current=initial;
+ for(const p of oldPeriods){
+  const old=D.parseWorkbook(workbookFromSnapshot(s,p),{filename:p+'.xlsx',sha256:'b'.repeat(64)});
+  const incoming={...strip(data),period:p,prior_period:D.prior(p),shares:{Fremtind:'1,0 %'},source_filename:old.source_filename,source_sha256:old.source_sha256};
+  current=D.mergePublication(current,incoming,old);
+  assert.deepEqual(strip(current),strip(initial),'Historical file may only change analysis');
+  assert.equal(D.snapshot(current.analysis,p).source_filename,old.source_filename);
+  assert.equal(current.period,initial.period);
+ }
+ assert.deepEqual(current.analysis.snapshots.map(x=>x.period),[...new Set([...initial.analysis.snapshots.map(x=>x.period),...oldPeriods])].sort((a,b)=>D.order(a)-D.order(b)));
+ assert.deepEqual(data,initial,'No source mutation');
+ const historical={...strip(data),period:'Q1 2024',prior_period:'Q1 2023',status:'published_manual_snapshot'};
+ assert.throws(()=>D.mergePublication(current,historical),/Historisk periode/);
+ assert.throws(()=>D.mergePublication(current,{...historical,status:'tab5_import'}),/Historisk periode/);
+ assert.throws(()=>D.mergePublication(current,historical,s),/ulik rapportperiode/);
+ const next=D.parseWorkbook(workbookFromSnapshot(s,'Q4 2026'),{filename:'new.xlsx',sha256:'c'.repeat(64)});
+ const newer={...strip(data),period:next.period,prior_period:D.prior(next.period),source_filename:next.source_filename,source_sha256:next.source_sha256};
+ const updated=D.mergePublication(current,newer,next);
+ assert.deepEqual(strip(updated),newer);
+ assert.equal(updated.analysis.snapshots.length,current.analysis.snapshots.length+1);
+ const replaced={...next,source_filename:'corrected.xlsx',source_sha256:'d'.repeat(64)};
+ const corrected=D.mergePublication(updated,{...newer,source_filename:replaced.source_filename,source_sha256:replaced.source_sha256},replaced);
+ assert.equal(corrected.analysis.snapshots.length,updated.analysis.snapshots.length);
+ assert.equal(D.snapshot(corrected.analysis,next.period).source_filename,'corrected.xlsx');
+ assert.deepEqual(D.mergePublication(null,strip(data),s).analysis.snapshots,[s]);
+});
+test('history range includes all imported dates when selected, sorted and deduplicated without future leakage',()=>{
+ let archive=data.analysis;
+ for(const p of ['Q2 2026','Q1 2026','Q4 2025','Q1 2024','Q4 2023','Q2 2023']){
+  const x=D.parseWorkbook(workbookFromSnapshot(s,p),{filename:p+'.xlsx',sha256:'e'.repeat(64)});
+  archive=D.append(archive,x);
+ }
+ const dates=D.available(archive).filter(p=>D.order(p)<=D.order(s.period));
+ assert.ok(dates.length>12);
+ assert.deepEqual(D.historyPeriods(archive,s.period,'all'),dates);
+ assert.deepEqual(D.historyPeriods(archive,s.period,'recent'),dates.slice(-12));
+ assert.deepEqual(D.historyPeriods(archive,'Q1 2024','all'),dates.filter(p=>D.order(p)<=D.order('Q1 2024')));
+ assert.equal(D.snapshot(archive,'Q1 2024').period,'Q1 2024','Exact report period preferred to a newer comparison column');
+ assert.equal(new Set(dates).size,dates.length);
+});

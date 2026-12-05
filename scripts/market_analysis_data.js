@@ -173,7 +173,24 @@
   const old=analysis?validate(analysis).snapshots:[];
   return {version:1,snapshots:[...old.filter(x=>x.period!==s.period),s].sort((a,b)=>order(a.period)-order(b.period))};
  }
+ // An older import adds evidence to the archive only. Keep the newest
+ // publication's exact values, period and provenance (including manual status).
+ function mergePublication(current,incoming,sourceSnapshot=null){
+  if(!incoming||!validPeriod(incoming.period))throw Error('Ugyldig markedsandelsperiode');
+  if(current&&!validPeriod(current.period))throw Error('Ugyldig gjeldende markedsandelsperiode');
+  if(sourceSnapshot&&sourceSnapshot.period!==incoming.period)throw Error('Produktanalysen og Tab5 har ulik rapportperiode.');
+  const older=Boolean(current&&order(incoming.period)<order(current.period));
+  if(older&&!sourceSnapshot)throw Error('Historisk periode: last opp komplett Excel-fil med Tab5–16. Gjeldende markedsandeler beholdes.');
+  const archive=sourceSnapshot?append(current?.analysis,sourceSnapshot):current?.analysis;
+  const result={...(older?current:incoming)};
+  if(archive)result.analysis=validate(archive);
+  return result;
+ }
  function available(analysis){return [...new Set((analysis?.snapshots||[]).flatMap(s=>s.periods))].sort((a,b)=>order(a)-order(b));}
+ function historyPeriods(analysis,p,range='recent'){
+  const periods=available(analysis).filter(q=>order(q)<=order(p));
+  return range==='all'?periods:periods.slice(-12);
+ }
  function snapshot(analysis,p){
   const all=(analysis?.snapshots||[]).filter(s=>s.periods.includes(p)).sort((a,b)=>order(b.period)-order(a.period));
   return all.find(s=>s.period===p)||all[0]||null;
@@ -250,5 +267,5 @@
    return {tab:t,label:product(t)[1],premium:num(a)?a:null,priorPremium:num(b)?b:null,growth:growth(a,b)};
   }).filter(r=>num(r.premium));
  }
- return {PRODUCTS,SEGMENTS,VOLUME,POLICY_COUNTS,OTHER,otherMembers,groupValue,groupShare,groupedSnapshot,hasPolicyCount,product,volumeUnit,periodOf,validPeriod,order,prior,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,available,snapshot,value,share,compare,productChanges,marketProducts};
+ return {PRODUCTS,SEGMENTS,VOLUME,POLICY_COUNTS,OTHER,otherMembers,groupValue,groupShare,groupedSnapshot,hasPolicyCount,product,volumeUnit,periodOf,validPeriod,order,prior,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,mergePublication,available,historyPeriods,snapshot,value,share,compare,productChanges,marketProducts};
 });

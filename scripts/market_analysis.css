@@ -66,3 +66,7 @@
 #market-analysis button:focus-visible,#market-analysis select:focus-visible,#market-analysis input:focus-visible,#market-analysis [tabindex]:focus-visible{outline:2px solid #147d83;outline-offset:2px}
 @media(max-width:1000px){.ma-grid{grid-template-columns:1fr}.ma-wide{grid-column:1}.ma-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ma-reset{grid-column:2}.ma-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.ma-top h1{font-size:26px}.ma-top .ma-import{min-height:44px}.ma-filters{padding:11px;gap:9px}.ma-field select{font-size:16px}.ma-kpis{gap:8px}.ma-kpi{padding:11px}.ma-kpi>strong{font-size:19px}.ma-section{margin:20px 0 24px}.ma-section-head h2{font-size:17px}.ma-card{padding:12px}.ma-card h3{font-size:14px}.ma-grid{gap:10px}.ma-bar-row{grid-template-columns:minmax(66px,1.15fr) minmax(32px,1.55fr) minmax(52px,auto);gap:6px;min-height:27px}.ma-bar-label,.ma-bar-row>strong{font-size:11px}.ma-bar-axis{margin-left:32%;margin-right:60px}.ma-svg text{font-size:11px}.ma-svg .ma-axis-title{font-size:11px}.ma-bubble-list{font-size:11px}.ma-legend{font-size:11px}.ma-contributions{font-size:11px}}
+
+/* Whole-history mode: keep long plots inside their cards at every viewport. */
+.ma-history-scroll{width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;padding:0 0 6px}
+.ma-history-scroll>div{width:100%}
