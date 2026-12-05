@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "id": "631ccbb4c1de458a2b4c",
+      "headline": "Halvparten av oss er mer bekymret for ekstremvær nå enn før | Tryg Forsikring",
+      "publisher": "NTB Kommunikasjon",
+      "published_at": "2026-12-03T06:15:00+00:00",
+      "source_url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxOdFVrY2JmNjAzUjg3VjgwSW1zR0lIV1A5Zld4czlHaEhQbS1FX0dpZ1VoaGpmVmtuR0trRlcwZlRkaTFfYVVidVg4UTZvTFlqV2VrdWk3bDItRi1KX1pmckNGckZsWVYzdmFBM1k0NkxUT1lzMlk4WkdZS0dBRG1XQnpFMEctMmJmNEx3SXNjMm1wVkFNV09CVHFEekduRTNCMVc5VmhwREx2VWJiTFY2dHVkNVhrb29IX1JFSVYzVGx1WW1tM2Z0endRQlJOeTQxdk8yRVQ2Vmk?oc=5",
+      "approved": true,
+      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
+    },
+    {
       "id": "8414c92602ca517c5f69",
       "headline": "28 prosent har ikke testet røykvarsleren det siste året | Tryg Forsikring",
       "publisher": "NTB Kommunikasjon",
@@ -37,7 +46,7 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-05T10:15:08.110344+00:00",
-  "latest_headline_at": "2026-11-28T06:15:00+00:00",
+  "last_checked_at": "2026-12-05T10:46:05.468135+00:00",
+  "latest_headline_at": "2026-12-03T06:15:00+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports"
 }
