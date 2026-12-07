@@ -140,7 +140,8 @@ async function main(){
     assert.equal(await input(c,k,'prior').inputValue(),normalize(snapshot.previous[c]?.[k]));
    }
   }
-  const alternate=await page.locator('#admin-market-period').evaluate((el,period)=>[...el.options].map(o=>o.value).find(v=>v!==period),snapshot.period);
+  const alternate=await page.locator('#admin-market-period').evaluate((el,period)=>[...el.options].map(o=>o.value).find(v=>FBMarketData.order(v)>FBMarketData.order(period)),snapshot.period);
+  assert.ok(alternate,'A newer manual test period is required');
   await page.locator('#admin-market-period').selectOption(alternate);
   assert((await page.locator('#admin-values input').evaluateAll(els=>els.map(e=>e.value))).every(v=>v===''),'New period inherited stale values');
   await input('Fremtind','total','current').fill('19,2');

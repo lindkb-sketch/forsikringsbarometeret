@@ -90,10 +90,73 @@ async function main(){
     }
    }
    await root.locator('.ma-reset').click();
+   const history=root.locator('[data-ma-filter="history"]'),historyChart=root.locator('[data-ma-chart="history"]');
+   verify(await history.inputValue()==='recent','default recent history');
+   const comparison=root.locator('[data-ma-filter="comparison"]');
+   verify(await comparison.inputValue()==='yoy','default annual comparison');
+   await comparison.selectOption('qoq');
+   const q=D.previousQuarter(latest.period);
+   verify(await root.getAttribute('data-comparison-period')===q,'immediate previous quarter selected');
+   verify((await root.locator('[data-ma-chart="change"] header').innerText()).includes(q),'change chart reference period');
+   verify((await root.locator('[data-ma-chart="market-growth"] .ma-legend').innerText()).includes('kvartal/kvartal'),'historical growth label switched');
+   if(!D.snapshot(data.analysis,q))verify((await root.locator('.ma-comparison-info').innerText()).includes('Mangler data for '+q),'missing exact quarter is explicit');
+   const cv=await viewport();verify(cv.doc<=cv.w+1&&cv.body<=cv.w+1&&cv.root<=cv.w+1,'comparison filter fits viewport');
+   await comparison.selectOption('yoy');
+   const actualPeriods=D.historyPeriods(data.analysis,latest.period,'all');
+   await history.selectOption('all');
+   assert.deepEqual(await historyChart.locator('[data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),actualPeriods);checks++;
+   await history.selectOption('recent');
+   assert.deepEqual(await historyChart.locator('[data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),actualPeriods.slice(-12));checks++;
    if(width===390||width===1440)await page.screenshot({path:'data/browser_market_analysis_'+width+'.png',fullPage:true,animations:'disabled'});
    verify(errors.length===0,errors.join('; '));
    if(process.env.MARKET_ANALYSIS_SMOKE!=='1'&&(width===1440||width===390)){
     await root.locator('.ma-import').click();await page.locator('#admin-overlay').waitFor({state:'visible'});
+    // Import older, distinct workbooks out of order and confirm each preview.
+    // The current publication, including provenance, must not move backwards.
+    const strip=({analysis,...x})=>x;
+    const oldPeriods=['Q2 2026','Q4 2025'];
+    let staged=data;
+    for(const historical of oldPeriods){
+     const older=workbookFromSnapshot(latest,historical,{shift:true});
+     const payload=await zip(page,older);
+     await page.locator('#inline-excel').setInputFiles({name:historical+'.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:payload});
+     await page.waitForFunction(()=>document.getElementById('admin-status').textContent.includes('Historisk import:'),null,{timeout:15000});
+     verify(await page.locator('#admin-market-period').inputValue()===historical,'historical workbook detected');
+     const exported=await page.evaluate(()=>marketDataForExport());
+     assert.deepEqual(strip(exported),strip(data));checks++;
+     verify(exported.analysis.snapshots.some(x=>x.period===historical),'older snapshot included');
+     verify(staged.analysis.snapshots.every(x=>exported.analysis.snapshots.some(y=>y.period===x.period)),'previous imports retained');
+     staged=exported;
+     await page.getByRole('button',{name:'Forhåndsvis på siden'}).click();await page.locator('#admin-overlay').waitFor({state:'hidden'});
+     verify(await root.getAttribute('data-period')===latest.period,'historical import did not roll back analysis');
+     verify(await page.evaluate(()=>marketUpload.period)===data.period,'company cards remain latest');
+     if(historical===D.previousQuarter(latest.period)){
+      await comparison.selectOption('qoq');
+      const old=D.snapshot(staged.analysis,historical),fresh=D.snapshot(staged.analysis,latest.period),expected=D.compare(fresh,5,'T',latest.period,'*',old,historical);
+      verify(await root.getAttribute('data-comparison-period')===historical,'import unlocks previous quarter');
+      verify(!(await root.locator('.ma-comparison-info').innerText()).includes('Mangler data'),'comparison now available');
+      verify((await root.locator('.ma-kpi').nth(1).innerText()).includes(D.fmt(expected.growth)+' %'),'market quarterly growth from separate source');
+      verify((await root.locator('[data-ma-chart="market-products"] .ma-legend').innerText()).includes(historical),'product comparison matches exact quarter');
+      await comparison.selectOption('yoy');
+     }
+     await root.locator('[data-ma-filter="period"]').selectOption(historical);
+     verify(await root.getAttribute('data-period')===historical,'historical import selectable');
+     await root.locator('.ma-reset').click();
+     await root.locator('.ma-import').click();await page.locator('#admin-overlay').waitFor({state:'visible'});
+     verify(await page.locator('#admin-market-period').inputValue()===data.period,'reopened admin retains latest cards');
+     assert.deepEqual(await page.evaluate(()=>marketDataForExport()),staged);checks++;
+    }
+    const combined=page.waitForEvent('download');await page.getByRole('button',{name:'Last ned markedsandelsdata'}).click();
+    assert.deepEqual(JSON.parse(await fs.readFile(await (await combined).path(),'utf8')),staged);checks++;
+    // Older partial / manually entered shares must be rejected.
+    await page.locator('#admin-market-period').selectOption(oldPeriods[0]);
+    await page.locator('[data-ac="Fremtind"][data-ak="total"][data-ap="current"]').fill('1,0');
+    const rejected=await page.evaluate(()=>{try{marketDataForExport();return '';}catch(e){return e.message;}});
+    verify(rejected.includes('Historisk periode'),'older manual edit rejected');
+    const partial=workbookFromSnapshot(latest,oldPeriods[0]);partial.SheetNames=['Tab5'];partial.Sheets={Tab5:partial.Sheets.Tab5};
+    await page.locator('#inline-excel').setInputFiles({name:'historical_tab5_only.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await zip(page,partial)});
+    await page.waitForFunction(()=>document.getElementById('admin-status').textContent.includes('Kunne ikke lese Excel: Historisk periode'));
+    verify(await page.evaluate(()=>marketUpload.period)===data.period,'partial historical file cannot roll back current cards');
     // Future quarter drill. Use source data for the values and synthetic
     // reporting dates; this never writes a production file.
     const future=latest.period==='Q3 2026'?'Q4 2026':latest.period==='Q4 2026'?'Q1 2027':('Q'+(Number(latest.period[1])%4+1)+' '+(Number(latest.period.slice(3))+(latest.period[1]==='4'?1:0)));
@@ -102,7 +165,7 @@ async function main(){
     await page.waitForFunction(()=>document.getElementById('admin-status').textContent.includes('Tab5–16 kontrollert'),null,{timeout:15000});
     verify(await page.locator('#admin-market-period').inputValue()===future,'auto-selected future period');
     const exported=await page.evaluate(()=>marketDataForExport());
-    verify(exported.analysis.snapshots.some(s=>s.period===latest.period)&&exported.analysis.snapshots.some(s=>s.period===future),'append preserved history');
+    verify(staged.analysis.snapshots.every(s=>exported.analysis.snapshots.some(x=>x.period===s.period))&&exported.analysis.snapshots.some(s=>s.period===future),'append preserved history, including out-of-order imports');
     const next=exported.analysis.snapshots.find(s=>s.period===future);
     assert.deepEqual(next.series,latest.series);checks++;
     const dl=page.waitForEvent('download');await page.getByRole('button',{name:'Last ned markedsandelsdata'}).click();
@@ -117,6 +180,25 @@ async function main(){
     await page.locator('#inline-excel').setInputFiles({name:'broken.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await zip(page,b)});
     await page.waitForFunction(()=>document.getElementById('admin-status').textContent.includes('Mangler Tab7'));
     assert.deepEqual(await page.locator('#admin-values input').evaluateAll(els=>els.map(e=>e.value)),before);checks++;
+    await page.getByRole('button',{name:'Lukk ×',exact:true}).click();
+    await page.locator('#admin-overlay').waitFor({state:'hidden'});
+    // Expand an isolated test archive beyond twelve real date slots.
+    let long=exported.analysis;
+    for(const p of ['Q1 2026','Q1 2024','Q4 2023','Q2 2023','Q3 2022']){
+     if(!long.snapshots.some(s=>s.period===p))long=D.append(long,D.parseWorkbook(workbookFromSnapshot(latest,p),{filename:p+'.xlsx',sha256:'f'.repeat(64)}));
+    }
+    const allDates=D.historyPeriods(long,future,'all');
+    verify(allDates.length>12,'long history has more than twelve observations');
+    await page.evaluate(data=>{admitMarketShares(data);FBMarketAnalysis.reset();},{...exported,analysis:long});
+    assert.deepEqual(await historyChart.locator('[data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),allDates.slice(-12));checks++;
+    await history.selectOption('all');
+    assert.deepEqual(await historyChart.locator('[data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),allDates);checks++;
+    verify(await historyChart.locator('.ma-history-scroll').count()===1,'all history uses a scrollable plot');
+    verify(await root.locator('[data-ma-chart="market-growth"] .ma-history-scroll').count()===1,'premium history range also expanded');
+    const v=await viewport();verify(v.doc<=v.w+1&&v.body<=v.w+1&&v.root<=v.w+1,'long history must not overflow the page: '+JSON.stringify(v));
+    await history.selectOption('recent');
+    verify(await historyChart.locator('[data-ma-history-period]').count()===12,'recent filter restored');
+    verify(await page.evaluate(()=>marketUpload.period)===future,'latest publication still current after history range changes');
     assert.deepEqual(await (await page.request.get(BASE+'data/market_shares.json')).json(),data);checks++;
    }
    await page.close();
