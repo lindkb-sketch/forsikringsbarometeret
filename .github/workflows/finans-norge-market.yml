@@ -9,6 +9,9 @@ on:
       - 'scripts/market_analysis_data.js'
       - 'index.html'
       - 'tests/test_finans_norge_market.py'
+      - 'scripts/audit_finans_norge_history.py'
+      - 'scripts/audit_finans_norge_history.cjs'
+      - 'tests/test_pages_deploy_serialization.py'
   workflow_dispatch:
     inputs:
       publish:
@@ -63,6 +66,40 @@ jobs:
         with:
           name: finans-norge-market-evidence
           path: ${{ runner.temp }}/market-source/
+          if-no-files-found: warn
+          retention-days: 30
+  audit-history:
+    # Isolated discovery of older archives. Never passes a candidate to publish.
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download official historical workbooks from Q1 2018
+        run: python scripts/audit_finans_norge_history.py "$RUNNER_TEMP/market-history"
+      - name: Check older originals with the existing browser importer and inventory actual company scopes
+        run: |
+          npm install --no-save --no-audit --no-fund playwright
+          python -m http.server 8768 --bind 127.0.0.1 >/tmp/finans-norge-history-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          sleep 2
+          BAROMETER_URL=http://127.0.0.1:8768/ node scripts/audit_finans_norge_history.cjs "$RUNNER_TEMP/market-history"
+          git diff --exit-code -- data/market_shares.json
+      - name: Save historical source evidence (read-only)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: finans-norge-historical-audit
+          path: ${{ runner.temp }}/market-history/
           if-no-files-found: warn
           retention-days: 30
   publish:
