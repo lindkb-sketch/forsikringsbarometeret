@@ -206,7 +206,7 @@ async function main(){
     await root.waitFor();verify(await root.getAttribute('data-period')===future,'preview new quarter');
     await page.evaluate(()=>show('Fremtind',true));
     const futureCard=page.locator('.market-card').first();
-    verify((await futureCard.innerText()).includes(future),'company card follows new market quarter');
+    verify((await futureCard.innerText()).includes(future),'company card follows new market quarter when financial view is latest');
     for(const v of [exported.shares.Fremtind,exported.segments.Fremtind.pm,exported.segments.Fremtind.bm])if(v)verify((await futureCard.innerText()).includes(v),'company card follows new market share');
     await page.evaluate(()=>show('market',true));await root.waitFor();
     verify(await root.getAttribute('data-period')===future,'latest market period after returning from company page');

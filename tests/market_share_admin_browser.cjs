@@ -5,6 +5,7 @@ const fs=require('node:fs/promises');
 const {createHash}=require('node:crypto');
 const fixture=require('./fixtures/tab5_2026q3_excerpt.json');
 const fixedPublication=require('./fixtures/market_q3_2026_baseline.json');
+const MarketData=require('../scripts/market_analysis_data.js');
 async function openAdmin(page){await page.evaluate(()=>openMarketAdmin());await page.locator('#admin-overlay').waitFor({state:'visible'});}
 async function serveFixedPublication(page){await page.route('**/data/market_shares.json*',route=>route.fulfill({json:fixedPublication}));}
 const expected={
@@ -131,26 +132,41 @@ async function main(){
   await page.waitForFunction(()=>marketUpload.snapshot);
   const entry=page.locator('#admin-entry');
   assert.equal(await entry.isVisible(),snapshot.publication_mode!=='automatic','Manual sidebar entry follows verified automatic publication');
-  // Validate the actual candidate site's summary header and company cards
-  // when an unrelated financial reporting period is selected.
+  // The actual candidate contains every historical FNO quarter. Compare
+  // a selected older financial quarter against its exact Tab5 observation.
+  // On a partial baseline, missing market data must stay missing.
   const originalFinancial=await page.evaluate(()=>FBQuarterly.period);
-  const different=await page.evaluate(p=>FBQuarterly.available.find(q=>'Q'+q.quarter+' '+q.year!==p),snapshot.period);
-  if(different){
-   await page.evaluate(p=>monSetQuarter(p.year+'-'+p.quarter),different);
+  const financialLatest=await page.evaluate(()=>FBQuarterly.available[0]);
+  const latestLabel='Q'+financialLatest.quarter+' '+financialLatest.year;
+  const older=await page.evaluate(()=>FBQuarterly.available.find(q=>q.year!==FBQuarterly.available[0].year||q.quarter!==FBQuarterly.available[0].quarter));
+  if(older){
+   const label='Q'+older.quarter+' '+older.year;
+   const expected=c=>MarketData.companyMarketView(snapshot,c,label,latestLabel);
+   await page.evaluate(p=>monSetQuarter(p.year+'-'+p.quarter),older);
    await page.evaluate(()=>show('summary',true));
-   assert.equal(await page.locator('#results-comparison th[data-fno-period-label="current"]').innerText(),'Markedsandel · '+snapshot.period);
-   const fremtindRow=page.locator('#results-comparison tbody tr').filter({hasText:'Fremtind'}).first();
-   assert.ok((await fremtindRow.innerText()).includes(snapshot.shares.Fremtind));
-   for(const [company,share] of Object.entries(snapshot.shares)){
+   assert.equal(await page.locator('#results-comparison th[data-fno-period-label="current"]').innerText(),'Markedsandel · '+label);
+   const rows=await page.evaluate(()=>{
+    const th=document.querySelector('#results-comparison th[data-fno-period-label="current"]');
+    return [...th.closest('table').querySelectorAll('tbody tr')].map(tr=>({
+      name:tr.cells[0].textContent.trim().replace(/^Frende Holding$/,'Frende'),
+      value:tr.cells[th.cellIndex].textContent.trim()
+    }));
+   });
+   for(const row of rows)if(expected(row.name))assert.ok(row.value.startsWith(expected(row.name).current.total||'—'),label+' '+row.name+' '+row.value);
+   for(const company of Object.keys(snapshot.shares)){
+    const view=expected(company);
+    assert.equal(view.period,label);
     await page.evaluate(c=>show(c,true),company);
     const card=page.locator('#app .market-card').first();
-    assert.equal(await card.locator('.name').innerText(),'Markedsandel · '+snapshot.period,company+' financial selection must not relabel FNO');
-    assert.ok((await card.locator('.value').innerText()).includes(share),company+' latest FNO share');
-    for(const v of [snapshot.segments[company]?.pm,snapshot.segments[company]?.bm].filter(Boolean))assert.ok((await card.locator('.market-minor').innerText()).includes(v),company+' latest FNO segment share');
+    assert.equal(await card.locator('.name').innerText(),'Markedsandel · '+label,company+' exact financial and market quarter');
+    assert.ok((await card.locator('.value').innerText()).startsWith(view.current.total||'—'),company+' exact historical FNO share');
+    assert.deepEqual(await card.locator('.market-minor-row strong').allTextContents(),[view.current.pm||'—',view.current.bm||'—']);
+    const prior=await card.locator('.prior').innerText();
+    assert.ok(prior.includes(view.prior_period)&&prior.includes(view.previous.total||'—'),company+' exact prior-year market share');
    }
    await page.evaluate(p=>monSetQuarter(p.year+'-'+p.quarter),originalFinancial);
    await page.evaluate(()=>show('methodology',true));
-   console.log('INDEPENDENT_FNO_PERIOD_PASS',snapshot.period,'with selected financial Q'+different.quarter+' '+different.year);
+   console.log('EXACT_HISTORICAL_FNO_PERIOD_PASS',label,'source available:',expected('Fremtind').available);
   }
   await openAdmin(page);
   await page.locator('#admin-overlay').waitFor({state:'visible'});

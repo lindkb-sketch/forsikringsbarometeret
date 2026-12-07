@@ -2,6 +2,7 @@
    Synthetic report observations are injected ONLY into this browser, never committed. */
 const {chromium}=require('playwright');
 const fs=require('node:fs');
+const MarketData=require('../scripts/market_analysis_data.js');
 const BASE=process.env.BAROMETER_URL||'https://lindkb-sketch.github.io/forsikringsbarometeret/';
 const OUTPUT='data/browser_e2e_report.json';
 const nf=x=>new Intl.NumberFormat('nb-NO',{maximumFractionDigits:2}).format(x).replace(/\u00a0/g,' ');
@@ -685,33 +686,27 @@ async function main(){
    for(const row of seed)synthetic.observations.push({...row,year:yr,quarter:q,
       value:row.metric==='insurance_revenue'?row.value+100:row.value});
   }
-  await page.route('**/data/verified_financial_feed.json*',route=>route.fulfill({
-      status:200,contentType:'application/json',body:JSON.stringify(synthetic)}));
-  await page.evaluate(()=>FBQuarterly.refresh());
-  await page.evaluate(()=>show('Fremtind',true));
-  const future=await page.evaluate(()=>({
-    active:FBQuarterly.period,quarters:profitabilityQuarters.slice(),
-    options:[...document.querySelectorAll('.mon-period select option')].map(x=>x.textContent),
-    kpis:document.querySelectorAll('.dynamic-kpis .metric').length,
-    hasReplacement:!!document.querySelector('#live-primary-dashboard'),
-    chart:[...document.querySelectorAll('.profit-quarter')].map(x=>x.textContent)
-  }));
-  check('Next-year Q1 auto-selection after simulated publication',future.active?.year===year+1&&future.active?.quarter===1,JSON.stringify(future.active));
-  // The financial feed has rolled forward, but FNO has not. Check the
-  // rendered header and each actual company card, not just the data model.
-  const verifyIndependentFno=async financial=>{
-   await page.evaluate(p=>monSetQuarter(p.year+'-'+p.quarter),financial);
+  const verifyFnoSelection=async(financial,select=true)=>{
+   if(select)await page.evaluate(p=>monSetQuarter(p.year+'-'+p.quarter),financial);
    const financialLabel='Q'+financial.quarter+' '+financial.year;
-   for(const [company,share] of Object.entries(fno.shares||{})){
+   const latest=await page.evaluate(()=>FBQuarterly.available[0]);
+   const latestLabel='Q'+latest.quarter+' '+latest.year;
+   const expectedPeriod=financialLabel===latestLabel?fno.period:financialLabel;
+   const expect=c=>MarketData.companyMarketView(fno,c,financialLabel,latestLabel);
+   check('Exact FNO period for financial '+financialLabel,expect('Fremtind').period===expectedPeriod,expectedPeriod);
+   for(const company of Object.keys(fno.shares||{})){
+    const view=expect(company);
     await page.evaluate(c=>show(c,true),company);
     const card=page.locator('#app .market-card').first();
     const title=await card.locator('.name').innerText();
     const value=await card.locator('.value').innerText();
-    const segments=await card.locator('.market-minor').innerText();
-    check(company+' uses latest FNO '+fno.period+' independently of financial '+financialLabel,
-     norm(title)==='Markedsandel · '+fno.period&&norm(value).includes(norm(share))&&
-     [fno.segments[company]?.pm,fno.segments[company]?.bm].filter(Boolean).every(v=>norm(segments).includes(norm(v))),
-     JSON.stringify({title,value,segments}));
+    const previous=await card.locator('.prior').innerText();
+    const segments=await card.locator('.market-minor-row strong').allTextContents();
+    check(company+' uses FNO '+expectedPeriod+' for financial '+financialLabel,
+      norm(title)==='Markedsandel · '+expectedPeriod&&norm(value).startsWith(view.current.total||'—')&&
+      norm(previous).includes(view.prior_period)&&norm(previous).includes(view.previous.total||'—')&&
+      JSON.stringify(segments.map(norm))===JSON.stringify([view.current.pm||'—',view.current.bm||'—']),
+      JSON.stringify({title,value,previous,segments,expected:view.current}));
    }
    await page.evaluate(()=>show('summary',true));
    const verifySummary=async basis=>{
@@ -723,9 +718,9 @@ async function main(){
       value:tr.cells[th.cellIndex]?.textContent||''
      })):[];
     });
-    check('Resultatsammenligning '+financialLabel+' '+basis+' keeps FNO '+fno.period,
-     await header.count()===1&&norm(await header.innerText())==='Markedsandel · '+fno.period&&
-     values.length>0&&values.every(r=>!fno.shares[r.company]||norm(r.value).includes(norm(fno.shares[r.company]))),
+    check('Resultatsammenligning '+financialLabel+' '+basis+' uses FNO '+expectedPeriod,
+     await header.count()===1&&norm(await header.innerText())==='Markedsandel · '+expectedPeriod&&
+     values.length>0&&values.every(r=>{const v=expect(r.company);return !v||norm(r.value).startsWith(v.current.total||'—');}),
      JSON.stringify(values));
    };
    await verifySummary('kvartal');
@@ -733,12 +728,37 @@ async function main(){
    await verifySummary('HIÅ');
    await page.selectOption('#results-comparison select','Q3');
   };
+  let activeSynthetic=synthetic;
+  await page.route('**/data/verified_financial_feed.json*',route=>route.fulfill({
+      status:200,contentType:'application/json',body:JSON.stringify(activeSynthetic)}));
+  if(quarter<4){
+   // First simulate Q4 becoming the latest financial quarter, WITHOUT
+   // publishing Q4 FNO. Then let Q1 of the next year arrive.
+   activeSynthetic={...synthetic,observations:synthetic.observations.filter(r=>r.year<=year)};
+   await page.evaluate(()=>FBQuarterly.refresh());
+   const next=await page.evaluate(()=>FBQuarterly.period);
+   check('Next same-year financial quarter selected automatically',next?.year===year&&next?.quarter===quarter+1,JSON.stringify(next));
+   await verifyFnoSelection(next,false);
+  }
+  activeSynthetic=synthetic;
+  await page.evaluate(()=>FBQuarterly.refresh());
+  await page.evaluate(()=>show('Fremtind',true));
+  const future=await page.evaluate(()=>({
+    active:FBQuarterly.period,quarters:profitabilityQuarters.slice(),
+    options:[...document.querySelectorAll('.mon-period select option')].map(x=>x.textContent),
+    kpis:document.querySelectorAll('.dynamic-kpis .metric').length,
+    hasReplacement:!!document.querySelector('#live-primary-dashboard'),
+    chart:[...document.querySelectorAll('.profit-quarter')].map(x=>x.textContent)
+  }));
+  check('Next-year Q1 auto-selection after simulated publication',future.active?.year===year+1&&future.active?.quarter===1,JSON.stringify(future.active));
+  // Now Q1 is the active financial quarter. Q4 (if present) has become
+  // historical and must not borrow Q3's market data if Q4 FNO is missing.
   const futurePeriods=await page.evaluate(()=>FBQuarterly.available);
   const nextSameYear=futurePeriods.find(p=>p.year===year&&p.quarter===quarter+1);
-  if(nextSameYear)await verifyIndependentFno(nextSameYear);
-  await verifyIndependentFno(future.active);
-  const earlier=futurePeriods.find(p=>('Q'+p.quarter+' '+p.year)!==fno.period&&p.year<=year&&p.quarter<quarter);
-  if(earlier)await verifyIndependentFno(earlier);
+  if(nextSameYear)await verifyFnoSelection(nextSameYear,true);
+  await verifyFnoSelection(future.active,true);
+  const earlier=futurePeriods.find(p=>p.year<=year&&p.quarter<quarter);
+  if(earlier)await verifyFnoSelection(earlier,true);
   await page.evaluate(p=>{monSetQuarter(p.year+'-'+p.quarter);show('Fremtind',true);},future.active);
   const futureCalendar=await page.evaluate(()=>{
     const html=typeof monCalendar==='function'?monCalendar():'';
