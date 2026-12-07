@@ -33,7 +33,7 @@ class DeployConcurrencyTests(unittest.TestCase):
                 # Only publication, not source download or historical audit, uses the common lock.
                 self.assertNotRegex(source, r'(?m)^concurrency:')
                 self.assertIn('  publish:\n    needs: audit', source)
-                audit, publisher = source.split('  publish:\n', 1)
+                audit, publisher = source.split('\n  publish:\n', 1)
                 self.assertNotIn('actions/deploy-pages@', audit)
                 self.assertIn('  contents: read', audit)
                 self.assertRegex(publisher, r'(?m)^    concurrency:\s*\n      group: ' + re.escape(GROUP))
