@@ -1,6 +1,6 @@
 {
   "source": "NewsWeb",
-  "updated_at": "2026-12-03T13:34:08.487042+00:00",
+  "updated_at": "2026-12-07T07:06:04.513670+00:00",
   "notices": {
     "Fremtind": [
       {
@@ -71,10 +71,10 @@
     "Storebrand": [
       {
         "source": "NewsWeb",
-        "id": "687747",
-        "title": "STOREBRAND ASA: Status share buyback program",
-        "url": "https://newsweb.oslobors.no/message/687747",
-        "published_at": "2026-11-30T07:30:07.177000+00:00",
+        "id": "688242",
+        "title": "STOREBRAND ASA: Kjetil R. Krøkje utnevnt til ny konsernsjef",
+        "url": "https://newsweb.oslobors.no/message/688242",
+        "published_at": "2026-12-07T06:57:07.573000+00:00",
         "issuer_id": 1955,
         "issuer_sign": "STB",
         "issuer_name": "Storebrand ASA",
