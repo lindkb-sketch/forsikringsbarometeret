@@ -315,9 +315,8 @@
       .replaceAll('Hiå 2025','Hiå '+(year-1)).replaceAll('HIÅ 2025','HIÅ '+(year-1))
       .replaceAll('Q3 2026 · KILDEOPPDATERT',label(selection)+' · KILDEOPPDATERT')
       .replace('Forsikringsinntekter · Q3','Forsikringsinntekter · Q'+quarter);
-    // Legacy financial relabeling must never relabel the independent FNO
-    // feed's headings or prior-period label. Restore marked source labels
-    // from the latest admitted market publication, not the selected financial period.
+    // Legacy financial relabeling must not change the actual FNO source
+    // period. Restore the resolved latest or exact historical observation.
     return relabeled.replace(/(<(?:div|th|span)\b[^<>]*\bdata-fno-period-label="(current|prior)"[^<>]*>)[^<]*(<\/(?:div|th|span)>)/g,
       (_,opening,kind,closing)=>opening+marketPeriodLabel(kind)+closing);
   }
@@ -465,13 +464,16 @@
     }
     const sol=quote(c,type,p.year,p.quarter,'solvency_ratio'),old=quote(c,type,p.year-1,p.quarter,'solvency_ratio');
     if(sol||old||c!=='Frende')cards.push(companyFinancialCard('solvency_ratio','Solvensgrad',sol?.value,sol&&old&&isSameBasis(sol,old)?old.value:null,true,'',type,src));
-    if(typeof marketShares!=='undefined'&&marketShares[c]){
+    const market=marketCompanyView(c);
+    if(market?.period){
       const root=document.createElement('div');root.innerHTML=marketCard(c);
       const card=root.firstElementChild;
       if(card){
-        const old=marketPrevious[c]?.total;
-        card.querySelector('.value').innerHTML='<span class="financial-current">'+companyEsc(marketShares[c])+'</span>'+trendArrow(marketShares[c],old);
-        card.querySelector('.prior').textContent='('+(old||'—')+')';
+        const now=market.current.total,old=market.previous.total;
+        card.querySelector('.value').innerHTML='<span class="financial-current">'+companyEsc(now||'—')+'</span>'+trendArrow(now,old);
+        // Keep the actual market prior-quarter label, including if the
+        // financial period differs or the exact historical data is absent.
+        card.querySelector('.prior').textContent=market.prior_period+': '+(old||'—');
         card.querySelector('.delta')?.remove();card.classList.add('company-financial-card');card.dataset.financialMetric='market_share';cards.push(card.outerHTML);
       }
     }

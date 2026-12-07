@@ -415,6 +415,58 @@
   if(!children.length||Math.abs(residual)>1e-10)children.push({name:children.length?'Øvrig / ikke fordelt':'Netto endring',value:residual});
   return {start,end,children};
  }
+ // Company pages use the reported Tab5 scope, not the analytical merger
+ // projection. Exact aliases only: never add a predecessor or DNB Liv.
+ const CARD_ACTORS={
+  Fremtind:['fremtind','fremtind forsikring','fremtind skadeforsikring'],
+  Gjensidige:['gjensidige','gjensidige forsikring','gjensidige forsikring asa'],
+  Tryg:['tryg','tryg forsikring'],
+  Sampo:['if skadeforsikring','if skade','if forsikring'],
+  Frende:['frende forsikring','frende'],
+  Protector:['protector','protector forsikring','protector forsikring asa'],
+  Storebrand:['storebrand','storebrand (inkl. ergo international ag)','storebrand (ergo international ag)'],
+  'KLP Skadeforsikring':['klp skadeforsikring','klp skadeforsikring as','klp']
+ };
+ const cardFormat=v=>num(v)&&v>=0&&v<=100?v.toFixed(1).replace('.',',')+' %':null;
+ function cardPublishedPct(v){
+  if(num(v))return cardFormat(v);
+  const raw=String(v??'').trim().replace(/\s*%$/,'').trim();
+  return /^\d+(?:[.,]\d+)?$/.test(raw)?cardFormat(Number(raw.replace(',','.'))):null;
+ }
+ function companyCardPeriod(publication,selectedFinance,latestFinance){
+  // Only the latest financial view may use the most recently published
+  // market quarter even when reporting dates are out of sync.
+  return validPeriod(selectedFinance)&&validPeriod(latestFinance)&&order(selectedFinance)<order(latestFinance)
+   ?selectedFinance:(validPeriod(publication?.period)?publication.period:'');
+ }
+ function companyMarketView(publication,c,selectedFinance,latestFinance){
+  if(!Object.prototype.hasOwnProperty.call(CARD_ACTORS,c))return null;
+  const period=companyCardPeriod(publication,selectedFinance,latestFinance),q=period?prior(period):'';
+  const empty=()=>({total:null,pm:null,bm:null});
+  const historical=(s,p)=>{
+   if(!s)return empty();
+   const names=s.companies.filter(n=>CARD_ACTORS[c].includes(norm(n)));
+   if(names.length!==1)return empty(); // no ambiguous aggregation
+   return {total:cardFormat(share(s,5,'T',p,names[0])),pm:cardFormat(share(s,5,'P',p,names[0])),bm:cardFormat(share(s,5,'B',p,names[0]))};
+  };
+  let current=empty(),previous=empty(),source=null,available=false;
+  if(period&&period===publication?.period){
+   // Use the admitted current Tab5 publication, including the manual
+   // fallback if applicable. Do not silently replace its card values.
+   current={total:cardPublishedPct(publication.shares?.[c]),pm:cardPublishedPct(publication.segments?.[c]?.pm),bm:cardPublishedPct(publication.segments?.[c]?.bm)};
+   const old=publication.previous?.[c];
+   previous={total:cardPublishedPct(old?.total),pm:cardPublishedPct(old?.pm),bm:cardPublishedPct(old?.bm)};
+   source=publication.source_filename||null;available=true;
+  }else if(period&&order(period)>=order(FIRST_PERIOD)){
+   // Select the latest admissible COMPLETE original for each observation,
+   // never the nearest quarter or the current production card as fallback.
+   const s=snapshot(publication?.analysis,period),old=snapshot(publication?.analysis,q);
+   current=historical(s,period);
+   if(s)previous=historical(old,q);
+   source=s?.source_filename||null;available=Boolean(s);
+  }
+  return {period,prior_period:q,current,previous,available,source_filename:source};
+ }
  function marketProducts(s,segment,p,previous=s,q=prior(p)){
   return (['I','K'].includes(segment)?[10,12,13,14,9]:[6,8,9,15,5]).map(t=>{
    const a=t===9&&['P','B'].includes(segment)?s.marketPerson?.[segment]?.[s.periods.indexOf(p)]:value(s,t,segment,p,'*');
@@ -422,5 +474,5 @@
    return {tab:t,label:product(t)[1],premium:num(a)?a:null,priorPremium:num(b)?b:null,growth:growth(a,b)};
   }).filter(r=>num(r.premium));
  }
- return {PRODUCTS,SEGMENTS,VOLUME,POLICY_COUNTS,OTHER,FIRST_PERIOD,eligible,otherMembers,groupValue,groupShare,groupedSnapshot,mergerSnapshot,hasPolicyCount,product,volumeUnit,periodOf,validPeriod,order,prior,previousQuarter,comparisonPeriod,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,mergePublication,available,historyPeriods,snapshot,value,share,compare,productChanges,productShareChanges,marketProducts};
+ return {PRODUCTS,SEGMENTS,VOLUME,POLICY_COUNTS,OTHER,FIRST_PERIOD,eligible,otherMembers,groupValue,groupShare,groupedSnapshot,mergerSnapshot,hasPolicyCount,product,volumeUnit,periodOf,validPeriod,order,prior,previousQuarter,comparisonPeriod,companyCardPeriod,companyMarketView,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,mergePublication,available,historyPeriods,snapshot,value,share,compare,productChanges,productShareChanges,marketProducts};
 });
