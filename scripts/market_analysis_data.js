@@ -21,6 +21,9 @@
  const volumeUnit=tab=>tab===7?'trafikkforsikring':tab>=9&&tab<=14?'forsikret':'forsikring';
  const product=tab=>PRODUCTS.find(p=>p[0]===Number(tab));
  const norm=v=>String(v??'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
+ // Explicit, verified spelling variation used by Finans Norge (Tab11 in Q2 2026).
+ const companyName=v=>norm(v)==='fremtind skadeforsikring'?'Fremtind':String(v??'').trim();
+ const companyKey=v=>norm(companyName(v));
  const num=v=>typeof v==='number'&&Number.isFinite(v);
  const order=p=>Number(String(p).slice(3))*4+Number(String(p)[1])-1;
  const validPeriod=p=>/^Q[1-4] 20\d{2}$/.test(p);
@@ -58,7 +61,7 @@
     !/^[0-9a-f]{64}$/.test(s.source_sha256||'')||!s.source_filename||
     !Array.isArray(s.companies)||!s.companies.length||
     s.companies.some(c=>typeof c!=='string'||!c.trim()||norm(c)==='i alt')||
-    new Set(s.companies.map(norm)).size!==s.companies.length)throw Error('Ugyldig Finans Norge-snapshot');
+    new Set(s.companies.map(companyKey)).size!==s.companies.length)throw Error('Ugyldig Finans Norge-snapshot');
   const keys=PRODUCTS.flatMap(([tab,,segments])=>[...segments].map(k=>tab+k));
   if(!s.series||Object.keys(s.series).length!==keys.length||keys.some(k=>!s.series[k]))throw Error('Mangler produkt-/segmentserier i Tab5–16');
   for(const [k,v] of Object.entries(s.series)){
@@ -68,6 +71,7 @@
    if(shouldVolume!==Boolean(v.volume))throw Error(k+': antall må samsvare med kildens enhet');
    if(v.volume)checkArray(v.volume,s.companies.length+1,k+' antall');
   }
+  if(s.source_notes!==undefined&&(!Array.isArray(s.source_notes)||s.source_notes.some(n=>typeof n!=='string'||!n.trim())))throw Error('Ugyldige kildemerknader');
   if(s.marketPerson){
    for(const k of ['P','B'])if(!Array.isArray(s.marketPerson[k])||s.marketPerson[k].length!==3||s.marketPerson[k].some(v=>v!==null&&(!Number.isSafeInteger(v)||v<0)))throw Error('Tab3: ugyldig personmarked');
    for(let j=0;j<3;j++){const a=s.marketPerson.P[j],b=s.marketPerson.B[j];if(num(a)&&num(b)&&a+b!==s.series['9T'].premium[j])throw Error('Tab3: personmarked avviker fra Tab9 total');}
@@ -110,17 +114,18 @@
   if(end>=rows.length)throw Error('Tab'+tab+': finner ikke I ALT');
   const records=new Map();
   for(const r of rows.slice(i+1,end)){
-   const name=String(r?.[0]??'').trim();
-   if(!name)continue;
-   if(records.has(norm(name)))throw Error('Tab'+tab+': duplisert selskap '+name);
-   records.set(norm(name),{name,row:r});
+   const originalName=String(r?.[0]??'').trim();
+   if(!originalName)continue;
+   const name=companyName(originalName),key=companyKey(name);
+   if(records.has(key))throw Error('Tab'+tab+': duplisert selskap '+name);
+   records.set(key,{name,originalName,row:r});
   }
   if(!records.size)throw Error('Tab'+tab+': ingen selskaper');
   return {records,total:rows[end],groups};
  }
  function parseWorkbook(book,meta){
   const sheet=tab=>{const n=book.SheetNames.find(n=>norm(n)==='tab'+tab);return n?book.Sheets[n]:null;};
-  const names=[];let periods;const series={};
+  const names=[];let periods;const series={},notes=new Set();
   for(const [tab,,segments] of PRODUCTS){
    const rows=sheet(tab);if(!rows)throw Error('Mangler Tab'+tab+' – last opp komplett premiestatistikk.');
    const heads=rows.map((r,i)=>norm(r?.[0])==='selskap'?i:-1).filter(i=>i>=2);
@@ -134,26 +139,31 @@
    }
    for(const [kind,t] of tables){
     if(!names.length)names.push(...[...t.records.values()].map(r=>r.name));
-    if(t.records.size!==names.length||names.some(n=>!t.records.has(norm(n))))throw Error('Tab'+tab+': aktørlisten avviker fra Tab5');
+    if(t.records.size!==names.length||names.some(n=>!t.records.has(companyKey(n))))throw Error('Tab'+tab+': aktørlisten avviker fra Tab5');
+    for(const {name,originalName} of t.records.values())if(name!==originalName)notes.add('Tab'+tab+': «'+originalName+'» er samme aktør som «'+name+'».');
     for(const g of t.groups){
      const ps=g.ps.map(x=>x.p).sort((a,b)=>order(a)-order(b));
      if(!periods)periods=ps;
      if(ps.join('|')!==periods.join('|'))throw Error('Tab'+tab+': rapportdato avviker fra Tab5');
-     const values=[],all=[t.total,...names.map(n=>t.records.get(norm(n)).row)];
+     const values=[],all=[t.total,...names.map(n=>t.records.get(companyKey(n)).row)];
      for(let i=0;i<all.length;i++)for(const p of periods){
       const col=g.ps.find(x=>x.p===p).col,sc=g.shares.find(x=>x.p===p).col;
       const row=all[i],where='Tab'+tab+' '+g.segment+' '+String(row[0])+' '+p;
       const v=integer(row[col],where),total=integer(t.total[col],where+' I ALT'),reported=row[sc];
       const expectedShare=ratio(v,total),parsed=typeof reported==='string'&&/^\d+(?:[.,]\d+)?$/.test(reported.trim())?Number(reported.replace(',','.')):reported;
       if(v===0){if(!(parsed==null||parsed===''||parsed===0||/^[-–—]$/.test(String(parsed).trim())))throw Error(where+': markedsandel avviker fra null bestand');}
-      else if(!num(parsed)||!num(expectedShare)||Math.abs(parsed-expectedShare)>0.000001)throw Error(where+': markedsandel avviker fra bestand');
+      else if(i>0&&/^[-–—]$/.test(String(parsed).trim())&&num(expectedShare)){
+       // A dash is not a reported zero. Retain the verified underlying value,
+       // derive the share from I ALT, and explicitly record the source omission.
+       notes.add(where+' ('+(kind==='premium'?'bestandspremie':'antall')+'): markedsandel mangler i kilden (tankestrek); beregnet fra rapportert bestand og I ALT.');
+      }else if(!num(parsed)||!num(expectedShare)||Math.abs(parsed-expectedShare)>0.000001)throw Error(where+': markedsandel avviker fra bestand');
       values.push(v);
      }
      const key=tab+g.segment;series[key]??={};series[key][kind]=values;
     }
    }
   }
-  const s={period:periods[2],periods,source_filename:meta.filename,source_sha256:meta.sha256,companies:names,series};
+  const s={period:periods[2],periods,source_filename:meta.filename,source_sha256:meta.sha256,companies:names,series,...(notes.size?{source_notes:[...notes]}:{})};
   // Tab3 is only an aggregate reference. Individual/collective company
   // rows are never reclassified as PM/BM.
   const tab3=sheet(3);

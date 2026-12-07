@@ -205,3 +205,26 @@ test('quarter-on-quarter resolves both source files and missing exact quarters s
  assert.equal(person.growth,D.growth(s.marketPerson.P[2],previous.marketPerson.P[2]));
  assert.ok(D.available(archive).includes('Q2 2025'));
 });
+
+// Original Q2 2026 contains these three source deviations. Reproduce them
+// independently of the production archive and retain strict numeric checks.
+test('original Q2 layout: explicit missing shares and known Fremtind spelling',()=>{
+ const book=workbookFromSnapshot(s,'Q2 2026');
+ const rows=book.Sheets.Tab10;
+ const targets=rows.filter(r=>r[0]==='Fremtind');
+ assert.equal(targets.length,2);
+ for(const row of targets){assert.ok(row[2]>0);row[5]='-   ';}
+ const names=book.Sheets.Tab11.filter(r=>r[0]==='Fremtind');
+ assert.equal(names.length,2);names[0][0]='Fremtind Skadeforsikring';
+ const imported=D.parseWorkbook(book,meta);
+ assert.deepEqual(imported.series,s.series);
+ assert.deepEqual(imported.companies,s.companies);
+ assert.equal(imported.source_notes.length,3);
+ assert.ok(imported.source_notes.some(n=>n.includes('Tab11')&&n.includes('Fremtind Skadeforsikring')));
+ assert.equal(imported.source_notes.filter(n=>n.includes('Tab10')&&n.includes('Q2 2025')).length,2);
+ assert.ok(D.share(imported,10,'T','Q2 2025','Fremtind')>0);
+ targets[0][5]=0;assert.throws(()=>D.parseWorkbook(book,meta),/markedsandel avviker fra bestand/);
+ targets[0][5]='';assert.throws(()=>D.parseWorkbook(book,meta),/markedsandel avviker fra bestand/);
+ targets[0][5]='-   ';targets[0][2]+=1;assert.throws(()=>D.parseWorkbook(book,meta),/I ALT/);
+ targets[0][2]-=1;names[0][0]='Ukjent selskap';assert.throws(()=>D.parseWorkbook(book,meta),/aktørlisten avviker/);
+});

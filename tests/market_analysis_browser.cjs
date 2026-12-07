@@ -118,6 +118,10 @@ async function main(){
     let staged=data;
     for(const historical of oldPeriods){
      const older=workbookFromSnapshot(latest,historical,{shift:true});
+     if(historical==='Q2 2026'){
+      for(const row of older.Sheets.Tab10.filter(r=>r[0]==='Fremtind')){verify(row[2]>0,'positive underlying Q2 fixture');row[5]='-   ';}
+      older.Sheets.Tab11.find(r=>r[0]==='Fremtind')[0]='Fremtind Skadeforsikring';
+     }
      const payload=await zip(page,older);
      await page.locator('#inline-excel').setInputFiles({name:historical+'.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:payload});
      await page.waitForFunction(()=>document.getElementById('admin-status').textContent.includes('Historisk import:'),null,{timeout:15000});
@@ -125,6 +129,11 @@ async function main(){
      const exported=await page.evaluate(()=>marketDataForExport());
      assert.deepEqual(strip(exported),strip(data));checks++;
      verify(exported.analysis.snapshots.some(x=>x.period===historical),'older snapshot included');
+     if(historical==='Q2 2026'){
+      verify(exported.analysis.snapshots.find(x=>x.period===historical).source_notes?.length===3,'original Q2 anomalies recorded');
+      verify((await page.locator('#admin-status').textContent()).includes('Kildemerknader (3)'),'source warnings shown');
+      verify(await page.locator('#market-download-button').isEnabled(),'download enabled after verified import');
+     }
      verify(staged.analysis.snapshots.every(x=>exported.analysis.snapshots.some(y=>y.period===x.period)),'previous imports retained');
      staged=exported;
      await page.getByRole('button',{name:'Forhåndsvis på siden'}).click();await page.locator('#admin-overlay').waitFor({state:'hidden'});
@@ -179,6 +188,11 @@ async function main(){
     delete b.Sheets.Tab7;b.SheetNames=b.SheetNames.filter(x=>x!=='Tab7');
     await page.locator('#inline-excel').setInputFiles({name:'broken.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await zip(page,b)});
     await page.waitForFunction(()=>document.getElementById('admin-status').textContent.includes('Mangler Tab7'));
+    verify(await page.locator('#market-download-button').isDisabled(),'invalid workbook cannot overwrite source error with download');
+    verify(await page.locator('#market-preview-button').isDisabled(),'invalid workbook cannot preview stale values');
+    const errorText=await page.locator('#admin-status').textContent();
+    await page.evaluate(()=>downloadMarketSite());
+    assert.equal(await page.locator('#admin-status').textContent(),errorText);checks++;
     assert.deepEqual(await page.locator('#admin-values input').evaluateAll(els=>els.map(e=>e.value)),before);checks++;
     await page.getByRole('button',{name:'Lukk ×',exact:true}).click();
     await page.locator('#admin-overlay').waitFor({state:'hidden'});
