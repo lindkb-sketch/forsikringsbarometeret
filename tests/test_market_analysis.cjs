@@ -272,3 +272,87 @@ test('conflicting supplementary Tab3 references are omitted without changing ver
  assert.ok(imported.source_notes.some(n=>n.includes('Tab3 Q2 2024')&&n.includes('Tab9')));
  assert.throws(()=>D.validateSnapshot({...imported,marketPerson:{P:[null,1,1],B:[null,1,1]}}),/Tab3/);
 });
+
+test('market-share product waterfall uses parent market denominator and reconciles percentage points',()=>{
+ const q=D.prior(s.period);
+ for(const [tab,,segments] of D.PRODUCTS)for(const seg of segments){
+  const a=D.productShareChanges(s,tab,seg,s.period,'Fremtind',s,q);
+  if(!a)continue;
+  near(a.start,D.share(s,tab,seg,q,'Fremtind',false));
+  near(a.end,D.share(s,tab,seg,s.period,'Fremtind',false));
+  near(a.start+a.children.reduce((sum,r)=>sum+r.value,0),a.end);
+  near(a.end-a.start,D.compare(s,tab,seg,s.period,'Fremtind').shareChange);
+ }
+ const a=D.productShareChanges(s,5,'T',s.period,'Fremtind',s,q);
+ const motor=a.children.find(x=>x.name===D.product(6)[1]);
+ near(motor.value,100*D.value(s,6,'T',s.period,'Fremtind')/D.value(s,5,'T',s.period,'*')-100*D.value(s,6,'T',q,'Fremtind')/D.value(s,5,'T',q,'*'));
+ assert.equal(D.productShareChanges(s,5,'T',s.period,'*',s,q),null);
+ assert.equal(D.productShareChanges(s,5,'T',s.period,'Fremtind',null,q),null);
+});
+test('visible history begins Q1 2018, with older source comparisons retained',()=>{
+ const old=D.parseWorkbook(workbookFromSnapshot(s,'Q1 2018'),{filename:'old.xlsx',sha256:'a'.repeat(64)});
+ const archive=D.append(null,old);
+ assert.deepEqual(D.available(archive),['Q1 2018']);
+ assert.equal(D.snapshot(archive,'Q1 2017'),old);
+});
+test('extra explicit zero actors are permitted only outside Tab5; nonzero is rejected',()=>{
+ const book=workbookFromSnapshot(s);
+ const rows=book.Sheets.Tab11;
+ const total=rows.findIndex(r=>r[0]==='I ALT');
+ rows.splice(total,0,['Extra zero actor',0,0,0,'-','-','-']);
+ const parsed=D.parseWorkbook(book,meta);
+ assert.deepEqual(parsed.series,s.series);
+ assert.ok(parsed.source_notes.some(n=>n.includes('Extra zero actor')));
+ rows[total][1]=1;
+ assert.throws(()=>D.parseWorkbook(book,meta),/aktørlisten avviker/);
+});
+test('known historical source exclusions are hash-bound; no invalid column becomes selectable',()=>{
+ const x=D.parseWorkbook(workbookFromSnapshot(s,'Q3 2019'),meta);
+ const j=x.companies.indexOf('Fremtind')+1;
+ x.source_sha256='b2fc3de8ca60ad256ac63794b89e16ad5c2486f1529b32a1dad8f9d9bdc3423f';
+ x.excluded_periods=['Q3 2017','Q3 2018'];
+ const a=x.series['7T'].premium;
+ for(const [i,total,sum] of [[0,17629977,17663893],[1,18110624,18110639]]){
+  a[i]=total;for(let k=3+i;k<a.length;k+=3)a[k]=0;a[j*3+i]=sum;
+ }
+ D.validateSnapshot(x);
+ assert.equal(D.value(x,7,'T','Q3 2018','*'),null);
+ assert.equal(D.snapshot(D.append(null,x),'Q3 2018'),null);
+ const fallback=D.parseWorkbook(workbookFromSnapshot(s,'Q3 2018'),meta);
+ assert.equal(D.snapshot(D.append(D.append(null,x),fallback),'Q3 2018'),fallback);
+ assert.throws(()=>D.validateSnapshot({...x,source_sha256:'f'.repeat(64)}),/sperring|I ALT/);
+ a[j*3+1]+=1;assert.throws(()=>D.validateSnapshot(x),/kildeavvik har endret seg/);
+});
+test('merger scope is a separate view, sums actual rows, never incorporates DNB Liv after 2018',()=>{
+ const scoped=(period,rows)=>{
+  const companies=Object.keys(rows),total=Object.values(rows).reduce((a,b)=>a+b,0);
+  const arr=['*',...companies].flatMap(c=>Array(3).fill(c==='*'?total:rows[c]));
+  return {period,periods:[D.prior(D.prior(period)),D.prior(period),period],companies,series:{'5T':{premium:arr},'6T':{premium:arr.slice(),volume:arr.slice()}}};
+ };
+ const raw=scoped('Q1 2018',{'SpareBank 1 Forsikring':60,'DNB Forsikring':30,'Eika Forsikring':20,Tryg:80,Codan:15,'Other insurer':10});
+ const retro=scoped('Q1 2020',{'Fremtind Skadeforsikring':60,'DNB Livsforsikring':30,'Eika Forsikring':20,Tryg:80,Codan:15,'Fremtind Livsforsikring':0,'Other insurer':10});
+ const analysis={snapshots:[raw,retro]};
+ const before=JSON.stringify(retro),a=D.mergerSnapshot(analysis,retro,'Q1 2018');
+ assert.equal(D.value(a,5,'T','Q1 2018','Fremtind'),110);
+ assert.equal(D.value(a,5,'T','Q1 2018','Tryg'),95);
+ assert.equal(D.value(a,5,'T','Q1 2018','*'),D.value(retro,5,'T','Q1 2018','*'));
+ assert.equal(a.companies.includes('DNB Livsforsikring'),false,'only the proven pre-2019 historical DNB row is mapped');
+ assert.equal(JSON.stringify(retro),before);
+ const b=D.mergerSnapshot(analysis,scoped('Q2 2022',{'Fremtind Skadeforsikring':100,'Fremtind Livsforsikring':7,'DNB Livsforsikring':11,'Eika Forsikring':30,Tryg:110,Codan:0}),'Q2 2022');
+ assert.equal(D.value(b,5,'T','Q2 2022','Fremtind'),137);
+ assert.equal(D.value(b,6,'T','Q2 2022','Fremtind','volume'),137);
+ assert.equal(D.value(b,5,'T','Q2 2022','DNB Livsforsikring'),11);
+ assert.equal(D.value(b,5,'T','Q2 2022','Tryg'),110);
+ const modern=scoped('Q3 2026',{Fremtind:200,'DNB Livsforsikring':16,'Eika Forsikring':0,Tryg:130});
+ const z=D.mergerSnapshot(analysis,modern,modern.period);
+ assert.equal(D.value(z,5,'T',modern.period,'Fremtind'),200);
+ assert.equal(D.value(z,5,'T',modern.period,'DNB Livsforsikring'),16);
+ const bad=scoped('Q3 2026',{Fremtind:200,'Eika Forsikring':1,Tryg:130,Codan:1});
+ const blocked=D.mergerSnapshot(analysis,bad,bad.period);
+ assert.equal(D.value(blocked,5,'T',bad.period,'Fremtind'),null);
+ assert.equal(D.value(blocked,5,'T',bad.period,'Tryg'),null);
+ retro.series['6T'].volume[(retro.companies.indexOf('DNB Livsforsikring')+1)*3]+=1;
+ const unproven=D.mergerSnapshot(analysis,retro,'Q1 2018');
+ assert.equal(D.value(unproven,5,'T','Q1 2018','Fremtind'),null);
+ assert.equal(D.value(unproven,5,'T','Q1 2018','DNB Livsforsikring'),30);
+});
