@@ -13,6 +13,7 @@ from urllib.parse import urljoin, urlsplit, unquote
 import fetch_finans_norge_market as f
 
 FIRST = 2018 * 4
+AUDIT_END = 2023 * 4 + 3
 LABEL = re.compile(r"^premiestatistikken[_ -]*(20\d{2})q([1-4])\b", re.I)
 
 
@@ -29,12 +30,12 @@ def run(output):
         if not m:
             continue
         k = int(m[1]) * 4 + int(m[2]) - 1
-        if not FIRST <= k < f.MIN_PERIOD:
+        if not FIRST <= k < AUDIT_END:
             continue
         url = urljoin(catalog, href)
         found.setdefault(k, set()).add(url)
     entries = []
-    for k in range(FIRST, f.MIN_PERIOD):
+    for k in range(FIRST, AUDIT_END):
         period = f.period_label(k)
         urls = sorted(found.get(k, ()))
         entry = {"period": period, "catalog_urls": urls}
@@ -60,7 +61,7 @@ def run(output):
             entry.update(status="error", error=str(exc))
         entries.append(entry)
         print("HISTORICAL_SOURCE", json.dumps(entry, ensure_ascii=False), flush=True)
-    manifest = {"catalog": catalog, "first": "Q1 2018", "last": f.period_label(f.MIN_PERIOD - 1), "entries": entries}
+    manifest = {"catalog": catalog, "first": "Q1 2018", "last": f.period_label(AUDIT_END - 1), "entries": entries}
     (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("HISTORICAL_DOWNLOAD_SUMMARY", len(entries), sum(e["status"] == "downloaded" for e in entries))
 

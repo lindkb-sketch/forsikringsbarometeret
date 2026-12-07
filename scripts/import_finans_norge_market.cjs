@@ -65,7 +65,7 @@ async function main(){
    // Same raw bytes are not a new revision. Keep original displayed file
    // names and card metadata; check normalized values are truly identical.
    if(old?.source_sha256===entry.sha256){
-    for(const k of ['periods','companies','series','marketPerson'])assert.deepEqual(s[k],old[k],entry.period+' unchanged source must parse consistently: '+k);
+    for(const k of ['periods','companies','series','marketPerson','excluded_periods'])assert.deepEqual(s[k],old[k],entry.period+' unchanged source must parse consistently: '+k);
     candidate={...before,analysis:D.append(before.analysis,{...old,...(s.source_notes?{source_notes:s.source_notes}:{})})};
    }
    const archive=candidate.analysis;
@@ -82,7 +82,7 @@ async function main(){
    await page.evaluate(data=>{admitMarketShares(data);marketPreview=true;},candidate);
    staged=await page.evaluate(()=>marketUpload.snapshot);
    assert.deepEqual(staged,candidate);
-   const row={...entry,actors:s.companies.length,premium_series:30,count_series:22,market_total_1000kr:s.series['5T'].premium[2],source_notes:s.source_notes||[]};
+   const row={...entry,actors:s.companies.length,premium_series:30,count_series:22,market_total_1000kr:s.series['5T'].premium[2],excluded_periods:s.excluded_periods||[],source_notes:s.source_notes||[]};
    results.push(row);
    console.log('FINANS_NORGE_ORIGINAL_VALIDATED',JSON.stringify({...row,source_notes:row.source_notes.length}));
   }
@@ -91,7 +91,7 @@ async function main(){
   for(const old of initial.analysis?.snapshots||[])assert.ok(staged.analysis.snapshots.some(s=>s.period===old.period),'Archive period lost: '+old.period);
   const dates=D.available(staged.analysis),latest=dates.at(-1);
   for(const q of dates){
-   const containing=staged.analysis.snapshots.filter(s=>s.periods.includes(q)).sort((a,b)=>D.order(b.period)-D.order(a.period));
+   const containing=staged.analysis.snapshots.filter(s=>D.eligible(s,q)).sort((a,b)=>D.order(b.period)-D.order(a.period));
    assert.equal(D.snapshot(staged.analysis,q).source_sha256,containing[0].source_sha256,'Wrong overlapping source '+q);
   }
   for(let i=1;i<dates.length;i++)if(D.previousQuarter(dates[i])===dates[i-1]){
@@ -100,6 +100,33 @@ async function main(){
    assert.ok(Number.isFinite(a.growth),'Missing verified adjacent growth '+dates[i]);
   }
   assert.equal(staged.period,latest,'Published period must match latest archive observation');
+  assert.equal(dates[0],D.FIRST_PERIOD,'History starts at the approved boundary');
+  assert.equal(dates.length,D.order(latest)-D.order(D.FIRST_PERIOD)+1,'Historical quarters must be continuous');
+  // Prove mergers and product bridges on actual source observations.
+  let reconciled=0;
+  for(const p of dates){
+   const raw=D.snapshot(staged.analysis,p),s=D.mergerSnapshot(staged.analysis,raw,p);
+   assert.ok(s.mergerPlans.every(x=>x.valid),p+': '+s.mergerNotes.join(' '));
+   assert.ok(s.companies.includes('Fremtind')&&s.companies.includes('Tryg'),p+' merger portfolios missing');
+   if(D.order(p)>=D.order('Q1 2019'))for(const c of raw.companies.filter(n=>/^dnb (livs)?forsikring$/i.test(n)))assert.ok(!s.mergerMap[c],p+' DNB must remain separate');
+   for(const [key,series] of Object.entries(raw.series))for(const metric of ['premium','volume'])if(series[metric]){
+    const tab=Number(key.slice(0,-1)),seg=key.slice(-1),total=D.value(s,tab,seg,p,'*',metric),vs=s.companies.map(c=>D.value(s,tab,seg,p,c,metric));
+    assert.ok(vs.every(Number.isFinite),p+' '+key+' '+metric+' missing adjusted stock');
+    assert.ok(Math.abs(vs.reduce((a,b)=>a+b,0)-total)<0.00001,p+' '+key+' '+metric+' adjusted market total mismatch');
+   }
+   for(const mode of ['qoq','yoy']){
+    const q=D.comparisonPeriod(p,mode),oldRaw=D.snapshot(staged.analysis,q);if(!oldRaw||D.order(q)<D.order(D.FIRST_PERIOD))continue;
+    const prev=D.mergerSnapshot(staged.analysis,oldRaw,q);
+    for(const [tab,,segments] of D.PRODUCTS)for(const seg of segments)for(const c of ['Fremtind','Tryg']){
+     const r=D.productShareChanges(s,tab,seg,p,c,prev,q);
+     if(!r)continue;
+     const net=r.end-r.start;
+     assert.ok(Math.abs(r.children.reduce((sum,x)=>sum+x.value,0)-net)<1e-8,p+' '+tab+seg+' '+c+' bridge mismatch');
+     assert.ok(Math.abs(net-D.compare(s,tab,seg,p,c,prev,q).shareChange)<1e-8,'bridge vs share change');reconciled++;
+    }
+   }
+  }
+  console.log('FINANS_NORGE_MERGER_AND_BRIDGE_PASS',JSON.stringify({quarters:dates.length,bridges:reconciled}));
   const changed=!same(staged,initial);
   const candidateBytes=Buffer.from(JSON.stringify(staged,null,2)+'\n','utf8');
   await fs.writeFile(path.join(out,'candidate.json'),candidateBytes);

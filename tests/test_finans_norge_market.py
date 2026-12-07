@@ -19,7 +19,7 @@ class DiscoveryTests(unittest.TestCase):
         html += '<a href="/siteassets/statistikk-og-analyse/skadeforsikring---statistikk/premiestatistikk/3.-kvartal/premiestatistikken_2016q32.xlsx">premiestatistikken_2016q3</a>'
         html += '<a href="/old/premiestatistikken_2013q1.xls">premiestatistikken_2013q1</a>'
         result = f.discover(html)
-        self.assertEqual(len(result), 13)
+        self.assertEqual(len(result), 36)
         self.assertIn("Q4 2026", result)
         f.check_coverage(result, "Q3 2026", date(2027, 1, 20))
 

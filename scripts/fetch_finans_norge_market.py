@@ -17,7 +17,7 @@ from datetime import date
 
 CATALOG = "https://www.finansnorge.no/tema/statistikk-og-analyse/statistikkgrunnlag/"
 HOSTS = {"www.finansnorge.no", "finansnorge.no"}
-MIN_PERIOD = 2023 * 4 + 3
+MIN_PERIOD = 2018 * 4
 BASELINE = 2026 * 4 + 2
 MAX_BYTES = 25 * 1024 * 1024
 PATTERN = re.compile(r"premiestatistikken[_ -]*(20\d{2})q([1-4])(?:\b|_)", re.I)
