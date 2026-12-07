@@ -258,3 +258,17 @@ test('original older layout supports shifted headers, fractional premiums, docum
  assert.equal(D.value(parsed,5,'T','Q1 2025','*'),src.series['5T'].premium[2]);
  accident[0][20]=99.9;assert.throws(()=>D.parseWorkbook(book,meta),/markedsandel avviker/);
 });
+
+test('conflicting supplementary Tab3 references are omitted without changing verified Tab9 stock',()=>{
+ const book=workbookFromSnapshot(s,'Q2 2025');
+ const row=book.Sheets.Tab3.find(r=>String(r[0]).toUpperCase()==='PERSON I ALT');
+ assert.ok(row);
+ row[5]+=23748.584;
+ const imported=D.parseWorkbook(book,meta);
+ assert.deepEqual(imported.series,s.series);
+ assert.equal(imported.marketPerson.P[1],null);
+ assert.equal(imported.marketPerson.B[1],null);
+ assert.equal(imported.marketPerson.P[2],s.marketPerson.P[2]);
+ assert.ok(imported.source_notes.some(n=>n.includes('Tab3 Q2 2024')&&n.includes('Tab9')));
+ assert.throws(()=>D.validateSnapshot({...imported,marketPerson:{P:[null,1,1],B:[null,1,1]}}),/Tab3/);
+});

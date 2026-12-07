@@ -190,9 +190,13 @@
      if(!['P','B'].includes(g))continue;
      for(let c=j;c<j+2;c++){const p=periodOf(d[c]),index=periods.indexOf(p);if(index>=0)marketPerson[g][index]=stock(row[c],'Tab3 '+g+' '+p,'premium');}
     }
+    // Tab3 is supplementary, not the company-level Tab9 source. Exclude
+    // only the conflicting reference period if the two scopes disagree.
+    for(let j=0;j<3;j++){const a=marketPerson.P[j],b=marketPerson.B[j];if(num(a)&&num(b)&&!equalStock(a+b,s.series['9T'].premium[j],'premium')){notes.add('Tab3 '+periods[j]+': personmarked PM/BM summerer til '+(a+b)+' mot Tab9 total '+s.series['9T'].premium[j]+'. PM/BM-referansen utelates for perioden; Tab9 beholdes.');marketPerson.P[j]=null;marketPerson.B[j]=null;}}
     if(marketPerson.P.some(num)&&marketPerson.B.some(num))s.marketPerson=marketPerson;
    }
   }
+  if(notes.size)s.source_notes=[...notes];
   return validateSnapshot(s);
  }
  function append(analysis,s){
