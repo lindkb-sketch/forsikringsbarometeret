@@ -10,6 +10,8 @@ on:
       - 'index.html'
       - 'tests/test_finans_norge_market.py'
       - 'scripts/market_analysis.js'
+      - 'scripts/quarterly_runtime.js'
+      - 'tests/live_browser_e2e.cjs'
       - 'scripts/market_analysis.css'
       - 'tests/test_market_analysis.cjs'
       - 'tests/market_analysis_browser.cjs'

@@ -310,11 +310,16 @@
   function relabel(html){
     if(!selection)return html;
     const {year,quarter}=selection;
-    return html.replaceAll('Q3 2026',label(selection)).replaceAll('Q3 2025','Q'+quarter+' '+(year-1))
+    const relabeled=html.replaceAll('Q3 2026',label(selection)).replaceAll('Q3 2025','Q'+quarter+' '+(year-1))
       .replaceAll('Hiå 2026','Hiå '+year)
       .replaceAll('Hiå 2025','Hiå '+(year-1)).replaceAll('HIÅ 2025','HIÅ '+(year-1))
       .replaceAll('Q3 2026 · KILDEOPPDATERT',label(selection)+' · KILDEOPPDATERT')
       .replace('Forsikringsinntekter · Q3','Forsikringsinntekter · Q'+quarter);
+    // Legacy financial relabeling must never relabel the independent FNO
+    // feed's headings or prior-period label. Restore marked source labels
+    // from the latest admitted market publication, not the selected financial period.
+    return relabeled.replace(/(<(?:div|th|span)\b[^<>]*\bdata-fno-period-label="(current|prior)"[^<>]*>)[^<]*(<\/(?:div|th|span)>)/g,
+      (_,opening,kind,closing)=>opening+marketPeriodLabel(kind)+closing);
   }
   // The reporting date is advisory. Only an actual, verified issuer report
   // makes a company disappear from the next-report queue.

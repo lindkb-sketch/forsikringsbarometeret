@@ -131,6 +131,27 @@ async function main(){
   await page.waitForFunction(()=>marketUpload.snapshot);
   const entry=page.locator('#admin-entry');
   assert.equal(await entry.isVisible(),snapshot.publication_mode!=='automatic','Manual sidebar entry follows verified automatic publication');
+  // Validate the actual candidate site's summary header and company cards
+  // when an unrelated financial reporting period is selected.
+  const originalFinancial=await page.evaluate(()=>FBQuarterly.period);
+  const different=await page.evaluate(p=>FBQuarterly.available.find(q=>'Q'+q.quarter+' '+q.year!==p),snapshot.period);
+  if(different){
+   await page.evaluate(p=>monSetQuarter(p.year+'-'+p.quarter),different);
+   await page.evaluate(()=>show('summary',true));
+   assert.equal(await page.locator('#results-comparison th[data-fno-period-label="current"]').innerText(),'Markedsandel · '+snapshot.period);
+   const fremtindRow=page.locator('#results-comparison tbody tr').filter({hasText:'Fremtind'}).first();
+   assert.ok((await fremtindRow.innerText()).includes(snapshot.shares.Fremtind));
+   for(const [company,share] of Object.entries(snapshot.shares)){
+    await page.evaluate(c=>show(c,true),company);
+    const card=page.locator('#app .market-card').first();
+    assert.equal(await card.locator('.name').innerText(),'Markedsandel · '+snapshot.period,company+' financial selection must not relabel FNO');
+    assert.ok((await card.locator('.value').innerText()).includes(share),company+' latest FNO share');
+    for(const v of [snapshot.segments[company]?.pm,snapshot.segments[company]?.bm].filter(Boolean))assert.ok((await card.locator('.market-minor').innerText()).includes(v),company+' latest FNO segment share');
+   }
+   await page.evaluate(p=>monSetQuarter(p.year+'-'+p.quarter),originalFinancial);
+   await page.evaluate(()=>show('methodology',true));
+   console.log('INDEPENDENT_FNO_PERIOD_PASS',snapshot.period,'with selected financial Q'+different.quarter+' '+different.year);
+  }
   await openAdmin(page);
   await page.locator('#admin-overlay').waitFor({state:'visible'});
   assert.equal(await page.locator('#admin-market-period').inputValue(),snapshot.period);

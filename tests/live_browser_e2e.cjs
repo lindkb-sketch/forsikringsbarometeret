@@ -27,6 +27,10 @@ async function main(){
    return r.json();
   }));
   const [feed,editorial,news,stocks,calendarFeed,readiness]=files;
+  const fnoResponse=await page.request.get(BASE+'data/market_shares.json?browser_audit='+Date.now());
+  if(!fnoResponse.ok())throw Error('Market publication unavailable');
+  const fno=await fnoResponse.json();
+  await page.waitForFunction(p=>marketUpload.snapshot?.period===p,fno.period);
   await page.waitForFunction(()=>window.FBQuarterly?.period&&document.querySelector('#market-overview[data-period]:not([data-period=""])'),null,{timeout:35000});
   check('New market overview is the landing page',await page.locator('#nav-home.active').count()===1&&await page.locator('#market-overview-comments').count()===1);
   check('Old summary not appended to new overview',await page.locator('#results-comparison,#nine-company-kpi-comparison').count()===0);
@@ -693,6 +697,49 @@ async function main(){
     chart:[...document.querySelectorAll('.profit-quarter')].map(x=>x.textContent)
   }));
   check('Next-year Q1 auto-selection after simulated publication',future.active?.year===year+1&&future.active?.quarter===1,JSON.stringify(future.active));
+  // The financial feed has rolled forward, but FNO has not. Check the
+  // rendered header and each actual company card, not just the data model.
+  const verifyIndependentFno=async financial=>{
+   await page.evaluate(p=>monSetQuarter(p.year+'-'+p.quarter),financial);
+   const financialLabel='Q'+financial.quarter+' '+financial.year;
+   for(const [company,share] of Object.entries(fno.shares||{})){
+    await page.evaluate(c=>show(c,true),company);
+    const card=page.locator('#app .market-card').first();
+    const title=await card.locator('.name').innerText();
+    const value=await card.locator('.value').innerText();
+    const segments=await card.locator('.market-minor').innerText();
+    check(company+' uses latest FNO '+fno.period+' independently of financial '+financialLabel,
+     norm(title)==='Markedsandel · '+fno.period&&norm(value).includes(norm(share))&&
+     [fno.segments[company]?.pm,fno.segments[company]?.bm].filter(Boolean).every(v=>norm(segments).includes(norm(v))),
+     JSON.stringify({title,value,segments}));
+   }
+   await page.evaluate(()=>show('summary',true));
+   const verifySummary=async basis=>{
+    const header=page.locator('#results-comparison th[data-fno-period-label="current"]');
+    const values=await page.evaluate(()=>{
+     const th=document.querySelector('#results-comparison th[data-fno-period-label="current"]');
+     return th?[...th.closest('table').querySelectorAll('tbody tr')].map(tr=>({
+      company:tr.cells[0]?.textContent.trim().replace(/^Frende Holding$/,'Frende'),
+      value:tr.cells[th.cellIndex]?.textContent||''
+     })):[];
+    });
+    check('Resultatsammenligning '+financialLabel+' '+basis+' keeps FNO '+fno.period,
+     await header.count()===1&&norm(await header.innerText())==='Markedsandel · '+fno.period&&
+     values.length>0&&values.every(r=>!fno.shares[r.company]||norm(r.value).includes(norm(fno.shares[r.company]))),
+     JSON.stringify(values));
+   };
+   await verifySummary('kvartal');
+   await page.selectOption('#results-comparison select','H3');
+   await verifySummary('HIÅ');
+   await page.selectOption('#results-comparison select','Q3');
+  };
+  const futurePeriods=await page.evaluate(()=>FBQuarterly.available);
+  const nextSameYear=futurePeriods.find(p=>p.year===year&&p.quarter===quarter+1);
+  if(nextSameYear)await verifyIndependentFno(nextSameYear);
+  await verifyIndependentFno(future.active);
+  const earlier=futurePeriods.find(p=>('Q'+p.quarter+' '+p.year)!==fno.period&&p.year<=year&&p.quarter<quarter);
+  if(earlier)await verifyIndependentFno(earlier);
+  await page.evaluate(p=>{monSetQuarter(p.year+'-'+p.quarter);show('Fremtind',true);},future.active);
   const futureCalendar=await page.evaluate(()=>{
     const html=typeof monCalendar==='function'?monCalendar():'';
     const current=FBQuarterly.available?.[0];
