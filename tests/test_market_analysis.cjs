@@ -1,8 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const D=require('../scripts/market_analysis_data.js');
 const {workbookFromSnapshot}=require('./fixtures/market_workbook.cjs');
-const data=require('../data/market_shares.json');
-const s=data.analysis.snapshots.find(x=>x.source_sha256==='89ebaf196ca940f77cfad33bdcb61e097a5fbaab344c8f7e8f05252a52a2d767')||data.analysis.snapshots[0];
+// Fixed audited original is independent of the moving production history.
+const production=require('../data/market_shares.json');
+const data=require('./fixtures/market_q3_2026_baseline.json');
+const s=data.analysis.snapshots[0];
+test('current production market archive validates independently of test fixture',()=>{
+ D.validate(production.analysis);
+ assert.ok(D.available(production.analysis).length>0);
+});
 const meta={filename:'synthetic.xlsx',sha256:'a'.repeat(64)};
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
 test('all 52 source arrays, 31 actors and source totals reconcile',()=>{

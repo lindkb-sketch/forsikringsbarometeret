@@ -127,6 +127,9 @@ async function main(){
    }
   }
   console.log('FINANS_NORGE_MERGER_AND_BRIDGE_PASS',JSON.stringify({quarters:dates.length,bridges:reconciled}));
+  // Only a fully validated automatic candidate receives this marker. A
+  // manual latest-quarter replacement does not claim automatic provenance.
+  staged.publication_mode='automatic';
   const changed=!same(staged,initial);
   const candidateBytes=Buffer.from(JSON.stringify(staged,null,2)+'\n','utf8');
   await fs.writeFile(path.join(out,'candidate.json'),candidateBytes);
