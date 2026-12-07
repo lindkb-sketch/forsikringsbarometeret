@@ -29,10 +29,25 @@ class DeployConcurrencyTests(unittest.TestCase):
                 self.assertIn('python scripts/publish_prepared_financial.py prepare', source)
                 self.assertIn('python scripts/publish_prepared_financial.py publish', publish_job)
                 self.assertIn('actions/download-artifact@v4', publish_job)
+            elif path.name == 'finans-norge-market.yml':
+                # Only publication, not source download or historical audit, uses the common lock.
+                self.assertNotRegex(source, r'(?m)^concurrency:')
+                self.assertIn('  publish:\n    needs: audit', source)
+                audit, publisher = source.split('\n  publish:\n', 1)
+                self.assertNotIn('actions/deploy-pages@', audit)
+                self.assertIn('  contents: read', audit)
+                self.assertRegex(publisher, r'(?m)^    concurrency:\s*\n      group: ' + re.escape(GROUP))
+                self.assertIn('      queue: max', publisher)
+                self.assertIn('      cancel-in-progress: false', publisher)
+                self.assertIn("github.ref == 'refs/heads/main'", publisher)
+                self.assertIn("vars.MARKET_AUTO_PUBLISH == 'true'", publisher)
+                self.assertIn('actions/download-artifact@v4', publisher)
+                self.assertIn('git add -- data/market_shares.json', publisher)
+                self.assertIn('actions/deploy-pages@', publisher)
             else:
                 self.assertRegex(source, r'(?m)^concurrency:\s*\n  group: ' + re.escape(GROUP))
                 self.assertRegex(source, r'(?m)^  cancel-in-progress: false\s*$')
-        self.assertEqual(sorted(publishing), ['stock-prices.yml', 'update.yml'], publishing)
+        self.assertEqual(sorted(publishing), ['finans-norge-market.yml', 'stock-prices.yml', 'update.yml'], publishing)
 
         quote = (WORKFLOWS / 'stock-prices.yml').read_text(encoding='utf-8')
         full = (WORKFLOWS / 'update.yml').read_text(encoding='utf-8')
@@ -55,7 +70,7 @@ class DeployConcurrencyTests(unittest.TestCase):
     def test_pages_artifact_uses_github_required_name(self):
         # deploy-pages queries the artifact API using a Pages-specific lookup.
         # Custom artifact names upload successfully but fail deployment.
-        for filename in ('update.yml', 'stock-prices.yml'):
+        for filename in ('update.yml', 'stock-prices.yml', 'finans-norge-market.yml'):
             source = (WORKFLOWS / filename).read_text(encoding='utf-8')
             self.assertIn('name: github-pages\n', source)
             self.assertIn('artifact_name: github-pages\n', source)

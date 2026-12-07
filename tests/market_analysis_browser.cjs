@@ -34,8 +34,21 @@ async function main(){
    const root=page.locator('#market-analysis');await root.waitFor();
    const latest=data.analysis.snapshots.at(-1),expected=D.compare(latest,5,'T',latest.period,'*');
    verify(await root.getAttribute('data-period')===latest.period,'latest market period');
-   verify(await root.locator('[data-ma-chart]').count()===10,'all ten chart panels');
+   verify(await root.locator('[data-ma-chart]').count()===11,'all eleven chart panels');
    verify(await root.locator('[data-ma-chart="growth-share"]').count()===0,'removed market growth share chart');
+   const shareBridge=root.locator('[data-ma-chart="share-waterfall"]');
+   verify(await shareBridge.count()===1,'product market share bridge exists');
+   verify((await shareBridge.locator('h3').innerText()).includes('markedsandelsutvikling'),'correct product market share chart title');
+   const mergerFilter=root.locator('[data-ma-filter="mergers"]');
+   verify(await mergerFilter.inputValue()==='reported','reported is the default');
+   await mergerFilter.selectOption('adjusted');
+   verify(await root.getAttribute('data-merger-mode')==='adjusted','adjusted scope selected');
+   verify((await root.locator('.ma-comparison-info').innerText()).includes('Fusjonsjustert'),'scope identified');
+   await mergerFilter.selectOption('reported');
+   verify(await root.getAttribute('data-merger-mode')==='reported','reported scope restored');
+   const orderCards=await root.locator('[data-ma-chart]').evaluateAll(els=>els.map(e=>e.dataset.maChart));
+   verify(orderCards.indexOf('share-waterfall')===orderCards.indexOf('waterfall')+1&&orderCards.indexOf('price-volume')===orderCards.indexOf('share-waterfall')+1,'share bridge next to premium bridge; price/volume below');
+   verify(await root.locator('[data-ma-chart="price-volume"].ma-wide').count()===1,'price/volume uses full next row');
    verify((await root.locator('[data-ma-chart="growth-compare"] h3').innerText()).includes('Bestandspremieutvikling'),'explicit premium growth terminology');
    verify((await root.locator('.ma-kpi').first().innerText()).includes(D.fmt(expected.market/1e6)),'market total');
    const company=root.locator('[data-ma-filter="company"]');
@@ -118,6 +131,11 @@ async function main(){
     let staged=data;
     for(const historical of oldPeriods){
      const older=workbookFromSnapshot(latest,historical,{shift:true});
+     if(historical==='Q4 2025')for(const name of older.SheetNames.filter(n=>/^Tab(?:[5-9]|1[0-6])$/.test(n))){const rows=older.Sheets[name];for(let i=2;i<rows.length;i++)if(rows[i][0]==='Selskap'){const m=rows[i-1];for(let j=m.length-1;j>=1;j--)if(m[j]){m[j+1]=m[j];m[j]='';}}}
+     if(historical==='Q2 2026'){
+      for(const row of older.Sheets.Tab10.filter(r=>r[0]==='Fremtind')){verify(row[18]>0,'positive underlying Q2 collective fixture');row[21]='-   ';}
+      older.Sheets.Tab11.find(r=>r[0]==='Fremtind')[0]='Fremtind Skadeforsikring';
+     }
      const payload=await zip(page,older);
      await page.locator('#inline-excel').setInputFiles({name:historical+'.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:payload});
      await page.waitForFunction(()=>document.getElementById('admin-status').textContent.includes('Historisk import:'),null,{timeout:15000});
@@ -125,6 +143,11 @@ async function main(){
      const exported=await page.evaluate(()=>marketDataForExport());
      assert.deepEqual(strip(exported),strip(data));checks++;
      verify(exported.analysis.snapshots.some(x=>x.period===historical),'older snapshot included');
+     if(historical==='Q2 2026'){
+      verify(exported.analysis.snapshots.find(x=>x.period===historical).source_notes?.length===3,'original Q2 anomalies recorded');
+      verify((await page.locator('#admin-status').textContent()).includes('Kildemerknader (3)'),'source warnings shown');
+      verify(await page.locator('#market-download-button').isEnabled(),'download enabled after verified import');
+     }
      verify(staged.analysis.snapshots.every(x=>exported.analysis.snapshots.some(y=>y.period===x.period)),'previous imports retained');
      staged=exported;
      await page.getByRole('button',{name:'Forhåndsvis på siden'}).click();await page.locator('#admin-overlay').waitFor({state:'hidden'});
@@ -179,6 +202,11 @@ async function main(){
     delete b.Sheets.Tab7;b.SheetNames=b.SheetNames.filter(x=>x!=='Tab7');
     await page.locator('#inline-excel').setInputFiles({name:'broken.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await zip(page,b)});
     await page.waitForFunction(()=>document.getElementById('admin-status').textContent.includes('Mangler Tab7'));
+    verify(await page.locator('#market-download-button').isDisabled(),'invalid workbook cannot overwrite source error with download');
+    verify(await page.locator('#market-preview-button').isDisabled(),'invalid workbook cannot preview stale values');
+    const errorText=await page.locator('#admin-status').textContent();
+    await page.evaluate(()=>downloadMarketSite());
+    assert.equal(await page.locator('#admin-status').textContent(),errorText);checks++;
     assert.deepEqual(await page.locator('#admin-values input').evaluateAll(els=>els.map(e=>e.value)),before);checks++;
     await page.getByRole('button',{name:'Lukk ×',exact:true}).click();
     await page.locator('#admin-overlay').waitFor({state:'hidden'});

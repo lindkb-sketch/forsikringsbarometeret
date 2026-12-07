@@ -1063,7 +1063,7 @@ function isMethodHash(){return methodHashes.has(location.hash);}
    (selector?.outerHTML||'')+(panel?.outerHTML||'<div class="panel"><p>Avventer kildeverifiserte rapporttall.</p></div>');
  }
  function show(page,preserveScroll=false){if(page!=='methodology'&&!preserveScroll&&isMethodHash())history.replaceState(null,'',location.pathname+location.search);current=page;if(['Fremtind',...companies].includes(page))$('#app').dataset.companyPage=page;else delete $('#app').dataset.companyPage;document.querySelectorAll('aside button').forEach(b=>b.classList.remove('active'));let id=page==='home'?'nav-home':'nav-'+page;const active=document.getElementById(id);if(active)active.classList.add('active');$('#app').innerHTML=page!=='home'&&page!=='methodology'&&page!=='market'&&!window.FBActivePeriod?'<div class="panel"><p>Avventer verifiserte rapporttall …</p></div>':page==='home'?(window.FBMarketOverview?.html()||'<div class="panel">Laster markedsoversikt …</div>'):page==='summary'?resultComparisonPage():page==='market'?window.FBMarketAnalysis.html(marketUpload.analysis):page==='methodology'?methodology()+(window.FBMarketOverview?.methodology()||'')+(window.FBMarketOverview?.documentation()||'')+window.FBMarketAnalysis.methodology(marketUpload.analysis):company(page);if(stockMarketConfig[page]&&stockCSV[page]?.length)drawStockYear(page,stockCSV[page],'Daglige observasjoner');if(!preserveScroll)window.scrollTo(0,0);window.FBBrokerCommentary?.render?.()}
-</script><div id="admin-overlay" hidden><div class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-title"><div class="admin-head"><div><div class="eyebrow">ADMINISTRASJON</div><h2 id="admin-title">Oppdater markedsandeler</h2><p>Last opp hele Finans Norge-filen hvert kvartal. Tab5 oppdaterer markedsandelskortene; Tab5–16 oppdaterer analysefanen «Markedsandeler». Eldre filer utvider kun historikken; nyeste markedsandelskort beholdes. For flere filer: forhåndsvis hver import før neste, og last ned samlet JSON til slutt. Manuell registrering gjelder kun gjeldende eller nyere markedsandelskort.</p></div><button type="button" onclick="closeMarketAdmin()">Lukk ×</button></div><label class="admin-file" style="display:block;margin-bottom:9px">Periode for markedsandel <select id="admin-market-period" aria-label="Periode for markedsandel"></select></label><label class="admin-file">Importer komplett premiestatistikk (.xlsx)<input type="file" id="inline-excel" accept=".xlsx"></label><div id="admin-status" role="status">Velg periode og registrer markedsandelene.</div><div class="admin-scroll"><table class="admin-table"><thead><tr><th rowspan="2" scope="col">Selskap</th><th colspan="3" id="admin-current-label" scope="colgroup">Valgt periode</th><th colspan="3" id="admin-prior-label" scope="colgroup">Året før</th></tr><tr><th scope="col">Totalt</th><th scope="col">PM</th><th scope="col">BM</th><th scope="col">Totalt</th><th scope="col">PM</th><th scope="col">BM</th></tr></thead><tbody id="admin-values"></tbody></table></div><div class="admin-actions"><button onclick="applyMarketPreview()">Forhåndsvis på siden</button><button class="admin-primary" onclick="downloadMarketSite()">Last ned markedsandelsdata</button></div><p class="admin-warning">Forhåndsvisning gjelder bare denne nettleserfanen. For å oppdatere nettstedet for alle lesere må den nedlastede market_shares.json publiseres i data-mappen. Adminvisningen er ikke tilgangsbeskyttet av en server.</p></div></div><script id="inline-admin-script">
+</script><div id="admin-overlay" hidden><div class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-title"><div class="admin-head"><div><div class="eyebrow">ADMINISTRASJON</div><h2 id="admin-title">Oppdater markedsandeler</h2><p>Last opp hele Finans Norge-filen hvert kvartal. Tab5 oppdaterer markedsandelskortene; Tab5–16 oppdaterer analysefanen «Markedsandeler». Eldre filer utvider kun historikken; nyeste markedsandelskort beholdes. For flere filer: forhåndsvis hver import før neste, og last ned samlet JSON til slutt. Manuell registrering gjelder kun gjeldende eller nyere markedsandelskort.</p></div><button type="button" onclick="closeMarketAdmin()">Lukk ×</button></div><label class="admin-file" style="display:block;margin-bottom:9px">Periode for markedsandel <select id="admin-market-period" aria-label="Periode for markedsandel"></select></label><label class="admin-file">Importer komplett premiestatistikk (.xlsx)<input type="file" id="inline-excel" accept=".xlsx"></label><div id="admin-status" role="status">Velg periode og registrer markedsandelene.</div><div class="admin-scroll"><table class="admin-table"><thead><tr><th rowspan="2" scope="col">Selskap</th><th colspan="3" id="admin-current-label" scope="colgroup">Valgt periode</th><th colspan="3" id="admin-prior-label" scope="colgroup">Året før</th></tr><tr><th scope="col">Totalt</th><th scope="col">PM</th><th scope="col">BM</th><th scope="col">Totalt</th><th scope="col">PM</th><th scope="col">BM</th></tr></thead><tbody id="admin-values"></tbody></table></div><div class="admin-actions"><button id="market-preview-button" onclick="applyMarketPreview()">Forhåndsvis på siden</button><button id="market-download-button" class="admin-primary" onclick="downloadMarketSite()">Last ned markedsandelsdata</button></div><p class="admin-warning">Forhåndsvisning gjelder bare denne nettleserfanen. For å oppdatere nettstedet for alle lesere må den nedlastede market_shares.json publiseres i data-mappen. Adminvisningen er ikke tilgangsbeskyttet av en server.</p></div></div><script id="inline-admin-script">
 /*!
 
 
@@ -1121,6 +1121,9 @@ async function readWorkbook(buffer){
 const adminNames=['Fremtind','Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand','KLP Skadeforsikring'];
 const adminAliases={Fremtind:['fremtind'],Gjensidige:['gjensidige'],Tryg:['tryg'],Sampo:['if skadeforsikring','if skade','if forsikring'],Frende:['frende forsikring','frende'],Protector:['protector','protector forsikring','protector forsikring asa'],Storebrand:['storebrand'],'KLP Skadeforsikring':['klp skadeforsikring','klp skadeforsikring as','klp']};
 let adminPeriod='',adminWorkbook=null,adminEdited=false,marketPreview=false,marketInitialLoad=null;
+let marketImportAttempt=0,marketImportState='idle';
+function setMarketImportState(state){marketImportState=state;for(const id of ['market-preview-button','market-download-button'])document.getElementById(id).disabled=state==='reading'||state==='error';}
+function resetMarketImport(){marketImportAttempt++;setMarketImportState('idle');}
 function marketPeriodOptions(selected=''){
  const select=document.getElementById('admin-market-period');
  const now=new Date(),n=now.getUTCFullYear()*4+Math.floor(now.getUTCMonth()/3);
@@ -1130,7 +1133,7 @@ function marketPeriodOptions(selected=''){
  select.value=selected||options[12];adminPeriod=select.value;
 }
 marketPeriodOptions();
-document.getElementById('admin-market-period').addEventListener('change',e=>{adminPeriod=e.target.value;adminWorkbook=null;document.getElementById('inline-excel').value='';adminInputs();document.getElementById('admin-status').textContent=adminPeriod===marketUpload.period?'Viser sist registrerte tall for perioden.':'Ny periode: registrer tall for begge år, eller importer Excel.';});
+document.getElementById('admin-market-period').addEventListener('change',e=>{adminPeriod=e.target.value;resetMarketImport();adminWorkbook=null;document.getElementById('inline-excel').value='';adminInputs();document.getElementById('admin-status').textContent=adminPeriod===marketUpload.period?'Viser sist registrerte tall for perioden.':'Ny periode: registrer tall for begge år, eller importer Excel.';});
 function admitMarketShares(data){
  if(data?.schema_version!==1||!/^Q[1-4] 20\d{2}$/.test(data.period||'')||data.prior_period!==data.period.replace(/\d{4}/,v=>String(Number(v)-1))||!['published_manual_snapshot','tab5_import'].includes(data.status)||typeof data.source!=='string')throw Error('Ugyldig markedsandelsperiode eller kilde');
  const nextAnalysis=data.analysis===undefined?marketUpload.analysis:FBMarketData.validate(data.analysis);
@@ -1199,8 +1202,9 @@ function parseMarketTab5(rows){
    if(norm(metrics[j])!=='markedsandel i prosent')continue;
    if(!group||columns[group])throw Error('Tvetydige markedsandelsoverskrifter i Tab5.');
    const byPeriod=new Map();
-   for(let k=j;k<dates.length;k++){
-    if(k!==j&&(norm(metrics[k])||groups[norm(header[k])]))break;
+   const shifted=j>=4&&tab5Period(dates[j-1])&&tab5Period(dates[j-1])===tab5Period(dates[j-4])&&!norm(metrics[j-1]);
+   const start=j-(shifted?1:0);
+   for(let k=start;k<Math.min(dates.length,start+3);k++){
     const period=tab5Period(dates[k]);
     if(!period)break;
     if(byPeriod.has(period))throw Error('Duplisert periode i Tab5: '+period);
@@ -1272,11 +1276,14 @@ function marketDataForExport(){
  const incoming=adminWorkbook?{...base,status:'tab5_import',source:'Finans Norge – Tab5 premiestatistikk',source_filename:adminWorkbook.filename,source_sha256:adminWorkbook.sha256,source_sheet:'Tab5'}:{...base,status:'published_manual_snapshot',source:'Finans Norge – premiestatistikk',source_note:'Manuelt registrert av eieren; ikke automatisk verifisert mot original Excel-fil.'};
  return FBMarketData.mergePublication(marketUpload.snapshot,incoming,adminWorkbook?.analysis||null);
 }
-function applyMarketPreview(){try{const importedPeriod=adminPeriod;const data=marketDataForExport();admitMarketShares(data);marketPreview=true;document.getElementById('admin-status').textContent='Forhåndsvisningen er oppdatert. '+(importedPeriod!==data.period?'Historikken er utvidet med '+importedPeriod+'. Gjeldende markedsandel er fortsatt '+data.period+'. ':'')+'Last ned datafilen for publisering.';show(current);closeMarketAdmin()}catch(e){document.getElementById('admin-status').textContent=e.message}}
-function downloadMarketSite(){try{const data=marketDataForExport();const blob=new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='market_shares.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);document.getElementById('admin-status').textContent='market_shares.json er lastet ned. Publiser filen i data-mappen.'}catch(e){document.getElementById('admin-status').textContent=e.message}}
-document.getElementById('inline-excel').addEventListener('change',async e=>{try{
+function applyMarketPreview(){if(marketImportState==='reading'||marketImportState==='error')return;try{const importedPeriod=adminPeriod;const data=marketDataForExport();admitMarketShares(data);marketPreview=true;document.getElementById('admin-status').textContent='Forhåndsvisningen er oppdatert. '+(importedPeriod!==data.period?'Historikken er utvidet med '+importedPeriod+'. Gjeldende markedsandel er fortsatt '+data.period+'. ':'')+'Last ned datafilen for publisering.';show(current);closeMarketAdmin()}catch(e){document.getElementById('admin-status').textContent=e.message}}
+function downloadMarketSite(){if(marketImportState==='reading'||marketImportState==='error')return;try{const data=marketDataForExport();const blob=new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='market_shares.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);document.getElementById('admin-status').textContent='market_shares.json er lastet ned. Publiser filen i data-mappen.'}catch(e){document.getElementById('admin-status').textContent=e.message}}
+document.getElementById('inline-excel').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
- const requestedPeriod=adminPeriod;
+ const attempt=++marketImportAttempt,requestedPeriod=adminPeriod;
+ adminWorkbook=null;setMarketImportState('reading');
+ document.getElementById('admin-status').textContent='Leser og kontrollerer '+file.name+' …';
+ try{
  const bytes=await file.arrayBuffer(),book=await readWorkbook(bytes);
  const sheet=book.SheetNames.find(n=>n.trim().toLowerCase()==='tab5');
  if(!sheet)throw Error('Fant ikke Tab5 i Excel-filen.');
@@ -1288,26 +1295,26 @@ document.getElementById('inline-excel').addEventListener('change',async e=>{try{
  if(analysis&&analysis.period!==result.period)throw Error('Produktanalysen og Tab5 har ulik rapportperiode.');
  const historical=Boolean(marketUpload.period&&FBMarketData.order(result.period)<FBMarketData.order(marketUpload.period));
  if(historical&&!analysis)throw Error('Historisk periode: last opp komplett Excel-fil med Tab5–16. Gjeldende markedsandeler beholdes.');
- if(requestedPeriod!==adminPeriod||document.getElementById('admin-overlay').hidden||e.target.files[0]!==file)throw Error('Åpne administrasjonen og velg periode før du importerer på nytt');
+ if(attempt!==marketImportAttempt||requestedPeriod!==adminPeriod||document.getElementById('admin-overlay').hidden||e.target.files[0]!==file)return;
  // Select the actual period from Tab5, not the period that happened to
  // be selected when the workbook was opened. Update only after validation.
  marketPeriodOptions(result.period);adminInputs();
  for(const input of document.querySelectorAll('#admin-values input'))input.value='';
  for(const [n,k,val,prev] of result.imported){adminInput(n,k,'current').value=val;adminInput(n,k,'prior').value=prev}
- adminWorkbook={filename:file.name,sha256,analysis};
+ adminWorkbook={filename:file.name,sha256,analysis};setMarketImportState('ready');
  const fmt=c=>['total','pm','bm'].map(k=>c[k]+'/'+adminNames.length).join(' · ');
- document.getElementById('admin-status').textContent='Tab5 lest: '+result.period+' mot '+result.priorPeriod+'. Totalt / PM / BM: '+fmt(result.counts.current)+' (valgt periode), '+fmt(result.counts.prior)+' (året før). '+(analysis?'Tab5–16 kontrollert: '+analysis.companies.length+' aktører, '+Object.keys(analysis.series).length+' produkt-/segmentserier. Historikken beholdes.':'Kun Tab5: markedsandelskortene oppdateres, analysehistorikken beholdes uendret.')+(historical?' Historisk import: gjeldende markedsandel '+marketUpload.period+' beholdes.':'')+' Kontroller verdiene før publisering.';
-}catch(err){document.getElementById('admin-status').textContent='Kunne ikke lese Excel: '+err.message}});
+ document.getElementById('admin-status').textContent='Tab5 lest: '+result.period+' mot '+result.priorPeriod+'. Totalt / PM / BM: '+fmt(result.counts.current)+' (valgt periode), '+fmt(result.counts.prior)+' (året før). '+(analysis?'Tab5–16 kontrollert: '+analysis.companies.length+' aktører, '+Object.keys(analysis.series).length+' produkt-/segmentserier. Historikken beholdes.':'Kun Tab5: markedsandelskortene oppdateres, analysehistorikken beholdes uendret.')+(historical?' Historisk import: gjeldende markedsandel '+marketUpload.period+' beholdes.':'')+(analysis?.source_notes?.length?' Kildemerknader ('+analysis.source_notes.length+'): '+analysis.source_notes.join(' '):'')+' Kontroller verdiene før publisering.';
+}catch(err){if(attempt!==marketImportAttempt)return;setMarketImportState('error');adminWorkbook=null;e.target.value='';document.getElementById('admin-status').textContent='Kunne ikke lese Excel: '+err.message+' (fil: '+file.name+'). Velg filen på nytt eller lukk vinduet. Ingen data er importert.'}});
 
-document.getElementById('admin-values').addEventListener('input',()=>{adminEdited=true;if(adminWorkbook?.analysis)document.getElementById('admin-status').textContent='Manuell endring: ny produktanalyse er ikke inkludert. Last opp den komplette Excel-filen på nytt for å oppdatere analysen.';adminWorkbook=null;});
+document.getElementById('admin-values').addEventListener('input',()=>{if(marketImportState==='reading'||marketImportState==='error')return;adminEdited=true;if(adminWorkbook?.analysis)document.getElementById('admin-status').textContent='Manuell endring: ny produktanalyse er ikke inkludert. Last opp den komplette Excel-filen på nytt for å oppdatere analysen.';adminWorkbook=null;});
 async function openMarketAdmin(){
  await marketInitialLoad;
  if(!document.getElementById('admin-overlay').hidden)return;
- adminWorkbook=null;document.getElementById('inline-excel').value='';marketPeriodOptions(marketUpload.period);adminInputs();
+ resetMarketImport();adminWorkbook=null;document.getElementById('inline-excel').value='';marketPeriodOptions(marketUpload.period);adminInputs();
  document.getElementById('admin-status').textContent=(marketPreview?'Forhåndsvisning aktiv: tidligere bekreftede importer er inkludert i eksporten. ':'')+'Gjeldende markedsandel: '+(marketUpload.period||'ingen')+'. Last opp hele Excel-filen. Eldre perioder legges kun i historikken. Manuell registrering oppdaterer kun gjeldende eller nyere kort.';
  document.getElementById('admin-overlay').hidden=false;document.getElementById('admin-market-period').focus();
 }
-function closeMarketAdmin(){document.getElementById('admin-overlay').hidden=true;document.getElementById('admin-entry').focus()}
+function closeMarketAdmin(){resetMarketImport();document.getElementById('admin-overlay').hidden=true;document.getElementById('admin-entry').focus()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('admin-overlay').hidden)closeMarketAdmin()});
 adminInputs();marketInitialLoad=refreshMarketShares();setInterval(refreshMarketShares,300000);
 if(new URLSearchParams(location.search).get('admin')==='1')openMarketAdmin();
