@@ -1,6 +1,6 @@
 # Historiske selskapsavgrensninger – skadeforsikring
 
-Ønsket visningsgrense: Q1 2018. Originalenes eventuelle eldre sammenligningskolonner bevares til kildekontroll, ikke som ekstra viste kvartaler. Historisk import før Q4 2023 er foreløpig en separat skrivebeskyttet kontroll. Produksjonsgrensen endres først når de eldre originalene er validert.
+Visningsgrense: Q1 2018. Originalenes eventuelle eldre sammenligningskolonner bevares til kildekontroll og referanseberegninger, ikke som ekstra viste kvartaler. Automatisk kildekontroll dekker alle kvartaler fra Q1 2018. Rapportert historikk er standard; «Fusjonsjustert historikk» er et separat valg, ikke en endring av originaldata.
 
 Dokumenterte selskapsendringer som må behandles ved valg av sammenligningsgrunnlag:
 
@@ -10,3 +10,9 @@ Dokumenterte selskapsendringer som må behandles ved valg av sammenligningsgrunn
 - Q4 2024: Eika Forsikring fusjonert inn i Fremtind 1. oktober 2024. Kilde: https://www.fremtind.no/fusjon-fremtind-og-eika-forsikring
 
 Fusjoner er ikke vanlige stavevarianter. Før en justert serie kan etableres, kontrolleres faktiske aktørnavn, produktomfang og historiske sammenligningskolonner i nyeste relevante originalfil. Rapportert serie bevares uendret. Ved mulig dobbelttelling eller ukjent omfang skal den fusjonsjusterte veksten ikke beregnes. Beregn sammenlignbar andel fra summerte premier og samme markedstotal; beregn snittpremie fra summerte premier og antall. Ikke summer prosentvekst eller snittpremier. Fusjonsdato alene dokumenterer ikke at en historisk selskapsrad er sammenlignbar.
+
+## Beregningsregel
+
+Før Q2 2022 inngår Codans separate positive portefølje i justert Tryg; før Q4 2024 inngår Eika i justert Fremtind. Etter fusjon skal eventuell separat rad være eksplisitt null i alle serier eller fraværende. En positiv restbestand gir sperret justert verdi inntil selskapsomfang er dokumentert.
+
+En retrospektiv 2018-kolonne som senere betegnes DNB Livsforsikring kan bare inngå i 2018 dersom hver premie- og antallsserie er identisk med den direkte 2018-originalens DNB Forsikring-rad. Dette er en kildebasert historisk omklassifisering, ikke en fusjon med DNB Liv. Fra Q1 2019 inngår aldri DNB Forsikring-restbestand eller DNB Liv i justert Fremtind. Separate Fremtind-/SpareBank 1-personrisikorader summeres der kilden dokumenterer oppsplittingen; samlet Fremtind og separat positiv personrisikorad kan ikke kombineres ukritisk. Premier og antall summeres før beregning. Andre aktører og I ALT beholdes. Uverifisert selskapsomfang gir manglende justert verdi. Samme visning gjelder alle analytiske kort, grafer, produktbidrag og periodefiltre.
