@@ -70,3 +70,5 @@
 /* Whole-history mode: keep long plots inside their cards at every viewport. */
 .ma-history-scroll{width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;padding:0 0 6px}
 .ma-history-scroll>div{width:100%}
+
+.ma-comparison-info{font-size:12px;color:#365665;margin:0 0 12px;overflow-wrap:anywhere}.ma-comparison-info p{margin:5px 0}.ma-comparison-info details{margin-top:5px}.ma-comparison-info summary{cursor:pointer}

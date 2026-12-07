@@ -25,6 +25,9 @@
  const order=p=>Number(String(p).slice(3))*4+Number(String(p)[1])-1;
  const validPeriod=p=>/^Q[1-4] 20\d{2}$/.test(p);
  const prior=p=>p.replace(/\d{4}/,y=>String(Number(y)-1));
+ // Quarter-on-quarter means the immediately preceding calendar quarter, never the last available observation.
+ const previousQuarter=p=>{const q=Number(p[1]),y=Number(p.slice(3));return q===1?'Q4 '+(y-1):'Q'+(q-1)+' '+y;};
+ const comparisonPeriod=(p,mode='yoy')=>mode==='qoq'?previousQuarter(p):prior(p);
  const group={totalt:'T',privat:'P','næring':'B',individuell:'I',kollektiv:'K'};
  const fmt=(v,d=1)=>num(v)?new Intl.NumberFormat('nb-NO',{minimumFractionDigits:d,maximumFractionDigits:d}).format(Math.abs(v)<1e-10?0:v):'—';
  const growth=(a,b)=>num(a)&&num(b)&&b>0?100*(a/b-1):null;
@@ -193,7 +196,8 @@
  }
  function snapshot(analysis,p){
   const all=(analysis?.snapshots||[]).filter(s=>s.periods.includes(p)).sort((a,b)=>order(b.period)-order(a.period));
-  return all.find(s=>s.period===p)||all[0]||null;
+  // A later reporting quarter is authoritative even for its historical columns.
+  return all[0]||null;
  }
  function value(s,tab,segment,p,company,metric='premium'){
   if(!s)return null;
@@ -242,30 +246,30 @@
   const a=value(s,tab,segment,p,c),b=value(s,tab,segment,p,'*');
   return display&&a===0?null:ratio(a,b);
  }
- function compare(s,tab,segment,p,c){
-  const q=prior(p),a=value(s,tab,segment,p,c),b=value(s,tab,segment,q,c),ma=value(s,tab,segment,p,'*'),mb=value(s,tab,segment,q,'*');
-  const v=value(s,tab,segment,p,c,'volume'),pv=value(s,tab,segment,q,c,'volume');
+ function compare(s,tab,segment,p,c,previous=s,q=prior(p)){
+  const a=value(s,tab,segment,p,c),b=value(previous,tab,segment,q,c),ma=value(s,tab,segment,p,'*'),mb=value(previous,tab,segment,q,'*');
+  const v=value(s,tab,segment,p,c,'volume'),pv=value(previous,tab,segment,q,c,'volume');
   const policy=hasPolicyCount(tab,segment);
   const avg=policy&&num(a)&&num(v)&&v>0?a*1000/v:null,oldAvg=policy&&num(b)&&num(pv)&&pv>0?b*1000/pv:null;
   const dc=diff(a,b);
-  return {premium:a,priorPremium:b,market:ma,priorMarket:mb,share:share(s,tab,segment,p,c),priorShare:share(s,tab,segment,q,c),
+  return {premium:a,priorPremium:b,market:ma,priorMarket:mb,share:share(s,tab,segment,p,c),priorShare:share(previous,tab,segment,q,c),
    shareChange:diff(ratio(a,ma),ratio(b,mb)),growth:growth(a,b),marketGrowth:growth(ma,mb),
    volume:v,priorVolume:pv,average:avg,volumeGrowth:policy?growth(v,pv):null,averageGrowth:growth(avg,oldAvg),change:dc};
  }
- function productChanges(s,tab,segment,p,c){
-  const parent=compare(s,tab,segment,p,c);
+ function productChanges(s,tab,segment,p,c,previous=s,q=prior(p)){
+  const parent=compare(s,tab,segment,p,c,previous,q);
   if(!num(parent.premium)||!num(parent.priorPremium))return null;
-  const children=PRODUCTS.filter(x=>x[3]===tab&&x[2].includes(segment)).map(([t,n])=>({name:n,value:compare(s,t,segment,p,c).change})).filter(x=>num(x.value));
+  const children=PRODUCTS.filter(x=>x[3]===tab&&x[2].includes(segment)).map(([t,n])=>({name:n,value:compare(s,t,segment,p,c,previous,q).change})).filter(x=>num(x.value));
   const residual=parent.change-children.reduce((sum,r)=>sum+r.value,0);
   if(!children.length||residual!==0)children.push({name:children.length?'Øvrig / ikke fordelt':'Netto endring',value:residual});
   return {start:parent.priorPremium,end:parent.premium,children};
  }
- function marketProducts(s,segment,p){
+ function marketProducts(s,segment,p,previous=s,q=prior(p)){
   return (['I','K'].includes(segment)?[10,12,13,14,9]:[6,8,9,15,5]).map(t=>{
    const a=t===9&&['P','B'].includes(segment)?s.marketPerson?.[segment]?.[s.periods.indexOf(p)]:value(s,t,segment,p,'*');
-   const b=t===9&&['P','B'].includes(segment)?s.marketPerson?.[segment]?.[s.periods.indexOf(prior(p))]:value(s,t,segment,prior(p),'*');
+   const b=t===9&&['P','B'].includes(segment)?previous?.marketPerson?.[segment]?.[previous.periods.indexOf(q)]:value(previous,t,segment,q,'*');
    return {tab:t,label:product(t)[1],premium:num(a)?a:null,priorPremium:num(b)?b:null,growth:growth(a,b)};
   }).filter(r=>num(r.premium));
  }
- return {PRODUCTS,SEGMENTS,VOLUME,POLICY_COUNTS,OTHER,otherMembers,groupValue,groupShare,groupedSnapshot,hasPolicyCount,product,volumeUnit,periodOf,validPeriod,order,prior,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,mergePublication,available,historyPeriods,snapshot,value,share,compare,productChanges,marketProducts};
+ return {PRODUCTS,SEGMENTS,VOLUME,POLICY_COUNTS,OTHER,otherMembers,groupValue,groupShare,groupedSnapshot,hasPolicyCount,product,volumeUnit,periodOf,validPeriod,order,prior,previousQuarter,comparisonPeriod,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,mergePublication,available,historyPeriods,snapshot,value,share,compare,productChanges,marketProducts};
 });

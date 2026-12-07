@@ -92,6 +92,16 @@ async function main(){
    await root.locator('.ma-reset').click();
    const history=root.locator('[data-ma-filter="history"]'),historyChart=root.locator('[data-ma-chart="history"]');
    verify(await history.inputValue()==='recent','default recent history');
+   const comparison=root.locator('[data-ma-filter="comparison"]');
+   verify(await comparison.inputValue()==='yoy','default annual comparison');
+   await comparison.selectOption('qoq');
+   const q=D.previousQuarter(latest.period);
+   verify(await root.getAttribute('data-comparison-period')===q,'immediate previous quarter selected');
+   verify((await root.locator('[data-ma-chart="change"] header').innerText()).includes(q),'change chart reference period');
+   verify((await root.locator('[data-ma-chart="market-growth"] .ma-legend').innerText()).includes('kvartal/kvartal'),'historical growth label switched');
+   if(!D.snapshot(data.analysis,q))verify((await root.locator('.ma-comparison-info').innerText()).includes('Mangler data for '+q),'missing exact quarter is explicit');
+   const cv=await viewport();verify(cv.doc<=cv.w+1&&cv.body<=cv.w+1&&cv.root<=cv.w+1,'comparison filter fits viewport');
+   await comparison.selectOption('yoy');
    const actualPeriods=D.historyPeriods(data.analysis,latest.period,'all');
    await history.selectOption('all');
    assert.deepEqual(await historyChart.locator('[data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),actualPeriods);checks++;
@@ -120,6 +130,15 @@ async function main(){
      await page.getByRole('button',{name:'Forhåndsvis på siden'}).click();await page.locator('#admin-overlay').waitFor({state:'hidden'});
      verify(await root.getAttribute('data-period')===latest.period,'historical import did not roll back analysis');
      verify(await page.evaluate(()=>marketUpload.period)===data.period,'company cards remain latest');
+     if(historical===D.previousQuarter(latest.period)){
+      await comparison.selectOption('qoq');
+      const old=D.snapshot(staged.analysis,historical),fresh=D.snapshot(staged.analysis,latest.period),expected=D.compare(fresh,5,'T',latest.period,'*',old,historical);
+      verify(await root.getAttribute('data-comparison-period')===historical,'import unlocks previous quarter');
+      verify(!(await root.locator('.ma-comparison-info').innerText()).includes('Mangler data'),'comparison now available');
+      verify((await root.locator('.ma-kpi').nth(1).innerText()).includes(D.fmt(expected.growth)+' %'),'market quarterly growth from separate source');
+      verify((await root.locator('[data-ma-chart="market-products"] .ma-legend').innerText()).includes(historical),'product comparison matches exact quarter');
+      await comparison.selectOption('yoy');
+     }
      await root.locator('[data-ma-filter="period"]').selectOption(historical);
      verify(await root.getAttribute('data-period')===historical,'historical import selectable');
      await root.locator('.ma-reset').click();

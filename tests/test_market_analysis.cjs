@@ -158,6 +158,50 @@ test('history range includes all imported dates when selected, sorted and dedupl
  assert.deepEqual(D.historyPeriods(archive,s.period,'all'),dates);
  assert.deepEqual(D.historyPeriods(archive,s.period,'recent'),dates.slice(-12));
  assert.deepEqual(D.historyPeriods(archive,'Q1 2024','all'),dates.filter(p=>D.order(p)<=D.order('Q1 2024')));
- assert.equal(D.snapshot(archive,'Q1 2024').period,'Q1 2024','Exact report period preferred to a newer comparison column');
+ assert.equal(D.snapshot(archive,'Q1 2024').period,'Q1 2026','Newest reporting quarter wins even over an exact report');
  assert.equal(new Set(dates).size,dates.length);
+});
+
+test('newest reporting period wins overlaps regardless of import order; no mixing of older rows',()=>{
+ const older=D.parseWorkbook(workbookFromSnapshot(s,'Q3 2025'),{filename:'older.xlsx',sha256:'d'.repeat(64)});
+ const newest=s;
+ for(const sequence of [[older,newest],[newest,older]]){
+  const a=sequence.reduce((archive,x)=>D.append(archive,x),null);
+  for(const q of ['Q3 2025','Q3 2024']){
+   assert.equal(D.snapshot(a,q),newest);
+   assert.notEqual(D.value(older,5,'T',q,'*'),D.value(newest,5,'T',q,'*'),'synthetic overlapping values actually differ');
+   assert.equal(D.value(D.snapshot(a,q),5,'T',q,'*'),D.value(newest,5,'T',q,'*'));
+  }
+  assert.equal(D.snapshot(a,'Q3 2023'),older);
+  assert.equal(D.available(a).length,4);
+  const noFallback=D.compare(D.snapshot(a,'Q3 2025'),5,'T','Q3 2025','*',D.snapshot(a,'Q3 2024'),'Q3 2024');
+  near(noFallback.growth,D.growth(D.value(newest,5,'T','Q3 2025','*'),D.value(newest,5,'T','Q3 2024','*')));
+  const oldest=D.compare(D.snapshot(a,'Q3 2024'),5,'T','Q3 2024','*',D.snapshot(a,'Q3 2023'),'Q3 2023');
+  near(oldest.growth,D.growth(D.value(newest,5,'T','Q3 2024','*'),D.value(older,5,'T','Q3 2023','*')));
+ }
+});
+test('quarter-on-quarter resolves both source files and missing exact quarters safely',()=>{
+ const previous=D.parseWorkbook(workbookFromSnapshot(s,'Q2 2026'),{filename:'q2.xlsx',sha256:'e'.repeat(64)});
+ const archive=D.append(D.append(null,s),previous),p='Q3 2026',q=D.comparisonPeriod(p,'qoq');
+ assert.equal(q,'Q2 2026');assert.equal(D.comparisonPeriod('Q1 2027','qoq'),'Q4 2026');assert.equal(D.comparisonPeriod('Q3 2026','yoy'),'Q3 2025');
+ for(const [tab,,segs] of D.PRODUCTS)for(const seg of segs){
+  const a=D.snapshot(archive,p),b=D.snapshot(archive,q);
+  for(const c of ['*','Fremtind']){
+   const r=D.compare(a,tab,seg,p,c,b,q),expected=D.growth(D.value(a,tab,seg,p,c),D.value(b,tab,seg,q,c));
+   assert.equal(r.growth,expected);
+   assert.equal(r.shareChange,D.diff(D.share(a,tab,seg,p,c,false),D.share(b,tab,seg,q,c,false)));
+   const w=D.productChanges(a,tab,seg,p,c,b,q);
+   assert.equal(w.start+w.children.reduce((sum,x)=>sum+x.value,0),w.end);
+   if(D.hasPolicyCount(tab,seg)&&r.growth!==null&&r.volumeGrowth!==null&&r.averageGrowth!==null)near((1+r.volumeGrowth/100)*(1+r.averageGrowth/100),1+r.growth/100);
+  }
+ }
+ const group=D.otherMembers(s,p),a=D.groupedSnapshot(s,group),b=D.groupedSnapshot(previous,group);
+ assert.equal(D.compare(a,5,'T',p,D.OTHER,b,q).growth,D.growth(D.groupValue(s,5,'T',p,group),D.groupValue(previous,5,'T',q,group)));
+ const missing=D.compare(s,6,'T',p,'Fremtind',null,q);
+ for(const k of ['growth','shareChange','marketGrowth','volumeGrowth','averageGrowth','change','priorPremium'])assert.equal(missing[k],null,k);
+ assert.equal(D.productChanges(s,5,'T',p,'*',null,q),null);
+ assert.ok(D.marketProducts(s,'T',p,null,q).every(r=>r.growth===null));
+ const person=D.marketProducts(s,'P',p,previous,q).find(r=>r.tab===9);
+ assert.equal(person.growth,D.growth(s.marketPerson.P[2],previous.marketPerson.P[2]));
+ assert.ok(D.available(archive).includes('Q2 2025'));
 });
