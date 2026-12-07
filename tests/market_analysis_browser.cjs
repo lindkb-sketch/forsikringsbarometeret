@@ -119,7 +119,7 @@ async function main(){
     for(const historical of oldPeriods){
      const older=workbookFromSnapshot(latest,historical,{shift:true});
      if(historical==='Q2 2026'){
-      for(const row of older.Sheets.Tab10.filter(r=>r[0]==='Fremtind')){verify(row[16]>0,'positive underlying Q2 collective fixture');row[19]='-   ';}
+      for(const row of older.Sheets.Tab10.filter(r=>r[0]==='Fremtind')){verify(row[18]>0,'positive underlying Q2 collective fixture');row[21]='-   ';}
       older.Sheets.Tab11.find(r=>r[0]==='Fremtind')[0]='Fremtind Skadeforsikring';
      }
      const payload=await zip(page,older);
