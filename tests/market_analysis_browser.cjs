@@ -204,6 +204,12 @@ async function main(){
     assert.deepEqual(JSON.parse(await fs.readFile(await (await dl).path(),'utf8')),exported);checks++;
     await page.getByRole('button',{name:'Forhåndsvis på siden'}).click();await page.locator('#admin-overlay').waitFor({state:'hidden'});
     await root.waitFor();verify(await root.getAttribute('data-period')===future,'preview new quarter');
+    await page.evaluate(()=>show('Fremtind',true));
+    const futureCard=page.locator('.market-card').first();
+    verify((await futureCard.innerText()).includes(future),'company card follows new market quarter');
+    for(const v of [exported.shares.Fremtind,exported.segments.Fremtind.pm,exported.segments.Fremtind.bm])if(v)verify((await futureCard.innerText()).includes(v),'company card follows new market share');
+    await page.evaluate(()=>show('market',true));await root.waitFor();
+    verify(await root.getAttribute('data-period')===future,'latest market period after returning from company page');
     await root.locator('[data-ma-filter="period"]').selectOption(latest.period);verify(await root.getAttribute('data-period')===latest.period,'historical view retained');
     // Reject an incomplete multi-tab upload before it changes the fields.
     await page.evaluate(()=>openMarketAdmin());await page.locator('#admin-overlay').waitFor({state:'visible'});

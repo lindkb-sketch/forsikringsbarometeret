@@ -128,6 +128,7 @@ async function main(){
   }
   await page.evaluate(()=>{location.hash='metode'});
   await page.waitForFunction(()=>document.querySelector('#nav-methodology.active')&&document.querySelector('#metode'));
+  await page.waitForFunction(()=>marketUpload.snapshot);
   const entry=page.locator('#admin-entry');
   assert.equal(await entry.isVisible(),snapshot.publication_mode!=='automatic','Manual sidebar entry follows verified automatic publication');
   await openAdmin(page);
