@@ -1202,8 +1202,9 @@ function parseMarketTab5(rows){
    if(norm(metrics[j])!=='markedsandel i prosent')continue;
    if(!group||columns[group])throw Error('Tvetydige markedsandelsoverskrifter i Tab5.');
    const byPeriod=new Map();
-   for(let k=j;k<dates.length;k++){
-    if(k!==j&&(norm(metrics[k])||groups[norm(header[k])]))break;
+   const shifted=j>=4&&tab5Period(dates[j-1])&&tab5Period(dates[j-1])===tab5Period(dates[j-4])&&!norm(metrics[j-1]);
+   const start=j-(shifted?1:0);
+   for(let k=start;k<Math.min(dates.length,start+3);k++){
     const period=tab5Period(dates[k]);
     if(!period)break;
     if(byPeriod.has(period))throw Error('Duplisert periode i Tab5: '+period);

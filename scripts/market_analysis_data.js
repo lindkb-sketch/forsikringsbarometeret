@@ -21,9 +21,11 @@
  const volumeUnit=tab=>tab===7?'trafikkforsikring':tab>=9&&tab<=14?'forsikret':'forsikring';
  const product=tab=>PRODUCTS.find(p=>p[0]===Number(tab));
  const norm=v=>String(v??'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
- // Explicit, verified spelling variation used by Finans Norge (Tab11 in Q2 2026).
- const companyName=v=>norm(v)==='fremtind skadeforsikring'?'Fremtind':String(v??'').trim();
- const companyKey=v=>norm(companyName(v));
+ // Keep the Tab5 corporate scope. Only verified spelling/name changes are
+ // normalized across workbooks; other aliases are for matching tables within
+ // one workbook, not for merging distinct historical corporate scopes.
+ const companyName=v=>({'egro forsikring':'ERGO Forsikring','jernbanepersonalets forsikring':'JBF Forsikring Gjensidig'}[norm(v)]||String(v??'').trim());
+ const companyKey=v=>({'fremtind skadeforsikring':'fremtind','storebrand (inkl. ergo international ag)':'storebrand','storebrand (ergo international ag)':'storebrand'}[norm(companyName(v))]||norm(companyName(v)));
  const num=v=>typeof v==='number'&&Number.isFinite(v);
  const order=p=>Number(String(p).slice(3))*4+Number(String(p)[1])-1;
  const validPeriod=p=>/^Q[1-4] 20\d{2}$/.test(p);
@@ -46,14 +48,16 @@
   }
   return [3,6,9,12].includes(m)&&d===new Date(Date.UTC(y,m,0)).getUTCDate()?'Q'+m/3+' '+y:null;
  }
- function integer(v,where){
-  if(typeof v==='string'&&/^\d+$/.test(v.trim()))v=Number(v.trim());
-  if(!Number.isSafeInteger(v)||v<0)throw Error(where+': mangler gyldig bestandstall');
+ const validStock=(v,kind)=>num(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER&&(kind==='premium'||Number.isSafeInteger(v));
+ const equalStock=(a,b,kind)=>kind==='premium'?Math.abs(a-b)<=0.000001:a===b;
+ function stock(v,where,kind='volume'){
+  if(typeof v==='string'&&/^\d+(?:[.,]\d+)?$/.test(v.trim()))v=Number(v.trim().replace(',','.'));
+  if(!validStock(v,kind))throw Error(where+': mangler gyldig bestandstall');
   return v;
  }
- function checkArray(a,n,where){
-  if(!Array.isArray(a)||a.length!==n*3||!a.every(v=>Number.isSafeInteger(v)&&v>=0))throw Error(where+': ugyldig dataserie');
-  for(let j=0;j<3;j++)if(a[j]!==a.slice(3+j).filter((_,i)=>i%3===0).reduce((s,x)=>s+x,0))throw Error(where+': selskapsrader avviker fra I ALT');
+ function checkArray(a,n,where,kind='volume'){
+  if(!Array.isArray(a)||a.length!==n*3||!a.every(v=>validStock(v,kind)))throw Error(where+': ugyldig dataserie');
+  for(let j=0;j<3;j++)if(!equalStock(a[j],a.slice(3+j).filter((_,i)=>i%3===0).reduce((s,x)=>s+x,0),kind))throw Error(where+': selskapsrader avviker fra I ALT');
  }
  function validateSnapshot(s){
   if(!s||!validPeriod(s.period)||!Array.isArray(s.periods)||s.periods.length!==3||
@@ -66,15 +70,15 @@
   if(!s.series||Object.keys(s.series).length!==keys.length||keys.some(k=>!s.series[k]))throw Error('Mangler produkt-/segmentserier i Tab5–16');
   for(const [k,v] of Object.entries(s.series)){
    const tab=Number(k.slice(0,-1)),segment=k.slice(-1);
-   checkArray(v.premium,s.companies.length+1,k+' bestandspremie');
+   checkArray(v.premium,s.companies.length+1,k+' bestandspremie','premium');
    const shouldVolume=(VOLUME[tab]||'').includes(segment);
    if(shouldVolume!==Boolean(v.volume))throw Error(k+': antall må samsvare med kildens enhet');
    if(v.volume)checkArray(v.volume,s.companies.length+1,k+' antall');
   }
   if(s.source_notes!==undefined&&(!Array.isArray(s.source_notes)||s.source_notes.some(n=>typeof n!=='string'||!n.trim())))throw Error('Ugyldige kildemerknader');
   if(s.marketPerson){
-   for(const k of ['P','B'])if(!Array.isArray(s.marketPerson[k])||s.marketPerson[k].length!==3||s.marketPerson[k].some(v=>v!==null&&(!Number.isSafeInteger(v)||v<0)))throw Error('Tab3: ugyldig personmarked');
-   for(let j=0;j<3;j++){const a=s.marketPerson.P[j],b=s.marketPerson.B[j];if(num(a)&&num(b)&&a+b!==s.series['9T'].premium[j])throw Error('Tab3: personmarked avviker fra Tab9 total');}
+   for(const k of ['P','B'])if(!Array.isArray(s.marketPerson[k])||s.marketPerson[k].length!==3||s.marketPerson[k].some(v=>v!==null&&!validStock(v,'premium')))throw Error('Tab3: ugyldig personmarked');
+   for(let j=0;j<3;j++){const a=s.marketPerson.P[j],b=s.marketPerson.B[j];if(num(a)&&num(b)&&!equalStock(a+b,s.series['9T'].premium[j],'premium'))throw Error('Tab3: personmarked avviker fra Tab9 total');}
   }
   return s;
  }
@@ -94,13 +98,17 @@
    const isVolume=['antall forsikringer','antall trafikkforsikringer','antall forsikrede'].includes(label);
    const isExposure=label.startsWith('forsikringssum');
    if(!(kind==='premium'?isPremium:isVolume||isExposure))continue;
-   const ps=[];let k=j;
-   while(k<dates.length&&periodOf(dates[k])&&(k===j||!norm(metrics[k])))ps.push({p:periodOf(dates[k]),col:k++});
-   if(!ps.length||norm(metrics[k])!=='markedsandel i prosent')throw Error('Tab'+tab+': ukjent kolonneoppsett');
-   const shares=[];for(let x=k;x<dates.length&&periodOf(dates[x])&&(x===k||!norm(metrics[x]));x++)shares.push({p:periodOf(dates[x]),col:x});
+   // Original files through Q1 2026 place both metric headings one column
+   // into their three-date block. Newer files place them at its start.
+   const shifted=j>1&&periodOf(dates[j-1])&&!norm(metrics[j-1])&&periodOf(dates[j+2])===periodOf(dates[j-1]);
+   const start=j-(shifted?1:0),k=start+3;
+   if(norm(metrics[k+(shifted?1:0)])!=='markedsandel i prosent')throw Error('Tab'+tab+': ukjent kolonneoppsett');
+   const ps=[],shares=[];
+   for(let x=start;x<k;x++)if(periodOf(dates[x]))ps.push({p:periodOf(dates[x]),col:x});
+   for(let x=k;x<k+3;x++)if(periodOf(dates[x]))shares.push({p:periodOf(dates[x]),col:x});
    if(ps.length!==3||shares.length!==3||new Set(ps.map(a=>a.p)).size!==3||ps.some(a=>!shares.some(b=>b.p===a.p)))throw Error('Tab'+tab+': manglende samsvar mellom tre perioder');
-   const labels=heading.slice(j,k+shares.length).map(norm).map(x=>group[x]).filter(Boolean);
-   const segment=labels.length?labels[0]:j===1?'T':null;
+   const labels=heading.slice(start,k+shares.length).map(norm).map(x=>group[x]).filter(Boolean);
+   const segment=labels.length?labels[0]:start===1?'T':null;
    if(!segment||labels.some(x=>x!==segment)||groups.some(x=>x.segment===segment))throw Error('Tab'+tab+': tvetydig segment');
    if(isExposure){if(tab!==8||segment!=='B')throw Error('Tab'+tab+': forsikringssum er ikke antall');continue;}
    if(kind==='volume'){
@@ -140,7 +148,7 @@
    for(const [kind,t] of tables){
     if(!names.length)names.push(...[...t.records.values()].map(r=>r.name));
     if(t.records.size!==names.length||names.some(n=>!t.records.has(companyKey(n))))throw Error('Tab'+tab+': aktørlisten avviker fra Tab5');
-    for(const {name,originalName} of t.records.values())if(name!==originalName)notes.add('Tab'+tab+': «'+originalName+'» er samme aktør som «'+name+'».');
+    for(const n of names){const row=t.records.get(companyKey(n));if(row.originalName!==n)notes.add('Tab'+tab+': «'+row.originalName+'» er samme aktør som «'+n+'» i denne filen.');}
     for(const g of t.groups){
      const ps=g.ps.map(x=>x.p).sort((a,b)=>order(a)-order(b));
      if(!periods)periods=ps;
@@ -149,14 +157,20 @@
      for(let i=0;i<all.length;i++)for(const p of periods){
       const col=g.ps.find(x=>x.p===p).col,sc=g.shares.find(x=>x.p===p).col;
       const row=all[i],where='Tab'+tab+' '+g.segment+' '+String(row[0])+' '+p;
-      const v=integer(row[col],where),total=integer(t.total[col],where+' I ALT'),reported=row[sc];
+      const v=stock(row[col],where,kind),total=stock(t.total[col],where+' I ALT',kind),reported=row[sc];
       const expectedShare=ratio(v,total),parsed=typeof reported==='string'&&/^\d+(?:[.,]\d+)?$/.test(reported.trim())?Number(reported.replace(',','.')):reported;
       if(v===0){if(!(parsed==null||parsed===''||parsed===0||/^[-–—]$/.test(String(parsed).trim())))throw Error(where+': markedsandel avviker fra null bestand');}
-      else if(i>0&&/^[-–—]$/.test(String(parsed).trim())&&num(expectedShare)){
-       // A dash is not a reported zero. Retain the verified underlying value,
-       // derive the share from I ALT, and explicitly record the source omission.
-       notes.add(where+' ('+(kind==='premium'?'bestandspremie':'antall')+'): markedsandel mangler i kilden (tankestrek); beregnet fra rapportert bestand og I ALT.');
-      }else if(!num(parsed)||!num(expectedShare)||Math.abs(parsed-expectedShare)>0.000001)throw Error(where+': markedsandel avviker fra bestand');
+      else if(i>0&&(parsed===''||/^[-–—]$/.test(String(parsed).trim()))&&num(expectedShare)){
+       // An explicit blank/dash is not a reported zero. The source stock and
+       // market total must still reconcile; mark the share as derived.
+       notes.add(where+' ('+(kind==='premium'?'bestandspremie':'antall')+'): markedsandel mangler i kilden; beregnet fra rapportert bestand og I ALT.');
+      }else if(!num(parsed)||!num(expectedShare)||Math.abs(parsed-expectedShare)>0.000001){
+       // Accept only a mathematically correct rounding to one decimal;
+       // never accept arbitrary numerical deviations.
+       if(i>0&&num(parsed)&&num(expectedShare)&&parsed>=0&&parsed<=100&&Math.abs(parsed-Math.round(expectedShare*10)/10)<=1e-9)
+        notes.add(where+' ('+(kind==='premium'?'bestandspremie':'antall')+'): rapportert andel avrundet til én desimal; fullpresis andel beregnet fra bestand.');
+       else throw Error(where+': markedsandel avviker fra bestand');
+      }
       values.push(v);
      }
      const key=tab+g.segment;series[key]??={};series[key][kind]=values;
@@ -174,7 +188,7 @@
     for(let j=1;j<m.length;j++)if(norm(m[j])==='bestandspremie i 1000 kr'){
      const g=h.slice(j,j+3).map(norm).map(x=>group[x]).find(Boolean);
      if(!['P','B'].includes(g))continue;
-     for(let c=j;c<j+2;c++){const p=periodOf(d[c]),index=periods.indexOf(p);if(index>=0)marketPerson[g][index]=integer(row[c],'Tab3 '+g+' '+p);}
+     for(let c=j;c<j+2;c++){const p=periodOf(d[c]),index=periods.indexOf(p);if(index>=0)marketPerson[g][index]=stock(row[c],'Tab3 '+g+' '+p,'premium');}
     }
     if(marketPerson.P.some(num)&&marketPerson.B.some(num))s.marketPerson=marketPerson;
    }

@@ -224,7 +224,37 @@ test('original Q2 layout: explicit missing shares and known Fremtind spelling',(
  assert.equal(imported.source_notes.filter(n=>n.includes('Tab10 K')&&n.includes('Q2 2025')).length,2);
  assert.ok(D.share(imported,10,'K','Q2 2025','Fremtind')>0);
  targets[0][19]=0;assert.throws(()=>D.parseWorkbook(book,meta),/markedsandel avviker fra bestand/);
- targets[0][19]='';assert.throws(()=>D.parseWorkbook(book,meta),/markedsandel avviker fra bestand/);
+ targets[0][19]='';assert.equal(D.parseWorkbook(book,meta).source_notes.length,3);
+ targets[0][19]=undefined;assert.throws(()=>D.parseWorkbook(book,meta),/markedsandel avviker fra bestand/);
  targets[0][19]='-   ';targets[0][16]+=1;assert.throws(()=>D.parseWorkbook(book,meta),/I ALT/);
  targets[0][16]-=1;names[0][0]='Ukjent selskap';assert.throws(()=>D.parseWorkbook(book,meta),/aktørlisten avviker/);
+});
+
+test('original older layout supports shifted headers, fractional premiums, documented omissions, rounding and scoped names',()=>{
+ const src=structuredClone(s);
+ const actor=src.companies.indexOf('Fremtind')+1;
+ src.series['5T'].premium[2]+=0.25;src.series['5T'].premium[actor*3+2]+=0.25;
+ const book=workbookFromSnapshot(src,'Q1 2025');
+ // Both three-column metric headings were centered in the original old files.
+ for(const name of book.SheetNames.filter(n=>/^Tab(?:[5-9]|1[0-6])$/.test(n))){
+  const rows=book.Sheets[name];
+  for(let i=2;i<rows.length;i++)if(rows[i][0]==='Selskap'){
+   const m=rows[i-1];for(let j=m.length-1;j>=1;j--)if(m[j]){m[j+1]=m[j];m[j]='';}
+  }
+ }
+ const accident=book.Sheets.Tab10.filter(r=>r[0]==='Fremtind');
+ accident[0][20]=Math.round(accident[0][20]*10)/10;
+ accident[1][19]='';
+ // A differently scoped Tab5 row must not be renamed to an unscoped actor.
+ for(const name of book.SheetNames.filter(n=>/^Tab(?:[5-9]|1[0-6])$/.test(n)))
+  for(const row of book.Sheets[name])if(row[0]==='Storebrand'&&name==='Tab5')row[0]='Storebrand (inkl. ERGO International AG)';
+ const parsed=D.parseWorkbook(book,meta);
+ assert.deepEqual(parsed.series,src.series);
+ assert.ok(parsed.companies.includes('Storebrand (inkl. ERGO International AG)'));
+ assert.ok(!parsed.companies.includes('Storebrand'));
+ assert.ok(parsed.source_notes.some(n=>n.includes('markedsandel mangler')));
+ assert.ok(parsed.source_notes.some(n=>n.includes('avrundet')));
+ assert.ok(parsed.source_notes.some(n=>n.includes('ERGO International AG')));
+ assert.equal(D.value(parsed,5,'T','Q1 2025','*'),src.series['5T'].premium[2]);
+ accident[0][20]=99.9;assert.throws(()=>D.parseWorkbook(book,meta),/markedsandel avviker/);
 });
