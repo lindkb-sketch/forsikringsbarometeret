@@ -78,7 +78,14 @@ def discover(html, base_url=CATALOG):
     parser.feed(html)
     found = {}
     for href, text in parser.links:
-        if not PATTERN.search(text) and not PATTERN.search(unquote(href)):
+        label = PATTERN.search(text)
+        named = PATTERN.search(unquote(href))
+        if not label and not named:
+            continue
+        # Exclude older archive entries before applying the modern XLSX
+        # naming contract (some have suffixes, old extensions or typos).
+        # A modern label still has to match its own file and official host.
+        if all(int(m[1]) * 4 + int(m[2]) - 1 < MIN_PERIOD for m in (label, named) if m):
             continue
         url = urljoin(base_url, href)
         # Never follow annual statistics, claims files, other domains, or

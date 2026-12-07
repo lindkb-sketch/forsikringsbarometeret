@@ -16,6 +16,8 @@ class DiscoveryTests(unittest.TestCase):
     def test_official_catalog_and_future_quarter(self):
         html = "".join(link(k % 4 + 1, k // 4) for k in range(f.MIN_PERIOD, 2026 * 4 + 4))
         html += '<a href="/skadestatistikken_2026q4.xlsx">skadestatistikken_2026q4</a>'
+        html += '<a href="/siteassets/statistikk-og-analyse/skadeforsikring---statistikk/premiestatistikk/3.-kvartal/premiestatistikken_2016q32.xlsx">premiestatistikken_2016q3</a>'
+        html += '<a href="/old/premiestatistikken_2013q1.xls">premiestatistikken_2013q1</a>'
         result = f.discover(html)
         self.assertEqual(len(result), 13)
         self.assertIn("Q4 2026", result)
