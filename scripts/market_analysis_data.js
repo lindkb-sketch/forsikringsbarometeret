@@ -379,10 +379,22 @@
      // explicitly combined source agrees in every reported stock series.
      const proof=analysis?.snapshots.some(old=>{
       const names=matches(old,['storebrand (inkl. danica)']);
-      return names.length===1&&sameHistoricalRow(s,store[0],old,names[0],p);
+      if(names.length===1&&sameHistoricalRow(s,store[0],old,names[0],p))return true;
+      // Some newer originals revised the product allocation of the
+      // explicitly combined row. Exact sum of the original separate
+      // Storebrand/Danica rows is equally strong identity evidence.
+      const parts=[...matches(old,['storebrand']),...matches(old,['danica'])];
+      if(parts.length!==2||!matches(old,['storebrand']).length||!matches(old,['danica']).length||!eligible(old,p))return false;
+      return Object.entries(s.series).every(([key,series])=>['premium','volume'].every(metric=>{
+       if(Boolean(series[metric])!==Boolean(old.series[key]?.[metric]))return false;
+       if(!series[metric])return true;
+       const tab=Number(key.slice(0,-1)),segment=key.slice(-1);
+       const x=value(s,tab,segment,p,store[0],metric),y=groupValue(old,tab,segment,p,parts,metric);
+       return num(x)&&num(y)&&equalStock(x,y,metric);
+      }));
      });
      if(!proof)storeProblems.push('historisk Danica-omfang kan ikke identifiseres');
-     else storeNotes.push('Historisk samlet Storebrand/Danica-rad bekreftet i alle premie- og antallsserier mot eksplisitt samlet kilde.');
+     else storeNotes.push('Historisk samlet Storebrand/Danica-rad bekreftet i alle premie- og antallsserier mot eksplisitt samlet kilde eller summen av originale separate rader.');
     }
     if(order(p)>=order('Q1 2023')&&danica.some(c=>!zeroRow(s,p,c)))storeProblems.push('positiv separat Danica etter fusjon må kontrolleres');
    }
