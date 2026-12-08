@@ -85,14 +85,14 @@
   const ps=timePoints(analysis,p),all=D.historyPeriods(analysis,p,'all');
   return 'Viser '+ps.length+' av '+all.length+' observasjoner'+(ps.length?' · '+ps[0]+'–'+ps.at(-1):'');
  }
- // The line and column charts share exactly the same actors, dates and source snapshots.
+ // The comparison line uses the existing actor cohort and validated historical sources.
  function historySeries(analysis,s,tab,segment,p,c){
   const periods=timePoints(analysis,p);
   const ranked=s.companies.filter(name=>name!==D.OTHER).map(name=>({name,v:D.share(s,tab,segment,p,name)})).filter(r=>num(r.v)).sort((a,b)=>b.v-a.v);
   const companies=(state.display==='grouped'?ranked:ranked.slice(0,5)).map(r=>r.name);
   if(c!=='*'&&c!==D.OTHER&&!companies.includes(c))companies.push(c);
   const sources=periods.map(q=>sourceFor(analysis,q));
-  const series=companies.map(name=>({name,values:periods.map((q,i)=>D.share(sources[i],tab,segment,q,name)),premiums:periods.map((q,i)=>D.value(sources[i],tab,segment,q,name))}));
+  const series=companies.map(name=>({name,values:periods.map((q,i)=>D.share(sources[i],tab,segment,q,name))}));
   return {periods,companies,series};
  }
  function historyScopeNote(periods,companies){
@@ -117,44 +117,71 @@
  function historyTable(periods,series){
   return '<details class="ma-details"><summary>Se verdier</summary><div class="ma-scroll"><table><thead><tr><th>Selskap</th>'+periods.map(p=>'<th data-ma-history-period="'+esc(p)+'">'+esc(p)+'</th>').join('')+'</tr></thead><tbody>'+series.map(s=>'<tr data-ma-history-actor="'+esc(s.name)+'"><th>'+esc(short(s.name))+'</th>'+s.values.map(v=>'<td>'+esc(pct(v))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>';
  }
- function historyBars(s,c,{periods,companies,series}){
-  if(!periods.length||!companies.length)return empty();
-  // Two aligned panels of grouped columns, each with its own zero-based axis.
-  const d=dimensions(410,true),l=67,r=22,h=410,panelHeight=145,shareBase=174,premiumBase=368;
+ // One selected scope and one premium column per quarter. Both levels and comparisons
+ // use the same validated source selection as the other market analysis panels.
+ function selectedHistory(analysis,tab,segment,p,c,members){
+  return timePoints(analysis,p).map(q=>{
+   const prior=comparisonPeriod(q),s=sourceFor(analysis,q),before=sourceFor(analysis,prior);
+   const current=c===D.OTHER?D.groupValue(s,tab,segment,q,members):D.value(s,tab,segment,q,c);
+   const old=c===D.OTHER?D.groupValue(before,tab,segment,prior,members):D.value(before,tab,segment,prior,c);
+   const ratio=D.ratio(current,D.value(s,tab,segment,q,'*')),oldRatio=D.ratio(old,D.value(before,tab,segment,prior,'*'));
+   return {q,prior,premium:current,share:current===0?null:ratio,shareChange:D.diff(ratio,oldRatio),growth:D.growth(current,old)};
+  });
+ }
+ function historyBars(analysis,tab,segment,p,c,members,companyColor){
+  const points=selectedHistory(analysis,tab,segment,p,c,members),periods=points.map(a=>a.q),label=short(c);
+  if(!points.length)return empty();
+  const d=dimensions(370,true),l=120,r=24,h=370,base=256,plotHeight=205;
   const slots=D.order(periods.at(-1))-D.order(periods[0])+1;
-  const w=Math.max(d.w,l+r+slots*Math.max(66,companies.length*13+18)),right=w-r,step=(right-l)/slots;
-  const x=i=>l+step*(D.order(periods[i])-D.order(periods[0])+.5);
-  const bar=Math.min(22,(step-14)/companies.length),groupWidth=bar*companies.length;
-  const niceStep=max=>{if(!(max>0))return 1;const target=max/4,magnitude=10**Math.floor(Math.log10(target));return magnitude*[1,2,2.5,5,10].find(k=>k*magnitude>=target);};
-  const premiumMax=Math.max(0,...series.flatMap(a=>a.premiums.filter(num)));
-  const divisor=premiumMax>=1e6?1e6:premiumMax>=1000?1000:1,unit=divisor===1e6?'mrd. kr':divisor===1000?'mill. kr':'1 000 kr';
-  const shareStep=niceStep(Math.max(0,...series.flatMap(a=>a.values.filter(num)))),premiumStep=niceStep(premiumMax/divisor);
-  const precision=step=>Math.min(6,Math.max(0,-Math.floor(Math.log10(step))+1));
-  const premiumText=v=>!num(v)?'—':v===0?'0 kr':v>=1e6?f(v/1e6,2)+' mrd. kr':v>=1000?f(v/1000,2)+' mill. kr':f(v,2)+' tusen kr';
-  const y=(v,base,axisStep)=>base-panelHeight*v/(4*axisStep);
-  let out=tx(l,15,'Markedsandel (%)','start','class="ma-axis-title"')+tx(l,209,'Bestandspremie ('+unit+')','start','class="ma-axis-title"');
-  for(const [base,axisStep,suffix] of [[shareBase,shareStep,' %'],[premiumBase,premiumStep,'']]){
-   for(let i=0;i<=4;i++){const v=i*axisStep,yy=y(v,base,axisStep);out+=line(l,yy,right,yy,'class="ma-gridline"')+tx(l-7,yy+4,f(v,precision(axisStep)).replace(/,0+$/,'')+suffix,'end');}
+  // Every quarter and both comparison values remain readable, including on phones.
+  const w=Math.max(d.w,l+r+slots*79),right=w-r,step=(right-l)/slots;
+  const x=q=>l+step*(D.order(q)-D.order(periods[0])+.5),bar=Math.min(53,step-18);
+  const max=Math.max(0,...points.map(a=>num(a.premium)?a.premium:0));
+  const divisor=max>=1e6?1e6:max>=1000?1000:1,unit=divisor===1e6?'mrd. kr':divisor===1000?'mill. kr':'1 000 kr';
+  const scaledMax=max/divisor,rawStep=scaledMax>0?scaledMax/4:1,magnitude=10**Math.floor(Math.log10(rawStep)),axisStep=magnitude*([1,2,2.5,5,10].find(k=>k*magnitude>=rawStep)||10);
+  const axisTop=axisStep*4,y=v=>base-plotHeight*v/axisTop;
+  const axisPrecision=Math.min(6,Math.max(0,-Math.floor(Math.log10(axisStep))+1));
+  const shareText=v=>num(v)?D.fmt(v,2)+' %':'—';
+  const premiumNumber=v=>num(v)?D.fmt(v/divisor,2):'—';
+  const premiumText=v=>num(v)?premiumNumber(v)+' '+unit:'—';
+  const compareName=state.comparison==='qoq'?'Forrige kvartal':'Samme kvartal i fjor';
+  const years=[...new Set(periods.map(q=>q.slice(3)))];
+  const baseColor=companyColor||'#2376a5',rgb=baseColor.slice(1).match(/../g).map(x=>parseInt(x,16));
+  const shadeIndex=q=>years.length===1?1:years.indexOf(q.slice(3))/(years.length-1);
+  const rgbFor=q=>rgb.map(v=>Math.round(v*(.35+.65*shadeIndex(q))+255*(.65-.65*shadeIndex(q))));
+  const color=q=>'#'+rgbFor(q).map(v=>v.toString(16).padStart(2,'0')).join('');
+  const textColor=q=>{const v=rgbFor(q).map(n=>{const s=n/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4;});return .2126*v[0]+.7152*v[1]+.0722*v[2]>.19?'#173447':'#ffffff';};
+  let out=tx(l,16,'Bestandspremie ('+unit+')','start','class="ma-axis-title"');
+  for(let i=0;i<=4;i++){
+   const v=axisStep*i,yy=y(v);
+   out+=line(l,yy,right,yy,'class="ma-gridline"')+tx(l-8,yy+4,D.fmt(v,axisPrecision).replace(/,0+$/,''),'end');
   }
-  for(const [j,a] of series.entries()){
-   const color=colorFor(s,a.name),strong=a.name===c;
-   for(const [i,p] of periods.entries()){
-    const share=a.values[i],premium=a.premiums[i],xx=x(i)-groupWidth/2+j*bar+1;
-    const label=short(a.name)+' · '+p+' · Markedsandel: '+pct(share)+' · Bestandspremie: '+premiumText(premium);
-    for(const [metric,v,scaled,base,axisStep] of [['share',share,share,shareBase,shareStep],['premium',premium,premium/divisor,premiumBase,premiumStep]]){
-     if(!num(v))continue;
-     const yy=y(scaled,base,axisStep);
-     out+='<rect data-ma-bar-metric="'+metric+'" data-ma-bar-company="'+esc(a.name)+'" data-ma-bar-quarter="'+esc(p)+'" data-ma-bar-value="'+esc(v)+'" x="'+xx+'" y="'+yy+'" width="'+Math.max(1,bar-2)+'" height="'+Math.max(0,base-yy)+'" rx="1.5" fill="'+color+'" opacity="'+(c!=='*'&&!strong ? .74 : 1)+'" tabindex="0" aria-label="'+esc(label)+'"><title>'+esc(label)+'</title></rect>';
-    }
+  out+=line(l,base,right,base,'class="ma-gridline"');
+  out+=tx(l-8,278,'Kvartal','end','class="ma-axis-title"');
+  out+=tx(l-8,318,'Endring andel (pp)','end','class="ma-axis-title"');
+  out+=tx(l-8,344,'Premievekst (%)','end','class="ma-axis-title"');
+  for(const a of points){
+   const xx=x(a.q),hasPremium=num(a.premium),yy=hasPremium?y(a.premium/divisor):base,bh=Math.max(0,base-yy);
+   const title=label+' · '+a.q+' · Markedsandel: '+shareText(a.share)+' · Bestandspremie: '+premiumText(a.premium)+' · Mot '+a.prior+': '+pp(a.shareChange)+' markedsandelsendring, '+signed(a.growth)+' bestandspremievekst';
+   const tiny=bh<24;
+   if(hasPremium){
+    out+='<rect data-ma-bar-metric="premium" data-ma-bar-company="'+esc(c)+'" data-ma-bar-quarter="'+esc(a.q)+'" data-ma-bar-value="'+esc(a.premium)+'" x="'+(xx-bar/2)+'" y="'+yy+'" width="'+bar+'" height="'+bh+'" rx="2" fill="'+color(a.q)+'" tabindex="0" aria-label="'+esc(title)+'"><title>'+esc(title)+'</title></rect>';
+    out+=tx(xx,tiny?Math.max(32,yy-8):yy+bh/2+4,premiumNumber(a.premium),'middle','class="ma-selected-premium" data-ma-bar-premium-label="'+esc(a.q)+'" data-ma-bar-label-position="'+(tiny?'outside':'inside')+'" style="fill:'+(tiny?'#173447':textColor(a.q))+'"');
+   }else{
+    out+=tx(xx,base-8,'—','middle','class="ma-selected-premium" data-ma-bar-missing="'+esc(a.q)+'"');
    }
+   // A missing percentage is not zero. Label values are independent of bar height.
+   out+=tx(xx,Math.max(31,yy-(tiny?25:9)),shareText(a.share),'middle','class="ma-selected-share" data-ma-bar-share-label="'+esc(a.q)+'" data-ma-bar-company="'+esc(c)+'"'+(num(a.share)?' data-ma-bar-share="'+esc(a.share)+'"':''));
+   out+=tx(xx,278,a.q,'middle','class="ma-tick"');
+   out+=tx(xx,318,pp(a.shareChange),'middle','class="ma-selected-change" data-ma-bar-change="share" data-ma-bar-quarter="'+esc(a.q)+'" data-ma-bar-prior="'+esc(a.prior)+'"'+(num(a.shareChange)?' data-ma-bar-change-value="'+esc(a.shareChange)+'"':''));
+   out+=tx(xx,344,signed(a.growth),'middle','class="ma-selected-change" data-ma-bar-change="premium" data-ma-bar-quarter="'+esc(a.q)+'" data-ma-bar-prior="'+esc(a.prior)+'"'+(num(a.growth)?' data-ma-bar-change-value="'+esc(a.growth)+'"':''));
   }
-  out+=periodTicks(periods,x,shareBase+20)+periodTicks(periods,x,premiumBase+20);
-  const last=periods.at(-1),selected=series.find(a=>a.name===c);
-  const summary='<div class="ma-history-summary"><span>'+esc(last)+(selected?' · '+esc(short(c)):'')+'</span>'+(selected?'<span>Markedsandel <strong>'+esc(pct(selected.values.at(-1)))+'</strong></span><span>Bestandspremie <strong>'+esc(premiumText(selected.premiums.at(-1)))+'</strong></span>':'')+'</div>';
-  const plot='<div class="ma-history-scroll" tabindex="0" role="region" aria-label="Historiske søyler, rull horisontalt"><div style="min-width:'+w+'px">'+svg(w,h,'Historiske markedsandeler og bestandspremier per selskap og kvartal',out)+'</div></div>';
-  const legend='<div class="ma-legend">'+companies.map(n=>'<span data-ma-actor="'+esc(n)+'"><i style="background:'+colorFor(s,n)+'"></i>'+esc(short(n))+'</span>').join('')+'</div>';
-  const table='<details class="ma-details"><summary>Se verdier – markedsandel og bestandspremie</summary><div class="ma-scroll"><table><thead><tr><th>Selskap</th>'+periods.map(p=>'<th data-ma-bar-period="'+esc(p)+'">'+esc(p)+'</th>').join('')+'</tr></thead><tbody>'+series.map(a=>'<tr data-ma-bar-actor="'+esc(a.name)+'"><th>'+esc(short(a.name))+'</th>'+a.values.map((v,i)=>'<td><div>'+esc(pct(v))+'</div><div>'+esc(premiumText(a.premiums[i]))+'</div></td>').join('')+'</tr>').join('')+'</tbody></table></div></details>';
-  return summary+plot+legend+'<p class="ma-small">Samme aktører som i linjegrafen. Markedsandelen beregnes mot hele markedet; bestand er rapportert bestandspremie, ikke antall forsikringer. Hold pekeren over en søyle eller åpne verditabellen for begge måltall. Manglende tall vises ikke som null.</p>'+historyScopeNote(periods,companies)+table;
+  const last=points.at(-1);
+  const summary='<div class="ma-history-summary"><span>'+esc(last.q+' · '+label)+'</span><span>Markedsandel <strong>'+esc(shareText(last.share))+'</strong></span><span>Bestandspremie <strong>'+esc(premiumText(last.premium))+'</strong></span></div><div class="ma-history-summary" data-ma-bar-comparison="'+esc(state.comparison)+'"><span>'+esc(compareName+' · '+last.q+' mot '+last.prior)+'</span><span>Endring i markedsandel <strong>'+esc(pp(last.shareChange))+'</strong></span><span>Bestandspremievekst <strong>'+esc(signed(last.growth))+'</strong></span></div>';
+  const plot='<div class="ma-history-scroll" tabindex="0" role="region" aria-label="Historiske søyler for '+esc(label)+', rull horisontalt"><div style="min-width:'+w+'px">'+svg(w,h,'Historiske bestandspremier og markedsandeler for '+label+'; '+compareName,out)+'</div></div>';
+  const table='<details class="ma-details"><summary>Se verdier – markedsandel, bestandspremie og endring</summary><div class="ma-scroll"><table><thead><tr><th>Kvartal</th><th>Markedsandel (%)</th><th>Bestandspremie ('+unit+')</th><th>Mot kvartal</th><th>Endring andel (pp)</th><th>Premievekst (%)</th></tr></thead><tbody>'+points.map(a=>'<tr data-ma-bar-period="'+esc(a.q)+'"><th>'+esc(a.q)+'</th><td>'+esc(shareText(a.share))+'</td><td>'+esc(premiumNumber(a.premium))+'</td><td>'+esc(a.prior)+'</td><td>'+esc(pp(a.shareChange))+'</td><td>'+esc(signed(a.growth))+'</td></tr>').join('')+'</tbody></table></div></details>';
+  const note='Én søyle per kvartal for '+label+'. Høyden viser bestandspremie i '+unit+' fra null; markedsandelen står over søylen. Nivåene er de samme uansett sammenligningsvalg; endringene under søylene følger '+compareName.toLowerCase()+'. Små søyler kan ha premieetiketten rett over søylen. Manglende tall vises som —.'+(c===D.OTHER?' Andre er den valgte faste gruppen; ufullstendig historisk gruppe vises ikke.':c==='*'?' Hele markedet er kildens I ALT; andelen av dette markedet er 100 %.':'');
+  return summary+plot+'<p class="ma-small">'+esc(note)+'</p>'+historyScopeNote(periods,c===D.OTHER?members:[c])+table;
  }
  function marketHistory(analysis,tab,segment,p){
   const periods=timePoints(analysis,p),points=periods.map(q=>{const a=compare(D.snapshot(analysis,q),tab,segment,q,'*',D.snapshot(analysis,comparisonPeriod(q)));return {p:q,premium:a.premium,growth:a.growth};});
@@ -223,20 +250,63 @@
  }
  // Product detail: the chosen product/segment only. Counts are never
  // inferred from insured-person totals or insured sums.
- function companyMetricRows(s,tab,seg,p,c,previous,metric){
+ // Same actor order in all three comparison charts, based on current premium.
+ function productActors(s,tab,seg,p,c,previous){
+  const q=comparisonPeriod(p);
+  const rows=s.companies.map(name=>({name,now:D.value(s,tab,seg,p,name),before:D.value(previous,tab,seg,q,name)})).filter(r=>num(r.now)||num(r.before)).sort((a,b)=>(b.now??0)-(a.now??0));
+  return [...chooseList(rows,c,10).map(r=>r.name),'*'];
+ }
+ function productKpis(a,mk,c,scope,p,eligible){
+  const metrics=[['growth','Bestandspremievekst'],...(eligible?[['volumeGrowth','Antallsvekst'],['averageGrowth','Snittpremievekst']]:[])];
+  const q=comparisonPeriod(p);
+  const row=(name,r,market)=>'<div class="ma-product-kpi-row"><h4>'+esc(short(name))+'</h4><div class="ma-product-kpis" style="--ma-product-cols:'+metrics.length+'">'+metrics.map(([key,label])=>{
+   const v=r[key],gap=market?null:D.diff(v,mk[key]);
+   return '<div class="ma-kpi" data-ma-product-kpi="'+key+'" data-ma-kpi-company="'+esc(name)+'"'+(num(v)?' data-ma-kpi-value="'+esc(v)+'"':'')+(num(gap)?' data-ma-kpi-gap="'+esc(gap)+'"':'')+'><span>'+esc(label)+'</span><strong class="'+tone(v)+'">'+esc(signed(v))+'</strong><small class="'+(market?'':tone(gap))+'">'+esc(market?'Mot '+q:num(gap)?pp(gap)+' mot markedet':'Mangler sammenlignbart markedstall')+'</small></div>';
+  }).join('')+'</div></div>';
+  return '<div class="ma-product-summary ma-wide" data-ma-product-summary data-ma-product-comparison="'+esc(state.comparison)+'" data-ma-product-prior="'+esc(q)+'"><div class="ma-product-summary-head"><h3>'+esc(scope+' – vekst og vekstdrivere')+'</h3><p>'+esc(p+' mot '+q+' · '+comparisonLabel())+'</p></div>'+row('*',mk,true)+(c==='*'?'':row(c,a,false))+(eligible?'<p class="ma-small">Snittpremievekst inkluderer endringer i porteføljesammensetningen og er ikke ren prisvekst.</p>':'<p class="ma-small" data-ma-policy-unavailable>Finans Norge rapporterer ikke sammenlignbart antall forsikringer for dette produktet og segmentet. Derfor vises bare bestandspremie og premievekst.</p>')+'</div>';
+ }
+ function companyMetricRows(s,tab,seg,p,c,previous,metric,actors){
   if(metric!=='premium'&&!D.hasPolicyCount(tab,seg))return empty('Finans Norge rapporterer ikke antall forsikringer for dette produktet og segmentet.');
   const q=comparisonPeriod(p);
   const read=(snapshot,date,name)=>{
    const premium=D.value(snapshot,tab,seg,date,name),count=D.value(snapshot,tab,seg,date,name,'volume');
    return metric==='premium'?premium:metric==='volume'?count:num(premium)&&num(count)&&count>0?premium*1000/count:null;
   };
-  const fmt=metric==='premium'?mrd:metric==='volume'?v=>num(v)?f(v,0):'—':v=>num(v)?f(v,state.comparison==='qoq'?2:0)+' kr':'—';
-  const rows=s.companies.map(name=>({name,now:read(s,p,name),before:read(previous,q,name)})).filter(r=>num(r.now)||num(r.before))
-   .sort((a,b)=>(b.now||0)-(a.now||0));
-  const shown=[...chooseList(rows,c,10),{name:'*',now:read(s,p,'*'),before:read(previous,q,'*')}];
-  const max=Math.max(1,...shown.flatMap(r=>[r.now,r.before]).filter(num));
-  const bar=(v,klass)=>'<div class="ma-pair-line"><div class="ma-pair-track">'+(num(v)?'<i class="'+klass+'" style="width:'+100*v/max+'%"></i>':'')+'</div><span>'+esc(fmt(v))+'</span></div>';
-  return '<div class="ma-paired ma-company-metrics">'+shown.map(r=>'<div class="ma-pair-row'+(r.name===c?' ma-selected':'')+(r.name==='*'?' ma-market-total':'')+'" data-ma-company-metric="'+esc(r.name)+'"><div class="ma-pair-label"><strong>'+esc(short(r.name))+'</strong><span class="'+tone(D.growth(r.now,r.before))+'">'+esc(signed(D.growth(r.now,r.before)))+'</span></div><div class="ma-pair-plot">'+bar(r.before,'ma-prior')+bar(r.now,'ma-current')+'</div></div>').join('')+'</div><div class="ma-legend"><span><i class="ma-prior"></i>'+esc(q)+'</span><span><i class="ma-current"></i>'+esc(p)+'</span></div>';
+  const rows=actors.map(name=>({name,now:read(s,p,name),before:read(previous,q,name)}));
+  if(!rows.some(r=>num(r.now)||num(r.before)))return empty('Mangler rapporterte nivåer for valgte perioder.');
+  const max=Math.max(0,...rows.flatMap(r=>[r.now,r.before]).filter(num));
+  const divisor=metric==='premium'?(max>=1e6?1e6:max>=1000?1000:1):metric==='volume'?(max>=1000?1000:1):(max>=1000?1000:1);
+  const unit=metric==='premium'?(divisor===1e6?'mrd. kr':divisor===1000?'mill. kr':'1 000 kr'):metric==='volume'?(divisor===1000?'1 000 '+(tab===7?'trafikkforsikringer':'forsikringer'):(tab===7?'Trafikkforsikringer':'Forsikringer')):(divisor===1000?'1 000 kr':'kr')+' / '+D.volumeUnit(tab);
+  const format=v=>num(v)?f(v/divisor,divisor===1?0:2):'—';
+  const formatExact=v=>num(v)?(metric==='premium'?D.fmt(v*1000,0)+' kr':metric==='volume'?D.fmt(v,0):D.fmt(v,2)+' kr'):'—';
+  const d=dimensions(298),l=14,r=12,h=298,base=224,height=151,w=Math.max(d.w,l+r+rows.length*83),step=(w-l-r)/rows.length;
+  const x=i=>l+(i+.5)*step,y=v=>base-height*v/(max||1),bw=24;
+  let out=tx(l,14,unit,'start','class="ma-axis-title"')+line(l,base,w-r,base,'class="ma-gridline"');
+  const colors=['#c5d2db','#2376a5'];
+  const splitLabel=name=>{const label=short(name);if(label.length<=14)return [label];const words=label.split(' ');return words.length>1?[words.slice(0,-1).join(' '),words.at(-1)]:[label.slice(0,12)+'…'];};
+  rows.forEach((row,i)=>{
+   const xx=x(i),selected=row.name===c,change=D.growth(row.now,row.before),top=y(Math.max(0,row.now??0,row.before??0));
+   if(selected)out+='<rect x="'+(xx-step/2+3)+'" y="23" width="'+(step-6)+'" height="244" rx="5" fill="#eaf4f5"/>';
+   if(row.name==='*')out+=line(xx-step/2,25,xx-step/2,263,'stroke="#cbdde2" stroke-dasharray="3 3"');
+   out+='<g data-ma-company-metric="'+esc(row.name)+'"'+(num(change)?' data-ma-product-growth="'+esc(change)+'"':'')+'>';
+   for(const [j,v] of [row.before,row.now].entries()){
+    const bx=xx+(j===0?-bw-2:2),yy=num(v)?y(v):base,bh=num(v)?base-yy:0;
+    if(num(v)){
+     const desc=short(row.name)+' · '+(j===0?q:p)+' · '+formatExact(v);
+     out+='<rect x="'+bx+'" y="'+yy+'" width="'+bw+'" height="'+Math.max(0,bh)+'" rx="1.5" fill="'+colors[j]+'" data-ma-product-column="'+(j===0?'prior':'current')+'" data-ma-product-value="'+esc(v)+'" tabindex="0" aria-label="'+esc(desc)+'"><title>'+esc(desc)+'</title></rect>';
+    }
+    out+=tx(bx+bw/2,yy-5,format(v),'middle','class="ma-product-value"');
+   }
+   const yy=Math.max(22,top-32),changeLabel=signed(change),labelWidth=Math.max(52,changeLabel.length*6.4+9);
+   out+='<rect x="'+(xx-labelWidth/2)+'" y="'+yy+'" width="'+labelWidth+'" height="19" rx="4" fill="#fff" stroke="#b7d0d5"/>';
+   out+=tx(xx,yy+13,changeLabel,'middle','class="ma-product-change '+tone(change)+'"');
+   splitLabel(row.name).forEach((part,j)=>{out+=tx(xx,241+j*13,part,'middle','class="ma-product-actor'+(selected||row.name==='*'?' ma-product-actor-strong':'')+'"');});
+   out+='</g>';
+  });
+  const plot='<div class="ma-history-scroll ma-product-scroll" tabindex="0" role="region" aria-label="Selskapssammenligning, rull horisontalt"><div style="min-width:'+w+'px">'+svg(w,h,'Selskapssammenligning · '+unit+' · '+p+' mot '+q,out)+'</div></div>';
+  const legend='<div class="ma-legend"><span><i class="ma-prior"></i>'+esc(q)+'</span><span><i class="ma-current"></i>'+esc(p)+'</span></div>';
+  const table='<details class="ma-details"><summary>Se verdier</summary><div class="ma-scroll"><table><thead><tr><th>Selskap</th><th>'+esc(q)+'</th><th>'+esc(p)+'</th><th>Vekst (%)</th></tr></thead><tbody>'+rows.map(r=>'<tr><th>'+esc(short(r.name))+'</th><td>'+esc(formatExact(r.before))+'</td><td>'+esc(formatExact(r.now))+'</td><td>'+esc(signed(D.growth(r.now,r.before)))+'</td></tr>').join('')+'</tbody></table></div></details>';
+  return plot+legend+table;
  }
  function driverHistory(analysis,tab,seg,p){
   if(!D.hasPolicyCount(tab,seg))return empty('Veksten kan ikke deles i antall og snittpremie uten rapportert forsikringsantall for dette produktet og segmentet.');
@@ -277,6 +347,7 @@
   const company=members.includes(selected)?D.OTHER:selected==='*'||s.companies.includes(selected)?selected:'*';state.company=company;
   const historical=historySeries(analysis,s,tab,segment,p,company);
   const a=compare(s,tab,segment,p,company,previous),mk=compare(s,tab,segment,p,'*',previous),scope=product[1]+' · '+D.SEGMENTS[segment],subject=short(company);
+  const policyEligible=D.hasPolicyCount(tab,segment),metricActors=productActors(s,tab,segment,p,company,previous);
   const focus=subject+' · '+scope,marketFocus='Hele markedet · '+scope,marketAcross='Hele markedet · Alle relevante produkter · '+D.SEGMENTS[segment],companyAcross=subject+' · Alle relevante produkter · '+D.SEGMENTS[segment],byCompany='Selskaper og hele markedet · '+scope+' · Valgt: '+subject;
   const periodText=p+' mot '+q+' · '+comparisonLabel(),historyText=historyRangeText(analysis,p)+' · '+comparisonLabel();
   const displayControl=select('display','Selskapsvisning',[['grouped','Grupper under 2 %'],['top','Største aktører'],['all','Alle selskaper']],state.display)+select('history','Historikk',[['recent','Siste 12 observasjoner'],['all','Hele historikken']],state.history)+select('comparison','Sammenlign med',[['yoy','Samme kvartal i fjor'],['qoq','Forrige kvartal']],state.comparison)+select('mergers','Selskapsomfang',[['reported','Rapportert historikk'],['adjusted','Fusjonsjustert historikk']],state.mergers);
@@ -291,7 +362,7 @@
     card('shares','Markedsandeler',p+' · %',rank(s,tab,segment,p,company),false,byCompany)+
     card('change','Endring i markedsandeler',periodText+' · prosentpoeng (pp)',changes(s,tab,segment,p,company,previous),false,byCompany)+
     card('history','Historisk utvikling',historyRangeText(analysis,p)+' · Markedsandel (%) · '+(state.mergers==='adjusted'?'Fusjonsjustert':'Rapportert'),history(s,company,historical),true,byCompany)+
-    card('history-bars','Historisk utvikling – markedsandel og bestandspremie (søyler)',historyRangeText(analysis,p)+' · % / bestandspremie i kr · '+(state.mergers==='adjusted'?'Fusjonsjustert':'Rapportert'),historyBars(s,company,historical),true,'Selskaper · '+scope+' · Valgt: '+subject)+
+    card('history-bars','Historisk utvikling – '+subject,historyRangeText(analysis,p)+' · Markedsandel (%) / bestandspremie · '+comparisonLabel()+' · '+(state.mergers==='adjusted'?'Fusjonsjustert':'Rapportert'),historyBars(analysis,tab,segment,p,company,members,company==='*'?'#2376a5':colorFor(s,company)),true,focus)+
     card('market-growth','Markedets bestandspremieutvikling',historyText+' · mrd. kr / %',marketHistory(analysis,tab,segment,p),false,marketFocus)+
     card('market-products',(['I','K'].includes(segment)?'Bestandspremieutvikling per personprodukt':'Bestandspremieutvikling per hovedprodukt'),periodText+' · mrd. kr / %',marketComparison(s,segment,p,previous),false,marketAcross))+
    sec(2,'Konkurranse- og vekstanalyse','Hvem vokser raskere enn markedet, og i hvilke produkter?',
@@ -302,10 +373,11 @@
     card('share-waterfall','Produktbidrag til markedsandelsutvikling',periodText+' · andel (%) / bidrag (pp)',waterfall(s,tab,segment,p,company,previous,true),false,focus)+
     card('price-volume','Bestandspremieutvikling, antallsvekst og snittpremieutvikling',periodText+' · vekst (%)',priceVolume(s,segment,p,company,tab,previous),true,companyAcross))+
    sec(4,'Produktutvikling','Velg produkt og segment over. Sammenligner rapportert bestand, antall og gjennomsnittspremie der kilden har gyldig antall.',
-    card('driver-history','Historisk bestandspremievekst – antalls- og snittpremiebidrag',historyText+' · vekst (%) / bidrag (pp)',driverHistory(analysis,tab,segment,p),false,marketFocus)+
-    card('company-premium','Bestandspremie per selskap',periodText+' · mrd. kr / vekst (%)',companyMetricRows(s,tab,segment,p,company,previous,'premium'),false,byCompany)+
-    card('company-count','Antall forsikringer per selskap',periodText+' · '+D.volumeUnit(tab)+' / vekst (%)',companyMetricRows(s,tab,segment,p,company,previous,'volume'),false,byCompany)+
-    card('company-average','Gjennomsnittspremie per selskap',periodText+' · kr / '+D.volumeUnit(tab)+' / vekst (%)',companyMetricRows(s,tab,segment,p,company,previous,'average'),false,byCompany))+'</div>';
+    productKpis(a,mk,company,scope,p,policyEligible)+
+    (policyEligible?card('driver-history','Historisk bestandspremievekst – antalls- og snittpremiebidrag',historyText+' · vekst (%) / bidrag (pp)',driverHistory(analysis,tab,segment,p),false,marketFocus):'')+
+    card('company-premium','Bestandspremie per selskap',periodText+' · kr / vekst (%)',companyMetricRows(s,tab,segment,p,company,previous,'premium',metricActors),!policyEligible,byCompany)+
+    (policyEligible?card('company-count','Antall forsikringer per selskap',periodText+' · '+D.volumeUnit(tab)+' / vekst (%)',companyMetricRows(s,tab,segment,p,company,previous,'volume',metricActors),false,byCompany)+
+    card('company-average','Gjennomsnittspremie per selskap',periodText+' · kr / '+D.volumeUnit(tab)+' / vekst (%)',companyMetricRows(s,tab,segment,p,company,previous,'average',metricActors),false,byCompany):''))+'</div>';
  }
  function selectField(key,value){
   if(key==='tab')state.tab=Number(value);else if(['segment','period','company'].includes(key))state[key]=value;else if(key==='display'&&['grouped','top','all'].includes(value))state.display=value;else if(key==='history'&&['recent','all'].includes(value))state.history=value;else if(key==='comparison'&&['yoy','qoq'].includes(value))state.comparison=value;else if(key==='mergers'&&['reported','adjusted'].includes(value))state.mergers=value;
