@@ -1,8 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const D=require('../scripts/market_analysis_data.js');
 const {workbookFromSnapshot}=require('./fixtures/market_workbook.cjs');
-const data=require('../data/market_shares.json');
-const s=data.analysis.snapshots.find(x=>x.source_sha256==='89ebaf196ca940f77cfad33bdcb61e097a5fbaab344c8f7e8f05252a52a2d767')||data.analysis.snapshots[0];
+// Fixed audited original is independent of the moving production history.
+const production=require('../data/market_shares.json');
+const data=require('./fixtures/market_q3_2026_baseline.json');
+const s=data.analysis.snapshots[0];
+test('current production market archive validates independently of test fixture',()=>{
+ D.validate(production.analysis);
+ assert.ok(D.available(production.analysis).length>0);
+});
 const meta={filename:'synthetic.xlsx',sha256:'a'.repeat(64)};
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
 test('all 52 source arrays, 31 actors and source totals reconcile',()=>{
@@ -355,4 +361,40 @@ test('merger scope is a separate view, sums actual rows, never incorporates DNB 
  const unproven=D.mergerSnapshot(analysis,retro,'Q1 2018');
  assert.equal(D.value(unproven,5,'T','Q1 2018','Fremtind'),null);
  assert.equal(D.value(unproven,5,'T','Q1 2018','DNB Livsforsikring'),30);
+});
+
+test('company cards resolve latest FNO for current financial view and exact historical quarter for older views',()=>{
+ const q2=D.parseWorkbook(workbookFromSnapshot(s,'Q2 2026'),{filename:'Q2 original.xlsx',sha256:'b'.repeat(64)});
+ const corrected=D.parseWorkbook(workbookFromSnapshot(s,'Q2 2027'),{filename:'later original.xlsx',sha256:'c'.repeat(64)});
+ const a=D.append(D.append(D.append(null,s),q2),corrected);
+ const pub={...data,analysis:a};
+ const latest=D.companyMarketView(pub,'Fremtind','Q4 2026','Q4 2026');
+ assert.equal(latest.period,'Q3 2026');
+ assert.equal(latest.current.total,data.shares.Fremtind);
+ assert.deepEqual(latest.previous,data.previous.Fremtind);
+ const historical=D.companyMarketView(pub,'Fremtind','Q2 2026','Q4 2026');
+ assert.equal(historical.period,'Q2 2026');
+ assert.equal(historical.prior_period,'Q2 2025');
+ assert.equal(historical.source_filename,corrected.source_filename);
+ const fmt=v=>v===null?null:v.toFixed(1).replace('.',',')+' %';
+ for(const [key,segment] of [['total','T'],['pm','P'],['bm','B']]){
+  assert.equal(historical.current[key],fmt(D.share(corrected,5,segment,'Q2 2026','Fremtind')));
+  assert.equal(historical.previous[key],fmt(D.share(corrected,5,segment,'Q2 2025','Fremtind')));
+ }
+ const absent=D.companyMarketView(pub,'Fremtind','Q1 2026','Q4 2026');
+ assert.equal(absent.period,'Q1 2026');assert.equal(absent.available,false);
+ assert.deepEqual(absent.current,{total:null,pm:null,bm:null});
+ assert.deepEqual(absent.previous,{total:null,pm:null,bm:null});
+ assert.equal(D.companyMarketView(pub,'Fremtind','Q4 2026','Q1 2027').available,false,'historical missing newer quarter is not latest FNO');
+ assert.equal(D.companyMarketView(pub,'Fremtind','Q3 2026','Q4 2026').current.total,data.shares.Fremtind);
+ assert.equal(D.companyMarketView(pub,'Alm. Brand','Q2 2026','Q4 2026'),null,'no Danish portfolio substituted');
+});
+test('historical market cards use reported actors only, not mergers or incomplete aliases',()=>{
+ const p='Q1 2018',raw={period:p,periods:['Q1 2016','Q1 2017',p],
+ companies:['SpareBank 1 Forsikring','DNB Forsikring','DNB Livsforsikring','Tryg','Codan'],
+ series:{'5T':{premium:[100,100,100,20,20,20,10,10,10,5,5,5,40,40,40,25,25,25]}}};
+ const pub={period:'Q3 2026',analysis:{snapshots:[raw]},shares:{Fremtind:'18,2 %',Tryg:'11,8 %'}};
+ assert.equal(D.companyMarketView(pub,'Fremtind',p,'Q3 2026').current.total,null,'no pre-merger company manufactured');
+ assert.equal(D.companyMarketView(pub,'Tryg',p,'Q3 2026').current.total,'40,0 %','exclude Codan from reported card');
+ assert.equal(D.companyMarketView(pub,'Fremtind','Q1 2017','Q3 2026').available,false,'display boundary Q1 2018');
 });

@@ -9,13 +9,27 @@ on:
       - 'scripts/market_analysis_data.js'
       - 'index.html'
       - 'tests/test_finans_norge_market.py'
+      - 'scripts/market_analysis.js'
+      - 'scripts/quarterly_runtime.js'
+      - 'tests/live_browser_e2e.cjs'
+      - 'scripts/market_analysis.css'
+      - 'tests/test_market_analysis.cjs'
+      - 'tests/market_analysis_browser.cjs'
+      - 'tests/market_share_admin_browser.cjs'
+      - 'tests/fixtures/market_q3_2026_baseline.json'
       - 'scripts/audit_finans_norge_history.py'
       - 'scripts/audit_finans_norge_history.cjs'
       - 'tests/test_pages_deploy_serialization.py'
+  # Owner-approved activation: bootstrap on the merge of this workflow.
+  # Data-only commits never trigger another audit.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/finans-norge-market.yml'
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Publish verified official market data (requires MARKET_AUTO_PUBLISH=true)'
+        description: 'Publish verified official market data (unless MARKET_AUTO_PUBLISH=false)'
         type: boolean
         default: false
   schedule:
@@ -24,9 +38,10 @@ permissions:
   contents: read
 jobs:
   audit:
-    # First prove the live official files on the PR. Scheduled operation is
-    # explicitly enabled only after reviewing the proof.
-    if: github.event_name != 'schedule' || vars.MARKET_AUTO_PUBLISH == 'true'
+    # The owner approved activation after the successful 35-file audit.
+    # An unset variable now means enabled; false (or any other non-true
+    # value) disables scheduled publishing. PRs remain read-only.
+    if: github.event_name != 'schedule' || vars.MARKET_AUTO_PUBLISH == 'true' || vars.MARKET_AUTO_PUBLISH == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -60,6 +75,20 @@ jobs:
           sleep 2
           BAROMETER_URL=http://127.0.0.1:8767/ node scripts/import_finans_norge_market.cjs "$RUNNER_TEMP/market-source"
           git diff --exit-code -- data/market_shares.json
+      - name: Test candidate history and company cards before any publication
+        if: steps.import.outputs.changed == 'true'
+        run: |
+          # Serve a temporary copy. Do not overwrite the checked-out source.
+          stage="$(mktemp -d)"
+          git archive HEAD | tar -x -C "$stage"
+          cp "$RUNNER_TEMP/market-source/candidate.json" "$stage/data/market_shares.json"
+          python -m http.server 8769 --bind 127.0.0.1 --directory "$stage" >/tmp/market-candidate-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; rm -rf "$stage"' EXIT
+          sleep 2
+          BAROMETER_URL=http://127.0.0.1:8769/ node tests/market_analysis_browser.cjs
+          BAROMETER_URL=http://127.0.0.1:8769/ node tests/market_share_admin_browser.cjs
+          git diff --exit-code -- data/market_shares.json
       - name: Retain original files, source URLs, SHA-256 and validation evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -70,7 +99,7 @@ jobs:
           retention-days: 30
   publish:
     needs: audit
-    if: github.ref == 'refs/heads/main' && vars.MARKET_AUTO_PUBLISH == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    if: github.ref == 'refs/heads/main' && (vars.MARKET_AUTO_PUBLISH == 'true' || vars.MARKET_AUTO_PUBLISH == '') && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -117,7 +146,7 @@ jobs:
           sha=lambda b:hashlib.sha256(b).hexdigest()
           assert e['status']=='passed' and sha(candidate)==e['candidate_sha256']
           assert e['validated_commit']==os.environ['GITHUB_SHA'], 'Wrong audit commit'
-          subprocess.run(['git','diff','--exit-code',e['validated_commit'],'HEAD','--','index.html','scripts/market_analysis_data.js','scripts/market_analysis.js','scripts/import_finans_norge_market.cjs','scripts/fetch_finans_norge_market.py'],check=True)
+          subprocess.run(['git','diff','--exit-code',e['validated_commit'],'HEAD','--','index.html','scripts/market_analysis_data.js','scripts/market_analysis.js','scripts/market_analysis.css','scripts/import_finans_norge_market.cjs','scripts/fetch_finans_norge_market.py'],check=True)
           old=current.read_bytes()
           if e['changed']:
               assert sha(old)==e['base_sha256'], 'Market data advanced since validation; rerun, never overwrite'

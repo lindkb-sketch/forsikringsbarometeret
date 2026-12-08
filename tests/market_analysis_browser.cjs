@@ -34,6 +34,15 @@ async function main(){
    const root=page.locator('#market-analysis');await root.waitFor();
    const latest=data.analysis.snapshots.at(-1),expected=D.compare(latest,5,'T',latest.period,'*');
    verify(await root.getAttribute('data-period')===latest.period,'latest market period');
+   const automated=data.publication_mode==='automatic';
+   verify(await root.locator('.ma-import').isVisible()!==automated,'manual import hidden only for automated publication');
+   verify(await root.locator('.ma-source-status').isVisible()===automated,'source status replaces manual import');
+   if(automated){
+    verify((await root.locator('.ma-source-status').innerText()).includes(latest.period),'source status reports latest quarter');
+    verify(await page.locator('#admin-entry').isHidden(),'sidebar import hidden');
+    const periods=D.available(data.analysis);
+    verify(periods[0]===D.FIRST_PERIOD&&periods.length===D.order(latest.period)-D.order(D.FIRST_PERIOD)+1,'complete published history');
+   }
    verify(await root.locator('[data-ma-chart]').count()===11,'all eleven chart panels');
    verify(await root.locator('[data-ma-chart="growth-share"]').count()===0,'removed market growth share chart');
    const shareBridge=root.locator('[data-ma-chart="share-waterfall"]');
@@ -123,16 +132,16 @@ async function main(){
    if(width===390||width===1440)await page.screenshot({path:'data/browser_market_analysis_'+width+'.png',fullPage:true,animations:'disabled'});
    verify(errors.length===0,errors.join('; '));
    if(process.env.MARKET_ANALYSIS_SMOKE!=='1'&&(width===1440||width===390)){
-    await root.locator('.ma-import').click();await page.locator('#admin-overlay').waitFor({state:'visible'});
+    await page.evaluate(()=>openMarketAdmin());await page.locator('#admin-overlay').waitFor({state:'visible'});
     // Import older, distinct workbooks out of order and confirm each preview.
     // The current publication, including provenance, must not move backwards.
     const strip=({analysis,...x})=>x;
-    const oldPeriods=['Q2 2026','Q4 2025'];
+    const oldPeriods=[D.previousQuarter(latest.period),D.previousQuarter(D.previousQuarter(latest.period))];
     let staged=data;
     for(const historical of oldPeriods){
      const older=workbookFromSnapshot(latest,historical,{shift:true});
-     if(historical==='Q4 2025')for(const name of older.SheetNames.filter(n=>/^Tab(?:[5-9]|1[0-6])$/.test(n))){const rows=older.Sheets[name];for(let i=2;i<rows.length;i++)if(rows[i][0]==='Selskap'){const m=rows[i-1];for(let j=m.length-1;j>=1;j--)if(m[j]){m[j+1]=m[j];m[j]='';}}}
-     if(historical==='Q2 2026'){
+     if(historical===oldPeriods[1])for(const name of older.SheetNames.filter(n=>/^Tab(?:[5-9]|1[0-6])$/.test(n))){const rows=older.Sheets[name];for(let i=2;i<rows.length;i++)if(rows[i][0]==='Selskap'){const m=rows[i-1];for(let j=m.length-1;j>=1;j--)if(m[j]){m[j+1]=m[j];m[j]='';}}}
+     if(historical==='Q2 2026'&&latest.period==='Q3 2026'){
       for(const row of older.Sheets.Tab10.filter(r=>r[0]==='Fremtind')){verify(row[18]>0,'positive underlying Q2 collective fixture');row[21]='-   ';}
       older.Sheets.Tab11.find(r=>r[0]==='Fremtind')[0]='Fremtind Skadeforsikring';
      }
@@ -143,7 +152,7 @@ async function main(){
      const exported=await page.evaluate(()=>marketDataForExport());
      assert.deepEqual(strip(exported),strip(data));checks++;
      verify(exported.analysis.snapshots.some(x=>x.period===historical),'older snapshot included');
-     if(historical==='Q2 2026'){
+     if(historical==='Q2 2026'&&latest.period==='Q3 2026'){
       verify(exported.analysis.snapshots.find(x=>x.period===historical).source_notes?.length===3,'original Q2 anomalies recorded');
       verify((await page.locator('#admin-status').textContent()).includes('Kildemerknader (3)'),'source warnings shown');
       verify(await page.locator('#market-download-button').isEnabled(),'download enabled after verified import');
@@ -165,7 +174,7 @@ async function main(){
      await root.locator('[data-ma-filter="period"]').selectOption(historical);
      verify(await root.getAttribute('data-period')===historical,'historical import selectable');
      await root.locator('.ma-reset').click();
-     await root.locator('.ma-import').click();await page.locator('#admin-overlay').waitFor({state:'visible'});
+     await page.evaluate(()=>openMarketAdmin());await page.locator('#admin-overlay').waitFor({state:'visible'});
      verify(await page.locator('#admin-market-period').inputValue()===data.period,'reopened admin retains latest cards');
      assert.deepEqual(await page.evaluate(()=>marketDataForExport()),staged);checks++;
     }
@@ -195,9 +204,15 @@ async function main(){
     assert.deepEqual(JSON.parse(await fs.readFile(await (await dl).path(),'utf8')),exported);checks++;
     await page.getByRole('button',{name:'Forhåndsvis på siden'}).click();await page.locator('#admin-overlay').waitFor({state:'hidden'});
     await root.waitFor();verify(await root.getAttribute('data-period')===future,'preview new quarter');
+    await page.evaluate(()=>show('Fremtind',true));
+    const futureCard=page.locator('.market-card').first();
+    verify((await futureCard.innerText()).includes(future),'company card follows new market quarter when financial view is latest');
+    for(const v of [exported.shares.Fremtind,exported.segments.Fremtind.pm,exported.segments.Fremtind.bm])if(v)verify((await futureCard.innerText()).includes(v),'company card follows new market share');
+    await page.evaluate(()=>show('market',true));await root.waitFor();
+    verify(await root.getAttribute('data-period')===future,'latest market period after returning from company page');
     await root.locator('[data-ma-filter="period"]').selectOption(latest.period);verify(await root.getAttribute('data-period')===latest.period,'historical view retained');
     // Reject an incomplete multi-tab upload before it changes the fields.
-    await root.locator('.ma-import').click();await page.locator('#admin-overlay').waitFor({state:'visible'});
+    await page.evaluate(()=>openMarketAdmin());await page.locator('#admin-overlay').waitFor({state:'visible'});
     const before=await page.locator('#admin-values input').evaluateAll(els=>els.map(e=>e.value));
     delete b.Sheets.Tab7;b.SheetNames=b.SheetNames.filter(x=>x!=='Tab7');
     await page.locator('#inline-excel').setInputFiles({name:'broken.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await zip(page,b)});

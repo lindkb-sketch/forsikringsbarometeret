@@ -784,13 +784,24 @@ const companies=['Gjensidige','Tryg','Sampo','Frende','Protector','Storebrand','
 const noData='<span class="muted">—</span>';function metric(label,unit='%',note='Avventer verifiserte rapportdata'){let found=note.match(/^([0-9]+,[0-9]+) %/);return `<div class="metric"><div class="name">${label}</div><div class="value">${found?found[1]:'—'} <span style="font-size:13px;color:#a4b0ba">${unit}</span></div><div class="note">${note}</div></div>`}function companyQuickNav(){const names=['Fremtind',...companies];return `<nav class="company-quick-nav" aria-label="Velg forsikringsselskap"><strong>Velg selskap</strong><div class="company-quick-links">${names.map(c=>`<button type="button" class="company-quick-link ${current===c?'selected':''}" onclick="show('${c}')" aria-label="Vis ${c}">${c}</button>`).join('')}</div></nav>`;}
 function shell(title,subtitle,eyebrow='MARKEDSOVERSIKT'){return companyQuickNav()+`<div class="top"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p class="sub">${subtitle}</p></div><div class="tag">${window.FBActivePeriod?.label||'Laster rapportperiode'}</div></div>`}const peerData={};
 function cell(v,prev){return v?`${v}<span class="table-prior">(${prev||'—'})</span>`:noData}
-// Finans Norge, bestandspremie landbasert norsk skadeforsikring, Q2 2026.
-// Owner-maintained market shares are separate from automatically verified financial data.
+// Finans Norge: landbasert norsk skadeforsikring. Latest publication and
+// historic market observations are separate from the issuer financial feed.
 const marketShares={};
 const marketUpload={period:'',segments:{},previous:{},source:''};
+function financialMarketSelection(){
+ const label=p=>p&&Number.isInteger(p.year)&&Number.isInteger(p.quarter)?'Q'+p.quarter+' '+p.year:null;
+ return [label(window.FBQuarterly?.period),label(window.FBQuarterly?.available?.[0])];
+}
+function marketCompanyPeriod(){
+ return FBMarketData.companyCardPeriod(marketUpload.snapshot,...financialMarketSelection());
+}
+function marketCompanyView(company){
+ return FBMarketData.companyMarketView(marketUpload.snapshot,company,...financialMarketSelection());
+}
 function shareCell(company){
- const current=marketShares[company];
- const previous=marketUpload.previous?.[company]?.total;
+ const view=marketCompanyView(company);
+ const current=view?.current.total;
+ const previous=view?.previous.total;
  if(!current)return noData;
  const toNumber=v=>Number(String(v).replace(/\s/g,'').replace('%','').replace(',','.'));
  const change=previous?toNumber(current)-toNumber(previous):NaN;
@@ -803,8 +814,7 @@ function yoyMetricArrow(value,previous,key=''){const parse=v=>{const m=String(v|
 const marketSegments=marketUpload.segments;
 const marketPrevious=marketUpload.previous||{};
 function returnCard(c){return '';}
-function shareTrend(company, segment, current){
- const prev=marketPrevious[company]?.[segment];
+function shareTrend(company, segment, current, prev=marketCompanyView(company)?.previous?.[segment]){
  const a=parseFloat(String(current||'').replace(',','.'));
  const b=parseFloat(String(prev||'').replace(',','.'));
  if(!Number.isFinite(a)||!Number.isFinite(b))return '<span class="share-trend missing">—</span>';
@@ -812,13 +822,20 @@ function shareTrend(company, segment, current){
  if(Math.abs(d)<0.05)return '<span class="share-trend neutral">→ 0,0 pp</span>';
  return `<span class="share-trend ${d>0?'up':'down'}">${d>0?'▲':'▼'} ${d>0?'+':'−'}${abs} pp</span>`;
 }
-function marketCard(c){
- const m=marketSegments[c]||{};
- const total=marketShares[c]||'—';
- const prior=marketPrevious[c]?.total||'—';
- if(!marketUpload.period||(!marketShares[c]&&c!=='KLP Skadeforsikring'))return '';
+// Latest financial view follows the latest FNO publication; a selected
+ // older financial quarter always uses that exact historical observation.
+ function marketPeriodLabel(kind='current'){
+  const p=marketCompanyPeriod();
+  return kind==='prior'?(p?p.replace(/\d{4}/,y=>String(Number(y)-1)):'—'):'Markedsandel · '+(p||'Avventer statistikk');
+ }
+ function marketCard(c){
+ const view=marketCompanyView(c);
+ if(!view?.period)return '';
+ const m=view.current;
+ const total=m.total||'—';
+ const prior=view.previous.total||'—';
  const mini=(label,val)=>`<div class="market-minor-row"><span class="segment-label">${label}</span><strong>${val||'—'}</strong></div>`;
- return `<div class="metric fremtind market-card"><div class="name">Markedsandel · ${marketUpload.period}</div><div class="value">${total}</div><div class="prior">${marketUpload.period.replace(/\d{4}/,String(Number((marketUpload.period.match(/\d{4}/)||[])[0])-1))}: ${prior}</div><div class="delta market-trend">${shareTrend(c,'total',total)}</div><div class="market-minor">${mini('PM',m.pm)}${mini('BM',m.bm)}</div></div>`;
+ return `<div class="metric fremtind market-card"><div class="name" data-fno-period-label="current">${marketPeriodLabel()}</div><div class="value">${total}</div><div class="prior"><span data-fno-period-label="prior">${marketPeriodLabel('prior')}</span>: ${prior}</div><div class="delta market-trend">${shareTrend(c,'total',total,view.previous.total)}</div><div class="market-minor">${mini('PM',m.pm)}${mini('BM',m.bm)}</div></div>`;
 }
 function resultServiceCard(c){
  const metricName=c==='Frende'?'Forsikringsdriftsresultat':c==='Sampo'?'Forsikringsteknisk resultat':c==='Storebrand'?'Forsikringsresultat':'Resultat fra forsikringstjenester';
@@ -846,7 +863,7 @@ function table(){
  // Comparison remains restricted to the seven fully audited insurers.
  const rows=['Fremtind',...companies.filter(c=>!newInsurers[c])];
  const cell=(c,key)=>{const d=(typeof MON_Q3!=='undefined'&&(period==='H3'?MON_YTD_Q3[c]:MON_Q3[c]))||{};return comparisonCell(c,key,d[key],d[key+'Prev']);};
- return `<div class="tablewrap"><table><thead><tr><th>Selskap</th><th>Inntektsvekst</th><th>Combined ratio</th><th>Netto skadeprosent</th><th>Kostnadsprosent</th><th>Markedsandel · ${marketUpload.period}</th></tr></thead><tbody>${rows.map(c=>`<tr class="${c==='Fremtind'?'reference-row':''}" ${c==='Fremtind'?'':`onclick="show('${c}')"`}><td><span class="dot"></span>${c==='Frende'?'Frende Holding':c}</td><td>${cell(c,'growth')}</td><td>${cell(c,'cr')}</td><td>${cell(c,'loss')}</td><td>${cell(c,'cost')}</td><td>${shareCell(c)}</td></tr>`).join('')}</tbody></table></div>`;
+ return `<div class="tablewrap"><table><thead><tr><th>Selskap</th><th>Inntektsvekst</th><th>Combined ratio</th><th>Netto skadeprosent</th><th>Kostnadsprosent</th><th data-fno-period-label="current">${marketPeriodLabel()}</th></tr></thead><tbody>${rows.map(c=>`<tr class="${c==='Fremtind'?'reference-row':''}" ${c==='Fremtind'?'':`onclick="show('${c}')"`}><td><span class="dot"></span>${c==='Frende'?'Frende Holding':c}</td><td>${cell(c,'growth')}</td><td>${cell(c,'cr')}</td><td>${cell(c,'loss')}</td><td>${cell(c,'cost')}</td><td>${shareCell(c)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function tableReturnCell(c){return '<span class="muted">—</span>'}
 function tableSolvencyCell(c){return noData;}
@@ -1039,7 +1056,7 @@ function newInsurerPage(c){
 function company(c){if(c==='KLP Skadeforsikring'||c==='Alm. Brand')return newInsurerPage(c);const d=groupData[c], segments=segmentData[c];return `<button class="back" onclick="show('home')">← Tilbake til oversikten</button>${shell(c,'Forsikringsresultat øverst · norsk virksomhet og relevante segmenter nedenfor.','SELSKAPSANALYSE / '+c.toUpperCase())}<div class="section-head"><div><h2 style="margin:0;font-size:16px">${c} | Resultatoversikt</h2></div><span class="pill">Q2 2026</span></div>${quarterComment(c)}${kpiCards(c)}<div class="panel"><div class="section-head"><div><h2>${c==='Sampo'?'Nordiske forretningssegmenter':'<span class="norway-flag" role="img" aria-label="Norsk flagg">🇳🇴</span> <strong style="font-size:1.12em">NORGE</strong> · segmentoversikt'}</h2></div><span class="pill norway-pill">${c==='Sampo'?'NORDEN':'NORGE'}</span></div><div class="tablewrap"><table><thead><tr><th>Virksomhet</th><th>Inntektsvekst</th><th>Forsikringsteknisk resultat</th><th>Combined ratio</th><th>Netto skadeprosent</th><th>Kostnadsprosent</th></tr></thead><tbody>${segments.map(x=>`<tr class="${c==='Gjensidige'&&x.name==='Norge total'?'norway-total':''}"><td>${/\bNorge\b/i.test(x.name)?'<span class="norway-flag" role="img" aria-label="Norsk flagg">🇳🇴</span> ':''}${x.name}</td><td>${segmentCell(x,'growth')}</td><td>${segmentCell(x,'underwriting')}</td><td>${segmentCell(x,'cr')}</td><td>${segmentCell(x,'loss')}</td><td>${segmentCell(x,'cost')}</td></tr>`).join('')}</tbody></table></div></div><section class="panel broker-summary-panel" id="broker-commentary-panel" hidden></section>${stockMarketSection(c)}${companyMediaNews(c)}`}
 function methodology(){
  return shell('Forutsetninger og kilder','Definisjoner, sammenlignbarhet og dokumentasjon av rapporterte nøkkeltall.','DOKUMENTASJON')+
- `<div class="panel"><h2>Markedsandel i resultatsammenligningen</h2><p>Markedsandelene er separat periodisert premiestatistikk fra Finans Norge, Tab5. Den nyeste publiserte statistikken beholder sin egen periode; den endres ikke ved bytte av finanskvartal eller import av en eldre komplett Excel-fil. Sammenligningen gjelder samme statistikkperiode året før. Oppdateringer gjøres manuelt av eieren via «Oppdater markedsandeler» i menyen, eventuelt ved opplasting av Excel (Tab5). Importen finner markedsandelskolonnene for TOTALT, PRIVAT (PM) og NÆRING (BM) fra overskriftene og velger nyeste rapportdato og samme kvartal året før. Verdiene er prosent, ikke Excel-brøker; en tankestrek beholdes som manglende verdi. Bare data/market_shares.json publiseres; finansimporten endres ikke.</p><p>Dataperiode: ${marketUpload.period||'Avventer statistikk'}. Manglende markedsandeler er ikke null.</p></div>
+ `<div class="panel"><h2>Markedsandel i resultatsammenligningen</h2><p>Markedsandelene er separat periodisert premiestatistikk fra Finans Norge, Tab5. Ved nyeste finanskvartal bruker selskapssidene og resultatsammenligningen siste tilgjengelige validerte premiestatistikk fra Finans Norge. Når finansrapportene ruller frem før Finans Norge, beholdes siste FNO-kvartal med korrekt periodeetikett. Ved valg av et eldre finanskvartal vises kun markedsandelene for nøyaktig samme kvartal, fra den nyeste avstemte originalen som inneholder observasjonen. Mangler dette kvartalet eller en entydig selskapsrad, vises —, aldri tall fra en annen periode. HIÅ endrer ikke FNO-kvartalet. Import av eldre komplette Excel-filer endrer ikke gjeldende markedsandeler. Sammenligningen gjelder samme statistikkperiode året før. Finans Norges premiestatistikk kontrolleres automatisk hvert 30. minutt, med publisering etter bestått kildevalidering. Manuell Excel-import er reserve via <a href="?admin=1">administrasjon</a>. Importknappene skjules først etter en validert automatisk publisering. Importen finner markedsandelskolonnene for TOTALT, PRIVAT (PM) og NÆRING (BM) fra overskriftene og velger nyeste rapportdato og samme kvartal året før. Verdiene er prosent, ikke Excel-brøker; en tankestrek beholdes som manglende verdi. Bare data/market_shares.json publiseres; finansimporten endres ikke.</p><p>Dataperiode: ${marketUpload.period||'Avventer statistikk'}. Manglende markedsandeler er ikke null.</p></div>
  <div class="panel"><h2>Inntektsvekst · beregning og kvalitetskontroll</h2><p>Inntektsvekst er årets inntekt delt på sammenlignbar inntekt i samme periode året før, minus én, uttrykt i prosent. Fjorårets vekst sammenligner fjoråret med året før der igjen. Kvartal isolert og HIÅ behandles separat. Enheter, valuta, juridisk omfang og inntektsdefinisjoner må samsvare. Valutajustert vekst og organisk vekst merkes eksplisitt.</p><p>IFRS 17-forsikringsinntekter, premieinntekter, GWP og driftsinntekter blandes ikke. Frende Holding rapporterer etter IFRS 4. Storebrands Insurance-APM gjelder premier for egen regning. Når HIÅ beregnes fra isolerte, verifiserte kvartaler, summeres forsikringsresultat og delprosenter inntektsvektes; avrunding kan gi avvik fra rapportert HIÅ.</p></div>
  <div class="panel"><h2>Piler, segmentresultat og kilder</h2><p>En grønn pil viser gunstig endring mot tilsvarende periode året før, og en rød pil ugunstig endring. For netto skadeprosent, kostnadsprosent og CR er lavere normalt bedre. Uendret markeres nøytralt. Ingen pil vises uten et sammenlignbart fjorårstall. Isolerte kvartaler brukes i lønnsomhetsgrafene, med historikken begrenset til fem rullerende kvartaler.</p></div>
  <div class="panel"><h2>Storebrand Forsikring AS · Norge totalt</h2><p>Storebrands konsernkort gjelder ASA sitt rapporterte Insurance-segment. Markedsoversiktens Norge-visning følger eiergodkjent avgrensning; selskapsfanens Norge-rad bruker Storebrand Forsikring AS sin egen rapport. Inntektsvekst fra premiebegrepet for egen regning må ikke omtales som hele konsernets IFRS 17-inntekt.</p></div>
@@ -1144,6 +1161,9 @@ function admitMarketShares(data){
  for(const k of Object.keys(marketPrevious))delete marketPrevious[k];Object.assign(marketPrevious,clean(data.previous,['total','pm','bm']));
  marketUpload.period=data.period;marketUpload.source=data.source;marketUpload.status=data.status;marketUpload.analysis=nextAnalysis;
  marketUpload.snapshot={...data,...(nextAnalysis?{analysis:nextAnalysis}:{})};
+ // Hide routine import entry points only after a fully validated automatic publication exists.
+ const auto=data.publication_mode==='automatic'&&data.status==='tab5_import'&&Boolean(data.source_url)&&nextAnalysis&&FBMarketData.available(nextAnalysis)[0]===FBMarketData.FIRST_PERIOD&&FBMarketData.available(nextAnalysis).at(-1)===data.period;
+ document.body.classList.toggle('market-auto-active',Boolean(auto));
  marketPeriodOptions(data.period);
 }
 async function refreshMarketShares(){
@@ -1314,7 +1334,7 @@ async function openMarketAdmin(){
  document.getElementById('admin-status').textContent=(marketPreview?'Forhåndsvisning aktiv: tidligere bekreftede importer er inkludert i eksporten. ':'')+'Gjeldende markedsandel: '+(marketUpload.period||'ingen')+'. Last opp hele Excel-filen. Eldre perioder legges kun i historikken. Manuell registrering oppdaterer kun gjeldende eller nyere kort.';
  document.getElementById('admin-overlay').hidden=false;document.getElementById('admin-market-period').focus();
 }
-function closeMarketAdmin(){resetMarketImport();document.getElementById('admin-overlay').hidden=true;document.getElementById('admin-entry').focus()}
+function closeMarketAdmin(){resetMarketImport();document.getElementById('admin-overlay').hidden=true;(document.body.classList.contains('market-auto-active')?document.querySelector('aside button.active'):document.getElementById('admin-entry'))?.focus()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('admin-overlay').hidden)closeMarketAdmin()});
 adminInputs();marketInitialLoad=refreshMarketShares();setInterval(refreshMarketShares,300000);
 if(new URLSearchParams(location.search).get('admin')==='1')openMarketAdmin();
@@ -1390,7 +1410,7 @@ solvencyCard=c=>{
    '<div class="value">—</div><div class="prior">Foregående år: —</div><div class="delta neutral"></div></div>';
  return MON_CARD(c,'solvency',card);
 };
-marketCard=c=>MON_ORIG.marketCard(c); // Latest published market-share period is independent of earnings quarter
+marketCard=c=>MON_ORIG.marketCard(c); // Market card resolves latest or exact historical FNO observation
 serviceResultCell=c=>{if(MON_QUARTER==='Q2')return MON_ORIG.serviceResultCell(c);const d=(period==='H3'?MON_YTD_Q3[c]:MON_Q3[c])||{};return d.result?d.result+' '+(d.resultUnit||'MNOK'):'—';};
 table=()=>{const original=MON_ORIG.table();if(MON_QUARTER==='Q2')return original;const e=document.createElement('div');e.innerHTML=original;for(const tr of e.querySelectorAll('tbody tr')){const name=(tr.cells[0]?.textContent||'').trim();const c=name==='Frende Holding'?'Frende':name;const d=(period==='H3'?MON_YTD_Q3[c]:MON_Q3[c])||{};const keys=['growth','cr','loss','cost'];keys.forEach((key,i)=>{if(tr.cells[i+1])tr.cells[i+1].innerHTML=d[key]?comparisonCell(c,key,d[key],d[key+'Prev']):'—'});if(tr.cells[5])tr.cells[5].innerHTML=shareCell(c);}return e.innerHTML;};
 // Q3 commentary, strategic updates and news are rendered from the published

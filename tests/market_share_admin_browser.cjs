@@ -4,6 +4,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const {createHash}=require('node:crypto');
 const fixture=require('./fixtures/tab5_2026q3_excerpt.json');
+const fixedPublication=require('./fixtures/market_q3_2026_baseline.json');
+const MarketData=require('../scripts/market_analysis_data.js');
+async function openAdmin(page){await page.evaluate(()=>openMarketAdmin());await page.locator('#admin-overlay').waitFor({state:'visible'});}
+async function serveFixedPublication(page){await page.route('**/data/market_shares.json*',route=>route.fulfill({json:fixedPublication}));}
 const expected={
  Fremtind:['18,2','23,4','8,8','18,6','24,2','9,0'],
  Gjensidige:['25,8','23,5','30,1','26,3','23,6','30,9'],
@@ -125,9 +129,46 @@ async function main(){
   }
   await page.evaluate(()=>{location.hash='metode'});
   await page.waitForFunction(()=>document.querySelector('#nav-methodology.active')&&document.querySelector('#metode'));
+  await page.waitForFunction(()=>marketUpload.snapshot);
   const entry=page.locator('#admin-entry');
-  assert(await entry.isVisible(),'Administration entry is not visible on desktop');
-  await entry.click();
+  assert.equal(await entry.isVisible(),snapshot.publication_mode!=='automatic','Manual sidebar entry follows verified automatic publication');
+  // The actual candidate contains every historical FNO quarter. Compare
+  // a selected older financial quarter against its exact Tab5 observation.
+  // On a partial baseline, missing market data must stay missing.
+  const originalFinancial=await page.evaluate(()=>FBQuarterly.period);
+  const financialLatest=await page.evaluate(()=>FBQuarterly.available[0]);
+  const latestLabel='Q'+financialLatest.quarter+' '+financialLatest.year;
+  const older=await page.evaluate(()=>FBQuarterly.available.find(q=>q.year!==FBQuarterly.available[0].year||q.quarter!==FBQuarterly.available[0].quarter));
+  if(older){
+   const label='Q'+older.quarter+' '+older.year;
+   const expected=c=>MarketData.companyMarketView(snapshot,c,label,latestLabel);
+   await page.evaluate(p=>monSetQuarter(p.year+'-'+p.quarter),older);
+   await page.evaluate(()=>show('summary',true));
+   assert.equal(await page.locator('#results-comparison th[data-fno-period-label="current"]').innerText(),'Markedsandel · '+label);
+   const rows=await page.evaluate(()=>{
+    const th=document.querySelector('#results-comparison th[data-fno-period-label="current"]');
+    return [...th.closest('table').querySelectorAll('tbody tr')].map(tr=>({
+      name:tr.cells[0].textContent.trim().replace(/^Frende Holding$/,'Frende'),
+      value:tr.cells[th.cellIndex].textContent.trim()
+    }));
+   });
+   for(const row of rows)if(expected(row.name))assert.ok(row.value.startsWith(expected(row.name).current.total||'—'),label+' '+row.name+' '+row.value);
+   for(const company of Object.keys(snapshot.shares)){
+    const view=expected(company);
+    assert.equal(view.period,label);
+    await page.evaluate(c=>show(c,true),company);
+    const card=page.locator('#app .market-card').first();
+    assert.equal(await card.locator('.name').innerText(),'Markedsandel · '+label,company+' exact financial and market quarter');
+    assert.ok((await card.locator('.value').innerText()).startsWith(view.current.total||'—'),company+' exact historical FNO share');
+    assert.deepEqual(await card.locator('.market-minor-row strong').allTextContents(),[view.current.pm||'—',view.current.bm||'—']);
+    const prior=await card.locator('.prior').innerText();
+    assert.ok(prior.includes(view.prior_period)&&prior.includes(view.previous.total||'—'),company+' exact prior-year market share');
+   }
+   await page.evaluate(p=>monSetQuarter(p.year+'-'+p.quarter),originalFinancial);
+   await page.evaluate(()=>show('methodology',true));
+   console.log('EXACT_HISTORICAL_FNO_PERIOD_PASS',label,'source available:',expected('Fremtind').available);
+  }
+  await openAdmin(page);
   await page.locator('#admin-overlay').waitFor({state:'visible'});
   assert.equal(await page.locator('#admin-market-period').inputValue(),snapshot.period);
   assert.equal(await page.locator('#admin-values input').count(),48);
@@ -139,6 +180,12 @@ async function main(){
     assert.equal(await input(c,k,'current').inputValue(),normalize(k==='total'?snapshot.shares[c]:snapshot.segments[c]?.[k]));
     assert.equal(await input(c,k,'prior').inputValue(),normalize(snapshot.previous[c]?.[k]));
    }
+  }
+  // Check the current shared company-card feed, including exact period and PM/BM.
+  for(const [company,share] of Object.entries(snapshot.shares)){
+   const card=await page.evaluate(c=>marketCard(c),company);
+   assert.ok(card.includes(snapshot.period)&&card.includes(share),company+' latest card period/share');
+   for(const v of [snapshot.segments[company]?.pm,snapshot.segments[company]?.bm,snapshot.previous[company]?.total])if(v)assert.ok(card.includes(v),company+' segment/prior share');
   }
   const alternate=await page.locator('#admin-market-period').evaluate((el,period)=>[...el.options].map(o=>o.value).find(v=>FBMarketData.order(v)>FBMarketData.order(period)),snapshot.period);
   assert.ok(alternate,'A newer manual test period is required');
@@ -172,22 +219,30 @@ async function main(){
   await page.locator('#admin-overlay').waitFor({state:'hidden'});
   assert.equal(await page.evaluate(()=>marketUpload.period),alternate);
   assert.equal(await page.evaluate(()=>marketShares.Fremtind),'19,2 %');
-  await entry.click();
+  await openAdmin(page);
   await page.locator('#admin-overlay').waitFor({state:'visible'});
   assert.equal(await input('Fremtind','total','current').inputValue(),'19,2');
   await page.keyboard.press('Escape');
   await page.locator('#admin-overlay').waitFor({state:'hidden'});
   await page.reload({waitUntil:'domcontentloaded'});
-  await entry.click();
+  await openAdmin(page);
   await page.locator('#admin-overlay').waitFor({state:'visible'});
   assert.equal(await input('Fremtind','total','current').inputValue(),normalize(snapshot.shares.Fremtind));
-  await tab5Upload(page,snapshot,true);
+  // The fixed original Tab5 fixture stays a reproducible import test even
+  // after the production period advances; the current feed was tested above.
+  await serveFixedPublication(page);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await openAdmin(page);
+  await tab5Upload(page,fixedPublication,true);
+  await page.unroute('**/data/market_shares.json*');
   assert.deepEqual(await (await page.request.get(new URL('data/market_shares.json',base).href)).json(),snapshot);
   await page.close();
   const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
   await mobile.goto(base,{waitUntil:'domcontentloaded'});
   await mobile.locator('.exec-mobile-toggle').click();
-  await mobile.locator('#admin-entry').click();
+  await mobile.waitForFunction(()=>marketUpload.snapshot);
+  assert.equal(await mobile.locator('#admin-entry').isVisible(),snapshot.publication_mode!=='automatic','Mobile entry follows automatic publication');
+  await openAdmin(mobile);
   await mobile.locator('#admin-overlay').waitFor({state:'visible'});
   assert.equal(await mobile.locator('#admin-values input').count(),48);
   for(const width of [390,320]){
@@ -206,9 +261,14 @@ async function main(){
   assert.equal(await mobile.locator('[data-ac="Fremtind"][data-ak="total"][data-ap="current"]').inputValue(),'20,1');
   await mobile.getByRole('button',{name:'Lukk ×',exact:true}).click();
   await mobile.locator('#admin-overlay').waitFor({state:'hidden'});
+  // Prove direct fallback access on the actual current feed (also hidden UI).
   await mobile.goto(new URL('?admin=1',base).href,{waitUntil:'domcontentloaded'});
   await mobile.locator('#admin-overlay').waitFor({state:'visible'});
-  await tab5Upload(mobile,snapshot);
+  assert.equal(await mobile.locator('#admin-market-period').inputValue(),snapshot.period);
+  await serveFixedPublication(mobile);
+  await mobile.reload({waitUntil:'domcontentloaded'});
+  await mobile.locator('#admin-overlay').waitFor({state:'visible'});
+  await tab5Upload(mobile,fixedPublication);
   await mobile.close();
   console.log('MARKET_SHARE_ADMIN_BROWSER PASS: desktop, mobile, direct link, existing data, period isolation, validation, JSON download, preview, real Tab5 XLSX import (all segment columns and periods), and unchanged published snapshot');
  }finally{await browser.close()}
