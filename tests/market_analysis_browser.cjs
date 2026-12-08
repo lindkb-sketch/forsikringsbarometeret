@@ -43,7 +43,7 @@ async function main(){
     const periods=D.available(data.analysis);
     verify(periods[0]===D.FIRST_PERIOD&&periods.length===D.order(latest.period)-D.order(D.FIRST_PERIOD)+1,'complete published history');
    }
-   verify(await root.locator('[data-ma-chart]').count()===14,'all fourteen chart panels');
+   verify(await root.locator('[data-ma-chart]').count()===15,'all fifteen chart panels');
    verify(await root.locator('[data-ma-chart="growth-share"],[data-ma-chart="bubble"]').count()===0,'removed obsolete charts');
    const shareBridge=root.locator('[data-ma-chart="share-waterfall"]');
    verify(await shareBridge.count()===1,'product market share bridge exists');
@@ -58,9 +58,33 @@ async function main(){
    verify(await root.getAttribute('data-merger-mode')==='adjusted','adjusted scope restored');
    verify((await root.locator('.ma-comparison-info').innerText()).includes('Fusjonsjustert'),'scope identified');
    const orderCards=await root.locator('[data-ma-chart]').evaluateAll(els=>els.map(e=>e.dataset.maChart));
+   const historyBars=root.locator('[data-ma-chart="history-bars"]');
+   verify(orderCards.indexOf('history-bars')===orderCards.indexOf('history')+1,'historical columns directly below line history');
+   verify(await historyBars.locator('.ma-history-scroll').count()===1,'columns have their own scroll container');
+   verify((await historyBars.locator('.ma-chart-context').innerText()).includes('Landbasert i alt · Total · Valgt: Fremtind'),'column chart scope');
+   verify((await historyBars.locator('svg').getAttribute('aria-label')).includes('bestandspremier'),'both column metrics identified');
+   async function checkHistoryBars(tab,seg,p,mode,range){
+    const dates=D.historyPeriods(data.analysis,p,range);
+    const actors=await root.locator('[data-ma-chart="history"] .ma-legend [data-ma-actor]').evaluateAll(els=>els.map(e=>e.dataset.maActor));
+    assert.deepEqual(await historyBars.locator('.ma-legend [data-ma-actor]').evaluateAll(els=>els.map(e=>e.dataset.maActor)),actors,'same actors as line chart');checks++;
+    assert.deepEqual(await historyBars.locator('[data-ma-bar-period]').evaluateAll(els=>els.map(e=>e.dataset.maBarPeriod)),dates,'same dates as line chart');checks++;
+    verify(!actors.includes(D.OTHER),'no synthetic Others in historical columns');
+    const src=dates.map(q=>{const s=D.snapshot(data.analysis,q);return mode==='adjusted'?D.mergerSnapshot(data.analysis,s,q):s;});
+    const expected=[];
+    for(const name of actors)for(const [i,q] of dates.entries()){
+     for(const [metric,v] of [['share',D.share(src[i],tab,seg,q,name)],['premium',D.value(src[i],tab,seg,q,name)]])if(D.num(v))expected.push([metric,name,q,v]);
+    }
+    const actual=await historyBars.locator('[data-ma-bar-metric]').evaluateAll(els=>els.map(e=>[e.dataset.maBarMetric,e.dataset.maBarCompany,e.dataset.maBarQuarter,Number(e.dataset.maBarValue)]));
+    assert.deepEqual(actual,expected,'every plotted column reconciles to the same source observation');checks++;
+    verify(await historyBars.locator('[data-ma-bar-actor]').count()===actors.length,'table covers every plotted company');
+   }
+   await checkHistoryBars(5,'T',latest.period,'adjusted','all');
+   await mergerFilter.selectOption('reported');
+   await checkHistoryBars(5,'T',latest.period,'reported','all');
+   await mergerFilter.selectOption('adjusted');
    verify(orderCards.indexOf('share-waterfall')===orderCards.indexOf('waterfall')+1&&orderCards.indexOf('price-volume')===orderCards.indexOf('share-waterfall')+1,'share bridge next to premium bridge; price/volume below');
    verify(await root.locator('[data-ma-chart="price-volume"].ma-wide').count()===1,'price/volume uses full next row');
-   verify(await root.locator('.ma-chart-context').count()===14,'all chart contexts are explicit');
+   verify(await root.locator('.ma-chart-context').count()===15,'all chart contexts are explicit');
    verify((await shareBridge.locator('.ma-chart-context').innerText()).includes('Fremtind · Landbasert i alt · Total'),'selected company product segment in chart header');
    verify((await shareBridge.locator('.ma-chart-period').innerText()).includes('andel (%) / bidrag (pp)'),'share units explicit');
    verify((await root.locator('[data-ma-chart="market-growth"] .ma-chart-context').innerText()).includes('Hele markedet'),'market chart subject');
@@ -152,7 +176,7 @@ async function main(){
    const changes=await root.locator('[data-ma-chart="change"] .ma-bar-row strong').allTextContents();
    verify(changes.every(v=>/^[+−-]?\d+,\d{2} pp$/.test(v)),'quarterly market-share differences two decimals in pp');
    const marketGrowth=await root.locator('[data-ma-chart="market-growth"] [data-ma-growth-value]').allTextContents();
-   verify(marketGrowth.every(v=>/^[+−-]?\d+,\d{2} %$/.test(v)),'quarterly growth two decimals in percent');
+   verify(marketGrowth.length>0&&marketGrowth.every(v=>/^[+−-]?(?:\d+|\d{1,3}(?:[\u00a0\u202f ]\d{3})+),\d{2}[\u00a0\u202f ]%$/.test(v.trim())),'quarterly growth two decimals in percent: '+JSON.stringify(marketGrowth));
    verify((await root.locator('[data-ma-chart="market-growth"] .ma-legend').innerText()).includes('kvartal/kvartal'),'historical growth label switched');
    if(!D.snapshot(data.analysis,q))verify((await root.locator('.ma-comparison-info').innerText()).includes('Mangler data for '+q),'missing exact quarter is explicit');
    const cv=await viewport();verify(cv.doc<=cv.w+1&&cv.body<=cv.w+1&&cv.root<=cv.w+1,'comparison filter fits viewport');
@@ -162,6 +186,14 @@ async function main(){
    assert.deepEqual(await historyChart.locator('[data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),actualPeriods);checks++;
    await history.selectOption('recent');
    assert.deepEqual(await historyChart.locator('[data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),actualPeriods.slice(-12));checks++;
+   await checkHistoryBars(5,'T',latest.period,'adjusted','recent');
+   await root.locator('[data-ma-filter="tab"]').selectOption('8');
+   await root.locator('[data-ma-filter="segment"]').selectOption('B');
+   await checkHistoryBars(8,'B',latest.period,'adjusted','recent');
+   verify((await historyBars.locator('.ma-chart-context').innerText()).includes('Brann-kombinert · BM – Næring'),'column chart follows product and segment');
+   await root.locator('[data-ma-filter="tab"]').selectOption('5');
+   await root.locator('[data-ma-filter="segment"]').selectOption('T');
+   await company.selectOption('Fremtind');
    if(width===390||width===1440)await page.screenshot({path:'data/browser_market_analysis_'+width+'.png',fullPage:true,animations:'disabled'});
    verify(errors.length===0,errors.join('; '));
    if(process.env.MARKET_ANALYSIS_SMOKE!=='1'&&(width===1440||width===390)){
