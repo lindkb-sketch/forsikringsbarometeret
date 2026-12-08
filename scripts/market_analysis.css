@@ -75,3 +75,9 @@
 
 /* Hide manual entry points only for a confirmed automated archive; direct ?admin=1 remains available. */
 .ma-source-status{display:none;text-align:right;color:var(--ma-muted);font-size:12px;line-height:1.5;min-width:0;max-width:100%}.ma-source-status strong{display:block;color:#244b5c;font-size:13px}.ma-source-status span{display:block;overflow-wrap:anywhere}body.market-auto-active #admin-entry,body.market-auto-active .ma-import{display:none!important}body.market-auto-active .ma-source-status{display:block}@media(max-width:760px){.ma-source-status{text-align:left}}
+
+/* The product waterfalls share a row height on wide screens. */
+@media(min-width:1001px){.ma-card[data-ma-chart="waterfall"],.ma-card[data-ma-chart="share-waterfall"]{align-self:stretch;display:flex;flex-direction:column}.ma-card[data-ma-chart="waterfall"] .ma-contributions,.ma-card[data-ma-chart="share-waterfall"] .ma-contributions{flex:1}.ma-card[data-ma-chart="share-waterfall"] .ma-share-bridge{margin-top:auto}}
+.ma-history-summary{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--ma-muted);margin:0 0 10px}.ma-history-summary strong{color:var(--ma-ink);font-variant-numeric:tabular-nums}.ma-premium-label{font-weight:650;paint-order:stroke;stroke:#f5f9fb;stroke-width:2px;stroke-linejoin:round}.ma-company-metrics .ma-pair-line{grid-template-columns:minmax(0,1fr) minmax(82px,auto)}.ma-company-metrics .ma-pair-line>span{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}.ma-market-total{border-top:2px solid var(--ma-border);padding-top:10px;font-weight:650}
+
+.ma-card header .ma-chart-context{font-weight:700;font-size:13px;color:var(--ma-ink);line-height:1.45;margin-top:6px;overflow-wrap:anywhere}.ma-card header .ma-chart-period{font-size:12px;color:var(--ma-muted);margin-top:4px;line-height:1.4;overflow-wrap:anywhere}

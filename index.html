@@ -1935,7 +1935,9 @@ const app=document.getElementById('app');if(app){new MutationObserver(enhance).o
   const changes=[];
   while(walker.nextNode()){
    const node=walker.currentNode, parent=node.parentElement;
-   if(!parent||parent.closest('script,style,textarea,code,pre,[contenteditable="true"]'))continue;
+   // The market analysis formats its own percentages for the chosen comparison
+   // period (two decimals for qoq). Never round those values a second time.
+   if(!parent||parent.closest('#market-analysis,script,style,textarea,code,pre,[contenteditable="true"]'))continue;
    if(!node.nodeValue.includes('%'))continue;
    const value=format(node.nodeValue);
    if(value!==node.nodeValue)changes.push([node,value]);

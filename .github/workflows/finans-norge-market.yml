@@ -76,7 +76,7 @@ jobs:
           BAROMETER_URL=http://127.0.0.1:8767/ node scripts/import_finans_norge_market.cjs "$RUNNER_TEMP/market-source"
           git diff --exit-code -- data/market_shares.json
       - name: Test candidate history and company cards before any publication
-        if: steps.import.outputs.changed == 'true'
+        if: steps.import.outputs.changed == 'true' || github.event_name == 'pull_request'
         run: |
           # Serve a temporary copy. Do not overwrite the checked-out source.
           stage="$(mktemp -d)"

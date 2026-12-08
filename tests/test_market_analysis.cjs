@@ -398,3 +398,48 @@ test('historical market cards use reported actors only, not mergers or incomplet
  assert.equal(D.companyMarketView(pub,'Tryg',p,'Q3 2026').current.total,'40,0 %','exclude Codan from reported card');
  assert.equal(D.companyMarketView(pub,'Fremtind','Q1 2017','Q3 2026').available,false,'display boundary Q1 2018');
 });
+
+test('Storebrand Danica and Frende historical projections preserve the actual source scope',()=>{
+ const q='Q2 2022',old={period:q,periods:[D.prior(D.prior(q)),D.prior(q),q],companies:['Storebrand','Danica','Frende Skadeforsikring','ERGO Forsikring'],series:{'5T':{premium:[100,100,100,60,60,60,5,5,5,20,20,20,15,15,15]},'6T':{premium:[100,100,100,60,60,60,5,5,5,20,20,20,15,15,15],volume:[100,100,100,60,60,60,5,5,5,20,20,20,15,15,15]}}};
+ const a=D.mergerSnapshot({snapshots:[old]},old,q);
+ assert.equal(D.value(a,5,'T',q,'Storebrand'),65);
+ assert.equal(D.value(a,5,'T',q,'ERGO Forsikring'),15);
+ assert.equal(D.value(a,6,'T',q,'Frende Forsikring','volume'),20);
+ assert.equal(D.value(a,5,'T',q,'*'),100);
+ const both=structuredClone(old);both.companies[0]='Storebrand (inkl. Danica)';
+ assert.equal(D.value(D.mergerSnapshot({snapshots:[both]},both,q),5,'T',q,'Storebrand'),null);
+ const combined={...old,period:'Q2 2023',periods:['Q2 2021','Q2 2022','Q2 2023'],companies:['Storebrand (inkl. Danica)','Frende Forsikring','ERGO Forsikring'],series:{'5T':{premium:[100,100,100,65,65,65,20,20,20,15,15,15]},'6T':{premium:[100,100,100,65,65,65,20,20,20,15,15,15],volume:[100,100,100,65,65,65,20,20,20,15,15,15]}}};
+ const renamed={...combined,period:'Q2 2024',periods:['Q2 2022','Q2 2023','Q2 2024'],companies:['Storebrand (inkl. ERGO International AG)','Frende Forsikring','ERGO Forsikring']};
+ const archive={snapshots:[old,combined,renamed]};
+ assert.equal(D.value(D.mergerSnapshot(archive,renamed,q),5,'T',q,'Storebrand'),65);
+ assert.equal(D.value(D.mergerSnapshot({snapshots:[renamed]},renamed,q),5,'T',q,'Storebrand'),null);
+});
+test('price/volume drivers reconcile multiplicatively with actual growth and never use insured-person counts',()=>{
+ for(const [tab,,segments] of D.PRODUCTS)for(const seg of segments){
+  const p=s.period,q=D.prior(p);
+  const result=D.growthDrivers(s,tab,seg,p,'*',s,q);
+  if(!D.hasPolicyCount(tab,seg)){assert.equal(result,null);continue;}
+  assert.ok(result);
+  near(result.volume+result.averageContribution,result.total);
+  near(result.averageContribution,result.average*(1+result.volume/100));
+  assert.equal(result.total,D.compare(s,tab,seg,p,'*',s,q).growth);
+  assert.equal(D.growthDrivers(s,tab,seg,p,'*',null,q),null);
+ }
+});
+test('published complete archive retains continuous adjusted leading-company series and all raw market totals',()=>{
+ const dates=D.available(production.analysis);
+ if(dates[0]!==D.FIRST_PERIOD)return;
+ for(const p of dates){
+  const raw=D.snapshot(production.analysis,p),adjusted=D.mergerSnapshot(production.analysis,raw,p);
+  assert.ok(adjusted.mergerPlans.every(x=>x.valid),p+' '+adjusted.mergerNotes.join(' '));
+  for(const c of ['Fremtind','Tryg','Storebrand','Frende Forsikring','Gjensidige','If Skadeforsikring'])assert.ok(D.share(adjusted,5,'T',p,c)>0,p+' '+c+' missing continuity');
+  for(const [key,series] of Object.entries(raw.series))for(const metric of ['premium','volume'])if(series[metric]){
+   const tab=Number(key.slice(0,-1)),seg=key.slice(-1);
+   const total=D.value(adjusted,tab,seg,p,'*',metric);
+   const vals=adjusted.companies.map(c=>D.value(adjusted,tab,seg,p,c,metric));
+   assert.ok(vals.every(Number.isFinite),p+' '+key+' missing adjusted actor');
+   assert.ok(Math.abs(vals.reduce((x,y)=>x+y,0)-total)<0.00001,p+' '+key+' total mismatch');
+   assert.equal(total,D.value(raw,tab,seg,p,'*',metric));
+  }
+ }
+});
