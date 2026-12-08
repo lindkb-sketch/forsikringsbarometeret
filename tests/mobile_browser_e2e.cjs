@@ -94,8 +94,16 @@ async function main(){
     }
     if(width===390&&company==='Gjensidige'){await page.locator('.company-period-actions select').selectOption('Q3');await screenshot(page,'gjensidige_390');}
    }
+   await page.waitForFunction(()=>marketUpload.snapshot);
+   const automatic=await page.evaluate(()=>document.body.classList.contains('market-auto-active'));
    await page.locator('.exec-mobile-toggle').click();
-   await page.locator('#admin-entry').click();
+   verify(await page.locator('#admin-entry').isVisible()===!automatic,width+' manual entry follows verified automatic publication');
+   if(automatic){
+    // Manual upload remains available only via the documented reserve link.
+    await page.goto(new URL('?admin=1',BASE).href,{waitUntil:'domcontentloaded'});
+   }else{
+    await page.locator('#admin-entry').click();
+   }
    await page.locator('#admin-overlay').waitFor({state:'visible'});
    const geometry=await page.evaluate(()=>{const d=document.querySelector('.admin-dialog'),s=document.querySelector('.admin-scroll');return {dialog:d.scrollWidth-d.clientWidth,table:s.scrollWidth-s.clientWidth,fields:document.querySelectorAll('#admin-values input').length}});
    verify(geometry.dialog<=1&&geometry.table<=1&&geometry.fields===48,width+' mobile market share editor',JSON.stringify(geometry));

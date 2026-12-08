@@ -16,6 +16,9 @@ test('percentage display preserves grouped values, signs, decimals and idempoten
   ['Q4 2026: 93%','Q42026:93,0%'],['80 % og 12,7 %','80,0%og12,7%'],['0 %','0,0%']
  ];
  const nodes=samples.map(([input])=>({nodeValue:input,parentElement:{closest:()=>null}}));
+ const marketNodes=['+1,25 %','−0,05 %','+3,70 %','Markedsandel 17,22 %'].map(nodeValue=>({nodeValue,parentElement:{closest:selector=>selector.includes('#market-analysis')?{}:null}}));
+ nodes.push(...marketNodes);
+ const marketBefore=marketNodes.map(node=>node.nodeValue);
  const app={};
  const tasks=[];
  let onMutation;
@@ -31,7 +34,8 @@ test('percentage display preserves grouped values, signs, decimals and idempoten
  vm.runInNewContext(source,sandbox);
  const flush=()=>{while(tasks.length)tasks.shift()();};
  flush();
- nodes.forEach((node,i)=>assert.equal(normalize(node.nodeValue),samples[i][1],samples[i][0]));
+ nodes.slice(0,samples.length).forEach((node,i)=>assert.equal(normalize(node.nodeValue),samples[i][1],samples[i][0]));
+ assert.deepEqual(marketNodes.map(node=>node.nodeValue),marketBefore,'Market analysis owns its selected comparison precision');
  const once=nodes.map(node=>node.nodeValue);
  onMutation();flush();
  assert.deepEqual(nodes.map(node=>node.nodeValue),once,'Formatting must be idempotent');
