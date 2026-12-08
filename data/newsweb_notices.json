@@ -1,14 +1,14 @@
 {
   "source": "NewsWeb",
-  "updated_at": "2026-12-07T07:35:02.110392+00:00",
+  "updated_at": "2026-12-08T13:34:16.803351+00:00",
   "notices": {
     "Fremtind": [
       {
         "source": "NewsWeb",
-        "id": "684332",
-        "title": "Resultat 3. kvartal 2026",
-        "url": "https://newsweb.oslobors.no/message/684332",
-        "published_at": "2026-10-19T12:15:00+00:00",
+        "id": "688398",
+        "title": "Ny rente",
+        "url": "https://newsweb.oslobors.no/message/688398",
+        "published_at": "2026-12-08T13:05:47.463000+00:00",
         "issuer_id": 12473,
         "issuer_sign": "FTFOR",
         "issuer_name": "Fremtind Forsikring AS",
