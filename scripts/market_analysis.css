@@ -81,3 +81,6 @@
 .ma-history-summary{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--ma-muted);margin:0 0 10px}.ma-history-summary strong{color:var(--ma-ink);font-variant-numeric:tabular-nums}.ma-premium-label{font-weight:650;paint-order:stroke;stroke:#f5f9fb;stroke-width:2px;stroke-linejoin:round}.ma-company-metrics .ma-pair-line{grid-template-columns:minmax(0,1fr) minmax(82px,auto)}.ma-company-metrics .ma-pair-line>span{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}.ma-market-total{border-top:2px solid var(--ma-border);padding-top:10px;font-weight:650}
 
 .ma-card header .ma-chart-context{font-weight:700;font-size:13px;color:var(--ma-ink);line-height:1.45;margin-top:6px;overflow-wrap:anywhere}.ma-card header .ma-chart-period{font-size:12px;color:var(--ma-muted);margin-top:4px;line-height:1.4;overflow-wrap:anywhere}
+
+/* Selected-company history: actual premium column height; share is a label, never a second axis. */
+.ma-svg .ma-selected-share{font-weight:750;fill:#173447;font-size:11px}.ma-svg .ma-selected-premium{font-weight:700;font-size:11px}.ma-svg .ma-selected-change{font-size:11px;fill:#39586a}
