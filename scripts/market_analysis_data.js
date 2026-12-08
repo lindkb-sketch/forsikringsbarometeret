@@ -364,6 +364,35 @@
    if(eika.length!==1||!(value(s,5,'T',p,eika[0])>0))problems.push('separat positiv Eika-bestand før fusjonen er ikke dokumentert');
   }else if(eika.some(c=>!zeroRow(s,p,c)))problems.push('Eika har restbestand etter fusjonsdato; omfang må kontrolleres');
   add('Fremtind',members,problems,extra);
+  // Storebrand acquired Danica in July 2022 and merged it in January 2023.
+  // Use the newest admissible original and its actual row scope. Danica is
+  // sometimes separate even in later retrospective columns (Q4 2022).
+  const store=rows(['storebrand','storebrand (inkl. danica)','storebrand (inkl. ergo international ag)','storebrand (ergo international ag)']);
+  const danica=rows(['danica']),storeProblems=[],storeNotes=[];
+  if(store.length){
+   if(store.length!==1||danica.length>1)storeProblems.push('tvetydig Storebrand/Danica-avgrensning');
+   else{
+    const namedCombined=norm(store[0])==='storebrand (inkl. danica)';
+    if(namedCombined&&danica.some(c=>!zeroRow(s,p,c)))storeProblems.push('samlet Storebrand og positiv separat Danica kan overlappe');
+    if(!danica.length&&!namedCombined&&order(p)<order('Q1 2023')){
+     // A retrospectively renamed combined row is accepted only when the
+     // explicitly combined source agrees in every reported stock series.
+     const proof=analysis?.snapshots.some(old=>{
+      const names=matches(old,['storebrand (inkl. danica)']);
+      return names.length===1&&sameHistoricalRow(s,store[0],old,names[0],p);
+     });
+     if(!proof)storeProblems.push('historisk Danica-omfang kan ikke identifiseres');
+     else storeNotes.push('Historisk samlet Storebrand/Danica-rad bekreftet i alle premie- og antallsserier mot eksplisitt samlet kilde.');
+    }
+    if(order(p)>=order('Q1 2023')&&danica.some(c=>!zeroRow(s,p,c)))storeProblems.push('positiv separat Danica etter fusjon må kontrolleres');
+   }
+   storeNotes.push('Danica summeres bare ved separat rad; ERGO holdes separat. Helseporteføljen er skilt ut i de nyeste kildene fra Q3 2024.');
+   add('Storebrand',[...store,...danica],storeProblems,storeNotes);
+  }
+  // Frende's earlier and later labels agree in all 52 source series in
+  // overlapping 2019–2021 observations. Never sum two positive aliases.
+  const frende=rows(['frende skadeforsikring','frende forsikring','frende']);
+  if(frende.length)add('Frende Forsikring',frende,frende.length===1?[]:['tvetydige Frende-rader'],['Dokumentert navneendring i overlappende kilder.']);
   const byName=new Map(plans.map(x=>[x.name,x])),consumed=new Set(plans.flatMap(x=>x.members));
   const companies=[...s.companies.filter(c=>!consumed.has(c)),...plans.map(x=>x.name)];
   const series={};
@@ -394,6 +423,15 @@
    shareChange:diff(ratio(a,ma),ratio(b,mb)),growth:growth(a,b),marketGrowth:growth(ma,mb),
    volume:v,priorVolume:pv,average:avg,volumeGrowth:policy?growth(v,pv):null,averageGrowth:growth(avg,oldAvg),change:dc};
  }
+ // Exact additive decomposition of premium growth, using the count
+ // effect at prior average premium and the average-premium effect at
+ // current count. Interaction belongs to the latter. It is not pure price.
+ function growthDrivers(s,tab,segment,p,c,previous=s,q=prior(p)){
+  if(!hasPolicyCount(tab,segment))return null;
+  const a=compare(s,tab,segment,p,c,previous,q);
+  if(![a.growth,a.volumeGrowth,a.averageGrowth].every(num))return null;
+  return {total:a.growth,volume:a.volumeGrowth,average:a.averageGrowth,averageContribution:a.growth-a.volumeGrowth};
+ }
  function productChanges(s,tab,segment,p,c,previous=s,q=prior(p)){
   const parent=compare(s,tab,segment,p,c,previous,q);
   if(!num(parent.premium)||!num(parent.priorPremium))return null;
@@ -422,9 +460,9 @@
   Gjensidige:['gjensidige','gjensidige forsikring','gjensidige forsikring asa'],
   Tryg:['tryg','tryg forsikring'],
   Sampo:['if skadeforsikring','if skade','if forsikring'],
-  Frende:['frende forsikring','frende'],
+  Frende:['frende forsikring','frende skadeforsikring','frende'],
   Protector:['protector','protector forsikring','protector forsikring asa'],
-  Storebrand:['storebrand','storebrand (inkl. ergo international ag)','storebrand (ergo international ag)'],
+  Storebrand:['storebrand','storebrand (inkl. danica)','storebrand (inkl. ergo international ag)','storebrand (ergo international ag)'],
   'KLP Skadeforsikring':['klp skadeforsikring','klp skadeforsikring as','klp']
  };
  const cardFormat=v=>num(v)&&v>=0&&v<=100?v.toFixed(1).replace('.',',')+' %':null;
@@ -474,5 +512,5 @@
    return {tab:t,label:product(t)[1],premium:num(a)?a:null,priorPremium:num(b)?b:null,growth:growth(a,b)};
   }).filter(r=>num(r.premium));
  }
- return {PRODUCTS,SEGMENTS,VOLUME,POLICY_COUNTS,OTHER,FIRST_PERIOD,eligible,otherMembers,groupValue,groupShare,groupedSnapshot,mergerSnapshot,hasPolicyCount,product,volumeUnit,periodOf,validPeriod,order,prior,previousQuarter,comparisonPeriod,companyCardPeriod,companyMarketView,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,mergePublication,available,historyPeriods,snapshot,value,share,compare,productChanges,productShareChanges,marketProducts};
+ return {PRODUCTS,SEGMENTS,VOLUME,POLICY_COUNTS,OTHER,FIRST_PERIOD,eligible,otherMembers,groupValue,groupShare,groupedSnapshot,mergerSnapshot,hasPolicyCount,product,volumeUnit,periodOf,validPeriod,order,prior,previousQuarter,comparisonPeriod,companyCardPeriod,companyMarketView,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,mergePublication,available,historyPeriods,snapshot,value,share,compare,growthDrivers,productChanges,productShareChanges,marketProducts};
 });

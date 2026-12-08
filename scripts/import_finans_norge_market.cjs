@@ -107,7 +107,7 @@ async function main(){
   for(const p of dates){
    const raw=D.snapshot(staged.analysis,p),s=D.mergerSnapshot(staged.analysis,raw,p);
    assert.ok(s.mergerPlans.every(x=>x.valid),p+': '+s.mergerNotes.join(' '));
-   assert.ok(s.companies.includes('Fremtind')&&s.companies.includes('Tryg'),p+' merger portfolios missing');
+   assert.ok(['Fremtind','Tryg','Storebrand','Frende Forsikring','Gjensidige','If Skadeforsikring'].every(c=>D.share(s,5,'T',p,c)>0),p+' missing leading-company history');
    if(D.order(p)>=D.order('Q1 2019'))for(const c of raw.companies.filter(n=>/^dnb (livs)?forsikring$/i.test(n)))assert.ok(!s.mergerMap[c],p+' DNB must remain separate');
    for(const [key,series] of Object.entries(raw.series))for(const metric of ['premium','volume'])if(series[metric]){
     const tab=Number(key.slice(0,-1)),seg=key.slice(-1),total=D.value(s,tab,seg,p,'*',metric),vs=s.companies.map(c=>D.value(s,tab,seg,p,c,metric));
@@ -117,7 +117,7 @@ async function main(){
    for(const mode of ['qoq','yoy']){
     const q=D.comparisonPeriod(p,mode),oldRaw=D.snapshot(staged.analysis,q);if(!oldRaw||D.order(q)<D.order(D.FIRST_PERIOD))continue;
     const prev=D.mergerSnapshot(staged.analysis,oldRaw,q);
-    for(const [tab,,segments] of D.PRODUCTS)for(const seg of segments)for(const c of ['Fremtind','Tryg']){
+    for(const [tab,,segments] of D.PRODUCTS)for(const seg of segments)for(const c of ['Fremtind','Tryg','Storebrand','Frende Forsikring']){
      const r=D.productShareChanges(s,tab,seg,p,c,prev,q);
      if(!r)continue;
      const net=r.end-r.start;
