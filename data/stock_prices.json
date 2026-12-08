@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-08T12:03:23.133130+00:00",
+  "updated_at": "2026-12-08T12:18:31.157964+00:00",
   "prices": {
     "Gjensidige": {
       "symbol": "GJF.OL",
@@ -7,7 +7,7 @@
       "currency": "NOK",
       "close": 294.6,
       "trading_date": "2026-12-08",
-      "observed_at": "2026-12-08T11:37:01+00:00",
+      "observed_at": "2026-12-08T11:56:00+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 294.6,
@@ -1026,9 +1026,9 @@
       "symbol": "PROT.OL",
       "exchange": "Oslo Børs",
       "currency": "NOK",
-      "close": 528.5,
+      "close": 529.0,
       "trading_date": "2026-12-08",
-      "observed_at": "2026-12-08T11:47:49+00:00",
+      "observed_at": "2026-12-08T11:56:53+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 526.5,
@@ -2036,7 +2036,7 @@
         },
         {
           "date": "2026-12-08",
-          "price": 528.5
+          "price": 529.0
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/PROT.OL",
@@ -2049,7 +2049,7 @@
       "currency": "NOK",
       "close": 207.8,
       "trading_date": "2026-12-08",
-      "observed_at": "2026-12-08T11:45:17+00:00",
+      "observed_at": "2026-12-08T12:02:50+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 206.4,
@@ -3070,7 +3070,7 @@
       "currency": "DKK",
       "close": 172.6,
       "trading_date": "2026-12-08",
-      "observed_at": "2026-12-08T12:01:29+00:00",
+      "observed_at": "2026-12-08T12:09:10+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 173.2,
@@ -4081,9 +4081,9 @@
       "symbol": "SAMPO.HE",
       "exchange": "Nasdaq Helsinki",
       "currency": "EUR",
-      "close": 10.49,
+      "close": 10.485,
       "trading_date": "2026-12-08",
-      "observed_at": "2026-12-08T12:00:58+00:00",
+      "observed_at": "2026-12-08T12:17:56+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 10.47,
@@ -5091,7 +5091,7 @@
         },
         {
           "date": "2026-12-08",
-          "price": 10.49
+          "price": 10.485
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/SAMPO.HE",
@@ -5104,7 +5104,7 @@
       "currency": "DKK",
       "close": 18.5,
       "trading_date": "2026-12-08",
-      "observed_at": "2026-12-08T12:03:01+00:00",
+      "observed_at": "2026-12-08T12:17:39+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 18.67,
