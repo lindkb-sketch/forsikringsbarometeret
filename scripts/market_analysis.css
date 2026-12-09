@@ -98,3 +98,8 @@
 .ma-svg .ma-product-actor{font-size:10px}.ma-svg .ma-product-actor-strong{font-weight:750;fill:#173447}
 @media(min-width:1001px){.ma-card[data-ma-chart="driver-history"],.ma-card[data-ma-chart="company-premium"],.ma-card[data-ma-chart="company-count"],.ma-card[data-ma-chart="company-average"]{align-self:stretch}}
 @media(max-width:760px){.ma-product-summary{padding:12px}.ma-product-kpis{gap:6px}.ma-product-kpis .ma-kpi{padding:8px;gap:5px}.ma-product-kpis .ma-kpi>span,.ma-product-kpis .ma-kpi>small{font-size:10px}.ma-product-kpis .ma-kpi>strong{font-size:clamp(15px,4vw,19px)}}
+
+/* Product selection is deliberately separate from the land-based overview. */
+.ma-product-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:#fff;border:1px solid var(--ma-border);border-radius:11px;padding:14px;align-items:end}
+.ma-svg .ma-reference-tick{font-size:10px;fill:#597181}.ma-card[data-ma-chart="history-bars"] .ma-history-summary,.ma-card[data-ma-chart="product-history-bars"] .ma-history-summary{gap:6px 16px}
+@media(max-width:760px){.ma-product-filters{padding:11px;gap:8px}}
