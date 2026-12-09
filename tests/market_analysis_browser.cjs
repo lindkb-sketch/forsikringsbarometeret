@@ -33,6 +33,7 @@ async function main(){
    await page.locator('#nav-market').click();
    const root=page.locator('#market-analysis');await root.waitFor();
    const latest=data.analysis.snapshots.at(-1),expected=D.compare(latest,5,'T',latest.period,'*');
+   const viewDates=(analysis,p,range,mode='yoy')=>{const all=D.historyPeriods(analysis,p,'all').filter(q=>mode!=='yoy'||q[1]===p[1]);return range==='recent'?all.slice(-12):all;};
    verify(await root.getAttribute('data-period')===latest.period,'latest market period');
    const automated=data.publication_mode==='automatic';
    verify(await root.locator('.ma-import').isVisible()!==automated,'manual import hidden only for automated publication');
@@ -65,7 +66,7 @@ async function main(){
    verify((await historyBars.locator('svg').getAttribute('aria-label')).includes('bestandspremier'),'both column metrics identified');
    async function checkHistoryBars(tab,seg,p,mode,range,compareMode='yoy',chartId='history-bars'){
     const historyBars=root.locator('[data-ma-chart="'+chartId+'"]');
-    const dates=D.historyPeriods(data.analysis,p,range),name=await root.locator('[data-ma-filter="company"]').inputValue();
+    const dates=viewDates(data.analysis,p,range,compareMode),name=await root.locator('[data-ma-filter="company"]').inputValue();
     const source=q=>{const s=D.snapshot(data.analysis,q);return mode==='adjusted'&&s?D.mergerSnapshot(data.analysis,s,q):s;};
     const cohort=name===D.OTHER?D.otherMembers(source(p),p):[];
     const premium=(s,q)=>name===D.OTHER?D.groupValue(s,tab,seg,q,cohort):D.value(s,tab,seg,q,name);
@@ -94,7 +95,7 @@ async function main(){
     verify(placement,'share above each column and premium inside non-tiny columns');
    }
    async function checkMarketHistory(seg,p,range,mode){
-    const dates=D.historyPeriods(data.analysis,p,range),chart=root.locator('[data-ma-chart="market-growth"]');
+    const dates=viewDates(data.analysis,p,range,mode),chart=root.locator('[data-ma-chart="market-growth"]');
     const expected=dates.map(q=>{const prev=D.comparisonPeriod(q,mode),a=D.compare(D.snapshot(data.analysis,q),5,seg,q,'*',D.snapshot(data.analysis,prev),prev);return {q,prev,premium:a.premium,growth:a.growth};});
     const growth=await chart.locator('[data-ma-growth-value]').evaluateAll(els=>els.map(e=>[e.dataset.maGrowthValue,e.dataset.maMarketReference,Number(e.dataset.maMarketGrowth),e.textContent]));
     const digits=mode==='qoq'?2:1;
@@ -103,9 +104,25 @@ async function main(){
     assert.deepEqual(premiums,expected.filter(a=>D.num(a.premium)).map(a=>[a.q,a.premium]),'market premium levels reconcile');checks++;
     verify(await chart.locator('[data-ma-market-comparison]').getAttribute('data-ma-market-comparison')===mode,'market comparison mode visible');
     verify((await chart.locator('[data-ma-market-comparison]').innerText()).includes(expected.at(-1).prev),'latest market reference visible');
+    const separate=await chart.locator('svg').evaluate(svg=>{const levels=[...svg.querySelectorAll('.ma-market-level-label')],rates=[...svg.querySelectorAll('.ma-market-rate-label')];return levels.length===rates.length&&levels.every((e,i)=>{const a=e.getBBox(),b=rates[i].getBBox();return a.y+a.height<b.y;});});
+    verify(separate,'market premium and growth labels cannot overlap');
    }
    await checkHistoryBars(5,'T',latest.period,'adjusted','all');
    await checkMarketHistory('T',latest.period,'all','yoy');
+   const linePanel=root.locator('[data-ma-chart="history"]');
+   const point=linePanel.locator('[data-ma-line-point="Fremtind"]').last();
+   await point.focus();
+   const tooltip=page.locator('#ma-hover-tooltip');
+   verify(await tooltip.isVisible()&&(await tooltip.innerText()).includes('Markedsandel:')&&(await tooltip.innerText()).includes('Fremtind'),'accessible share tooltip');
+   if(width===1440){
+    const segment=linePanel.locator('[data-ma-line-point="Fremtind"]').nth(1);
+    await segment.scrollIntoViewIfNeeded();
+    const coords=await linePanel.locator('[data-ma-line-point="Fremtind"]').evaluateAll(els=>{const a=els[0].getBoundingClientRect(),b=els[1].getBoundingClientRect();return {x:(a.left+a.width/2+b.left+b.width/2)/2,y:(a.top+a.height/2+b.top+b.height/2)/2};});
+    await page.mouse.move(coords.x,coords.y);
+    verify(await tooltip.isVisible()&&(await tooltip.innerText()).includes('Fremtind')&&(await tooltip.innerText()).includes('Markedsandel:'),'hover between actual line points');
+    await page.mouse.move(1,1);
+   }
+   await page.keyboard.press('Escape');
    await mergerFilter.selectOption('reported');
    await checkHistoryBars(5,'T',latest.period,'reported','all');
    await mergerFilter.selectOption('adjusted');
@@ -124,7 +141,7 @@ async function main(){
     verify(Math.abs(boxes[0]-boxes[1])<1,'waterfalls equal height');
    }
    if(automated){
-    const n=D.available(data.analysis).length;
+    const n=viewDates(data.analysis,latest.period,'all').length;
     for(const c of ['Fremtind','Tryg','Storebrand','Gjensidige','If Skadeforsikring','Frende Forsikring']){
      const row=root.locator('[data-ma-history-actor="'+c+'"]');
      if(await row.count())verify((await row.locator('td').allTextContents()).length===n&&(await row.locator('td').allTextContents()).every(v=>v!=='—'),'continuous historical '+c);
@@ -182,18 +199,38 @@ async function main(){
     const expectedKpis=names.flatMap(name=>{const a=D.compare(current,tab,seg,p,name,old,q);return keys.map(key=>[name,key,a[key],name==='*'?null:D.diff(a[key],market[key])]);});
     const kpis=await summary.locator('[data-ma-product-kpi]').evaluateAll(els=>els.map(e=>[e.dataset.maKpiCompany,e.dataset.maProductKpi,e.dataset.maKpiValue===undefined?null:Number(e.dataset.maKpiValue),e.dataset.maKpiGap===undefined?null:Number(e.dataset.maKpiGap)]));
     assert.deepEqual(kpis,expectedKpis,'product market and selected KPI growth values and unrounded gaps');checks++;
-    const actualOrder=[];
+    const actualOrder=[],displayMode=await display.inputValue();
+    const expectedNames=displayMode==='top'?await root.locator('[data-ma-chart="history"] .ma-legend [data-ma-actor]').evaluateAll(els=>els.map(e=>e.dataset.maActor)):
+     current.companies.map(name=>({name,now:D.value(current,tab,seg,p,name),before:D.value(old,tab,seg,q,name)})).filter(r=>(D.num(r.now)&&r.now>0)||(D.num(r.before)&&r.before>0)||r.name===sel||(r.name===D.OTHER&&(D.num(r.now)||D.num(r.before)))).sort((a,b)=>(b.now??0)-(a.now??0)).map(r=>r.name);
     for(const [id,metric] of [['company-premium','premium'],...(eligible?[['company-count','volume'],['company-average','average']]:[])]){
      const panel=root.locator('[data-ma-chart="'+id+'"]');
      const names=await panel.locator('[data-ma-company-metric]').evaluateAll(els=>els.map(e=>e.dataset.maCompanyMetric));
-     if(!names.length){verify(await panel.locator('.ma-empty').count()===1,'no available metric values');continue;}
-     actualOrder.push(names);verify(names.at(-1)==='*','market total at end of each metric');
+     assert.deepEqual(names,expectedNames,'product actors follow shared company filter');checks++;
+     verify(!names.includes('*'),'market is not a company bar');
+     actualOrder.push(names);
+     verify(await panel.locator('[data-ma-product-market]').count()===1,'market in separate summary');
+     verify(await panel.locator('[data-ma-product-market] [data-ma-product-column]').count()===0,'no market bar');
      const rows=await panel.locator('[data-ma-company-metric]').evaluateAll(els=>els.map(e=>[e.dataset.maCompanyMetric,e.dataset.maProductGrowth===undefined?null:Number(e.dataset.maProductGrowth),Array.from(e.querySelectorAll('[data-ma-product-column]')).map(r=>[r.dataset.maProductColumn,Number(r.dataset.maProductValue)])]));
      const read=(s,date,c)=>{const a=D.value(s,tab,seg,date,c),n=D.value(s,tab,seg,date,c,'volume');return metric==='premium'?a:metric==='volume'?n:D.num(a)&&D.num(n)&&n>0?a*1000/n:null;};
      const exp=names.map(c=>{const before=read(old,q,c),now=read(current,p,c);return [c,D.growth(now,before),[['prior',before],['current',now]].filter(([,v])=>D.num(v))];});
      assert.deepEqual(rows,exp,'each product metric bar and growth matches source');checks++;
+     const marketValues=await panel.locator('[data-ma-market-column]').evaluateAll(els=>els.map(e=>[e.dataset.maMarketColumn,e.dataset.maMarketValue===undefined?null:Number(e.dataset.maMarketValue)]));
+     assert.deepEqual(marketValues,[['prior',read(old,q,'*')],['current',read(current,p,'*')]],'separate market values');checks++;
+     const marketGrowth=await panel.locator('[data-ma-product-market]').getAttribute('data-ma-product-market-growth');
+     assert.equal(marketGrowth===null?null:Number(marketGrowth),D.growth(read(current,p,'*'),read(old,q,'*')));checks++;
+     if(names.length){
+      verify(await panel.locator('[data-ma-product-horizontal]').count()===1&&await panel.locator('svg').count()===0,'horizontal company bars');
+      const scale=Number(await panel.locator('[data-ma-product-horizontal]').getAttribute('data-ma-product-scale'));
+      assert.equal(scale,Math.max(0,...exp.flatMap(r=>r[2].map(a=>a[1]))),'scale excludes total market');checks++;
+     }
     }
     verify(actualOrder.every(a=>JSON.stringify(a)===JSON.stringify(actualOrder[0])),'same company order across comparison charts');
+    if(eligible){
+     const driver=root.locator('[data-ma-chart="driver-history"]'),dates=viewDates(data.analysis,p,await root.locator('[data-ma-filter="history"]').inputValue(),comparisonMode);
+     const expected=dates.map(date=>{const prior=D.comparisonPeriod(date,comparisonMode),d=D.growthDrivers(D.snapshot(data.analysis,date),tab,seg,date,'*',D.snapshot(data.analysis,prior),prior);return d?[date,prior,d.volume,d.averageContribution,d.total]:null;}).filter(Boolean);
+     const values=await driver.locator('[data-ma-driver-quarter]').evaluateAll(els=>els.map(e=>[e.dataset.maDriverQuarter,e.dataset.maDriverReference,Number(e.dataset.maDriverVolume),Number(e.dataset.maDriverAverage),Number(e.dataset.maDriverTotal)]));
+     assert.deepEqual(values,expected,'exact historical contributions and periods');checks++;
+    }
    }
    const mainCards=root.locator('[data-ma-section="1"],[data-ma-section="2"],[data-ma-section="3"]');
    const mainBaseline=await mainCards.allTextContents(),mainKpis=await root.locator('.ma-kpis').innerText();
@@ -249,9 +286,11 @@ async function main(){
    verify((await root.locator('[data-ma-chart="market-growth"] .ma-legend').innerText()).includes('kvartal/kvartal'),'historical growth label switched');
    await checkHistoryBars(5,'T',latest.period,'adjusted','all','qoq');
    await checkMarketHistory('T',latest.period,'all','qoq');
+   assert.deepEqual(await root.locator('[data-ma-chart="history"] [data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),viewDates(data.analysis,latest.period,'all','qoq'));checks++;
    await comparison.selectOption('yoy');
    await checkHistoryBars(5,'T',latest.period,'adjusted','all','yoy');
    await checkMarketHistory('T',latest.period,'all','yoy');
+   assert.deepEqual(await root.locator('[data-ma-chart="history"] [data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),viewDates(data.analysis,latest.period,'all','yoy'));checks++;
    await comparison.selectOption('qoq');
    await checkHistoryBars(5,'T',latest.period,'adjusted','all','qoq');
    await checkMarketHistory('T',latest.period,'all','qoq');
@@ -261,6 +300,17 @@ async function main(){
    await root.locator('[data-ma-filter="tab"]').selectOption('6');
    await root.locator('[data-ma-filter="productSegment"]').selectOption('B');
    await checkProductDevelopment(6,'B',latest.period,'qoq');
+   const driverPoint=root.locator('[data-ma-driver-quarter]').last();
+   if(await driverPoint.count()){
+    await driverPoint.focus();
+    const tip=page.locator('#ma-hover-tooltip');
+    verify(await tip.isVisible()&&(await tip.innerText()).includes('Antallsbidrag:')&&(await tip.innerText()).includes('Snittpremiebidrag:'),'both historical contributions visible on focus');
+    if(width===1440){await driverPoint.hover();verify(await tip.isVisible()&&(await tip.innerText()).includes('Snittpremiebidrag:'),'contribution hover');}
+    await page.keyboard.press('Escape');
+   }
+   await display.selectOption('all');await checkProductDevelopment(6,'B',latest.period,'qoq');
+   await display.selectOption('grouped');await checkProductDevelopment(6,'B',latest.period,'qoq');
+   await display.selectOption('top');
    await company.selectOption('Gjensidige');
    await checkProductDevelopment(6,'B',latest.period,'qoq');
    await company.selectOption('*');
@@ -270,7 +320,7 @@ async function main(){
    await checkProductDevelopment(6,'B',latest.period,'yoy');
    await root.locator('[data-ma-filter="tab"]').selectOption('5');
    await root.locator('[data-ma-filter="segment"]').selectOption('T');
-   const actualPeriods=D.historyPeriods(data.analysis,latest.period,'all');
+   const actualPeriods=viewDates(data.analysis,latest.period,'all');
    await history.selectOption('all');
    assert.deepEqual(await historyChart.locator('[data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),actualPeriods);checks++;
    await history.selectOption('recent');
@@ -391,7 +441,7 @@ async function main(){
     }
     const allDates=D.historyPeriods(long,future,'all');
     verify(allDates.length>12,'long history has more than twelve observations');
-    await page.evaluate(data=>{admitMarketShares(data);FBMarketAnalysis.reset();},{...exported,analysis:long});
+    await page.evaluate(data=>{admitMarketShares(data);FBMarketAnalysis.reset();FBMarketAnalysis.select('comparison','qoq');},{...exported,analysis:long});
     assert.deepEqual(await historyChart.locator('[data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),allDates);checks++;
     await history.selectOption('recent');
     assert.deepEqual(await historyChart.locator('[data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),allDates.slice(-12));checks++;
