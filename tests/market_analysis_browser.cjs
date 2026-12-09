@@ -215,32 +215,39 @@ async function main(){
     const expectedKpis=names.flatMap(name=>{const a=D.compare(current,tab,seg,p,name,old,q);return keys.map(key=>[name,key,a[key],name==='*'?null:D.diff(a[key],market[key])]);});
     const kpis=await summary.locator('[data-ma-product-kpi]').evaluateAll(els=>els.map(e=>[e.dataset.maKpiCompany,e.dataset.maProductKpi,e.dataset.maKpiValue===undefined?null:Number(e.dataset.maKpiValue),e.dataset.maKpiGap===undefined?null:Number(e.dataset.maKpiGap)]));
     assert.deepEqual(kpis,expectedKpis,'product market and selected KPI growth values and unrounded gaps');checks++;
-    const actualOrder=[],displayMode=await display.inputValue();
-    const expectedNames=displayMode==='top'?await root.locator('[data-ma-chart="history"] .ma-legend [data-ma-actor]').evaluateAll(els=>els.map(e=>e.dataset.maActor)):
-     current.companies.map(name=>({name,now:D.value(current,tab,seg,p,name),before:D.value(old,tab,seg,q,name)})).filter(r=>(D.num(r.now)&&r.now>0)||(D.num(r.before)&&r.before>0)||r.name===sel||(r.name===D.OTHER&&(D.num(r.now)||D.num(r.before)))).sort((a,b)=>(b.now??0)-(a.now??0)).map(r=>r.name);
-    for(const [id,metric] of [['company-premium','premium'],...(eligible?[['company-count','volume'],['company-average','average']]:[])]){
-     const panel=root.locator('[data-ma-chart="'+id+'"]');
-     const names=await panel.locator('[data-ma-company-metric]').evaluateAll(els=>els.map(e=>e.dataset.maCompanyMetric));
-     assert.deepEqual(names,expectedNames,'product actors follow shared company filter');checks++;
-     verify(!names.includes('*'),'market is not a company bar');
-     actualOrder.push(names);
-     verify(await panel.locator('[data-ma-product-market]').count()===1,'market in separate summary');
-     verify(await panel.locator('[data-ma-product-market] [data-ma-product-column]').count()===0,'no market bar');
-     const rows=await panel.locator('[data-ma-company-metric]').evaluateAll(els=>els.map(e=>[e.dataset.maCompanyMetric,e.dataset.maProductGrowth===undefined?null:Number(e.dataset.maProductGrowth),Array.from(e.querySelectorAll('[data-ma-product-column]')).map(r=>[r.dataset.maProductColumn,Number(r.dataset.maProductValue)])]));
-     const read=(s,date,c)=>{const a=D.value(s,tab,seg,date,c),n=D.value(s,tab,seg,date,c,'volume');return metric==='premium'?a:metric==='volume'?n:D.num(a)&&D.num(n)&&n>0?a*1000/n:null;};
-     const exp=names.map(c=>{const before=read(old,q,c),now=read(current,p,c);return [c,D.growth(now,before),[['prior',before],['current',now]].filter(([,v])=>D.num(v))];});
-     assert.deepEqual(rows,exp,'each product metric bar and growth matches source');checks++;
-     const marketValues=await panel.locator('[data-ma-market-column]').evaluateAll(els=>els.map(e=>[e.dataset.maMarketColumn,e.dataset.maMarketValue===undefined?null:Number(e.dataset.maMarketValue)]));
-     assert.deepEqual(marketValues,[['prior',read(old,q,'*')],['current',read(current,p,'*')]],'separate market values');checks++;
-     const marketGrowth=await panel.locator('[data-ma-product-market]').getAttribute('data-ma-product-market-growth');
-     assert.equal(marketGrowth===null?null:Number(marketGrowth),D.growth(read(current,p,'*'),read(old,q,'*')));checks++;
-     if(names.length){
-      verify(await panel.locator('[data-ma-product-horizontal]').count()===1&&await panel.locator('svg').count()===0,'horizontal company bars');
-      const scale=Number(await panel.locator('[data-ma-product-horizontal]').getAttribute('data-ma-product-scale'));
-      assert.equal(scale,Math.max(0,...exp.flatMap(r=>r[2].map(a=>a[1]))),'scale excludes total market');checks++;
+    const displayMode=await display.inputValue();
+    const cohort=displayMode==='top'?await root.locator('[data-ma-chart="history"] .ma-legend [data-ma-actor]').evaluateAll(els=>els.map(e=>e.dataset.maActor)):
+     current.companies.map(name=>({name,now:D.value(current,tab,seg,p,name),before:D.value(old,tab,seg,q,name)})).filter(r=>(D.num(r.now)&&r.now>0)||(D.num(r.before)&&r.before>0)||r.name===sel||(r.name===D.OTHER&&(D.num(r.now)||D.num(r.before)))).map(r=>r.name);
+    const panel=root.locator('[data-ma-chart="company-product-matrix"]'),matrix=panel.locator('[data-ma-product-matrix]');
+    verify(await panel.count()===1&&await panel.locator('[data-ma-product-market],[data-ma-market-column]').count()===0,'one combined card, no repeated market box');
+    const namesInMatrix=await panel.locator('[data-ma-product-row]').evaluateAll(els=>els.map(e=>e.dataset.maProductRow));
+    assert.deepEqual([...namesInMatrix].sort(),[...cohort].sort(),'product cohort follows shared filter');checks++;
+    verify(!namesInMatrix.includes('*'),'market is not a company row');
+    const metrics=eligible?['premium','volume','average']:['premium'];
+    const read=(s,date,c,key)=>{const a=D.value(s,tab,seg,date,c),n=D.value(s,tab,seg,date,c,'volume');return key==='premium'?a:key==='volume'?n:D.num(a)&&D.num(n)&&n>0?a*1000/n:null;};
+    const values=(name,key)=>{const before=read(old,q,name,key),now=read(current,p,name,key);return {before,now,growth:D.growth(now,before)};};
+    if(cohort.length){
+     const [key,type]=(await matrix.getAttribute('data-sort-key')).split('-'),direction=await matrix.getAttribute('data-sort-direction');
+     const sortValue=name=>values(name,key)[type==='growth'?'growth':'now'];
+     const shortNames={'If Skadeforsikring':'If / Sampo','Protector Forsikring':'Protector','Frende Forsikring':'Frende','Frende Skadeforsikring':'Frende','Landkreditt Forsikring':'Landkreditt','KLP Skadeforsikring':'KLP','JBF Forsikring Gjensidig':'JBF',[D.OTHER]:'Andre'};
+     const expectedOrder=[...cohort].sort((a,b)=>{const x=sortValue(a),y=sortValue(b);if(D.num(x)!==D.num(y))return D.num(x)?-1:1;return (D.num(x)&&D.num(y)?(direction==='asc'?x-y:y-x):0)||(shortNames[a]||a).localeCompare(shortNames[b]||b,'nb');});
+     assert.deepEqual(namesInMatrix,expectedOrder,'shared sort uses exact values, missing last');checks++;
+     verify(await matrix.locator('[data-ma-product-sort][aria-pressed="true"]').count()===1,'one active sort control');
+     verify(await matrix.locator('[data-ma-product-sort]').count()===metrics.length*2,'all eligible sorts offered');
+     verify(await matrix.locator('tr.ma-matrix-selected').count()===(namesInMatrix.includes(sel)?1:0),'selected company highlighted');
+    }
+    for(const key of metrics){
+     const cells=panel.locator('[data-ma-product-metric="'+key+'"]');
+     const actual=await cells.evaluateAll(els=>els.map(e=>[e.dataset.maCompanyMetric,e.dataset.maProductGrowth===undefined?null:Number(e.dataset.maProductGrowth),Array.from(e.querySelectorAll('[data-ma-product-column]')).map(r=>[r.dataset.maProductColumn,Number(r.dataset.maProductValue)])]));
+     const exp=namesInMatrix.map(name=>{const {before,now,growth}=values(name,key);return [name,growth,[['prior',before],['current',now]].filter(([,v])=>D.num(v))];});
+     assert.deepEqual(actual,exp,'all company cells and growth match source');checks++;
+     if(cohort.length){
+      const scale=Number(await matrix.locator('[data-ma-metric-header="'+key+'"]').getAttribute('data-ma-product-scale'));
+      assert.equal(scale,Math.max(0,...exp.flatMap(r=>r[2].map(a=>a[1]))),'separate metric scale excludes market');checks++;
      }
     }
-    verify(actualOrder.every(a=>JSON.stringify(a)===JSON.stringify(actualOrder[0])),'same company order across comparison charts');
+    verify(await panel.locator('[data-ma-product-metric="volume"]').count()===(eligible?cohort.length:0),'count only when supported');
+    verify(await panel.locator('[data-ma-product-metric="average"]').count()===(eligible?cohort.length:0),'average only when supported');
     if(eligible){
      const driver=root.locator('[data-ma-chart="driver-history"]'),dates=viewDates(data.analysis,p,await root.locator('[data-ma-filter="history"]').inputValue(),comparisonMode);
      const expected=dates.map(date=>{const prior=D.comparisonPeriod(date,comparisonMode),d=D.growthDrivers(D.snapshot(data.analysis,date),tab,seg,date,'*',D.snapshot(data.analysis,prior),prior);return d?[date,prior,d.volume,d.averageContribution,d.total]:null;}).filter(Boolean);
@@ -274,9 +281,9 @@ async function main(){
      verify((await countChart.locator('h3').innerText()).includes('Bestandspremieutvikling')&&(await countChart.locator('h3').innerText()).includes('snittpremieutvikling'),'distinct premium labels');
      verify(await countChart.locator('[data-ma-policy-product]').count()===0||!(await countChart.innerText()).includes('kr / forsikret'),'never average per insured person');
      const eligible=D.hasPolicyCount(tab,seg);
-     verify(await root.locator('[data-ma-chart]').count()===((eligible?15:12)+(tab!==5||seg!=='T'?1:0)),'product panels follow policy count availability');
-     for(const chart of ['company-premium','company-count','company-average','driver-history']){
-      const panel=root.locator('[data-ma-chart="'+chart+'"]'),present=chart==='company-premium'||eligible;
+     verify(await root.locator('[data-ma-chart]').count()===((eligible?13:12)+(tab!==5||seg!=='T'?1:0)),'product panels follow policy count availability');
+     for(const chart of ['company-product-matrix','driver-history']){
+      const panel=root.locator('[data-ma-chart="'+chart+'"]'),present=chart==='company-product-matrix'||eligible;
       verify(await panel.count()===(present?1:0),'chart availability '+chart+' '+tab+seg);
       if(present)verify((await panel.locator('.ma-chart-context').innerText()).includes(D.product(tab)[1]+' · '+D.SEGMENTS[seg]),'exact chart scope '+chart+' '+tab+seg);
      }
@@ -316,6 +323,24 @@ async function main(){
    await root.locator('[data-ma-filter="tab"]').selectOption('6');
    await root.locator('[data-ma-filter="productSegment"]').selectOption('B');
    await checkProductDevelopment(6,'B',latest.period,'qoq');
+   const productMatrix=root.locator('[data-ma-product-matrix]');
+   verify(await productMatrix.getAttribute('data-sort-key')==='premium-growth'&&await productMatrix.getAttribute('data-sort-direction')==='desc','premium growth is default');
+   for(const key of ['premium-level','volume-level','volume-growth','average-level','average-growth','premium-growth']){
+    const control=productMatrix.locator('[data-ma-product-sort="'+key+'"]');
+    await control.click();
+    verify(await productMatrix.getAttribute('data-sort-key')===key&&await productMatrix.getAttribute('data-sort-direction')==='desc','new sort defaults descending '+key);
+    await checkProductDevelopment(6,'B',latest.period,'qoq');
+    await control.click();
+    verify(await productMatrix.getAttribute('data-sort-direction')==='asc','same control reverses sort');
+    await checkProductDevelopment(6,'B',latest.period,'qoq');
+   }
+   await productMatrix.locator('[data-ma-product-sort="premium-growth"]').click();
+   verify(await productMatrix.getAttribute('data-sort-direction')==='desc','restore descending premium growth');
+   const matrixCell=productMatrix.locator('[data-ma-product-metric="premium"]').first();
+   await matrixCell.focus();const matrixTip=page.locator('#ma-hover-tooltip');await matrixTip.waitFor({state:'visible'});
+   verify((await matrixTip.textContent())===await matrixCell.getAttribute('data-ma-tip'),'exact values on matrix focus');
+   await page.keyboard.press('Escape');
+   const mv=await viewport();verify(mv.doc<=mv.w+1&&mv.body<=mv.w+1&&mv.root<=mv.w+1,'matrix does not overflow page');
    const driverPoint=root.locator('[data-ma-driver-quarter]').last();
    if(await driverPoint.count()){
     await driverPoint.focus();
