@@ -63,7 +63,8 @@ async function main(){
    verify(await historyBars.locator('.ma-history-scroll').count()===1,'columns have their own scroll container');
    verify((await historyBars.locator('.ma-chart-context').innerText()).includes('Fremtind · Landbasert i alt · Total'),'column chart scope');
    verify((await historyBars.locator('svg').getAttribute('aria-label')).includes('bestandspremier'),'both column metrics identified');
-   async function checkHistoryBars(tab,seg,p,mode,range,compareMode='yoy'){
+   async function checkHistoryBars(tab,seg,p,mode,range,compareMode='yoy',chartId='history-bars'){
+    const historyBars=root.locator('[data-ma-chart="'+chartId+'"]');
     const dates=D.historyPeriods(data.analysis,p,range),name=await root.locator('[data-ma-filter="company"]').inputValue();
     const source=q=>{const s=D.snapshot(data.analysis,q);return mode==='adjusted'&&s?D.mergerSnapshot(data.analysis,s,q):s;};
     const cohort=name===D.OTHER?D.otherMembers(source(p),p):[];
@@ -80,6 +81,10 @@ async function main(){
     const changes=await historyBars.locator('[data-ma-bar-change]').evaluateAll(els=>els.map(e=>[e.dataset.maBarChange,e.dataset.maBarQuarter,e.dataset.maBarPrior,e.dataset.maBarChangeValue===undefined?null:Number(e.dataset.maBarChangeValue)]));
     assert.deepEqual(changes,expected.flatMap(a=>[['share',a.q,a.prior,a.shareChange],['premium',a.q,a.prior,a.growth]]),'exact requested reference quarter and changes');checks++;
     verify(await historyBars.locator('[data-ma-bar-comparison]').getAttribute('data-ma-bar-comparison')===compareMode,'comparison mode visible');
+    assert.deepEqual(await historyBars.locator('[data-ma-bar-reference]').allTextContents(),expected.map(a=>a.prior),'visible comparison quarter per column');checks++;
+    const visible=await historyBars.locator('[data-ma-bar-change]').allTextContents(),digits=compareMode==='qoq'?2:1;
+    const format=(v,unit)=>D.num(v)?(v>0?'+':'')+D.fmt(v,digits)+' '+unit:'—';
+    assert.deepEqual(visible,expected.flatMap(a=>[format(a.shareChange,'pp'),format(a.growth,'%')]),'visible comparison values reconcile, not just attributes');checks++;
     verify(await historyBars.locator('[data-ma-bar-premium-label]').count()===actual.length,'one value label per column');
     const placement=await historyBars.locator('svg').evaluate(svg=>Array.from(svg.querySelectorAll('rect[data-ma-bar-metric]')).every(r=>{
      const q=r.dataset.maBarQuarter,p=Array.from(svg.querySelectorAll('[data-ma-bar-premium-label]')).find(e=>e.dataset.maBarPremiumLabel===q),s=Array.from(svg.querySelectorAll('[data-ma-bar-share-label]')).find(e=>e.dataset.maBarShareLabel===q);
@@ -88,11 +93,27 @@ async function main(){
     }));
     verify(placement,'share above each column and premium inside non-tiny columns');
    }
+   async function checkMarketHistory(seg,p,range,mode){
+    const dates=D.historyPeriods(data.analysis,p,range),chart=root.locator('[data-ma-chart="market-growth"]');
+    const expected=dates.map(q=>{const prev=D.comparisonPeriod(q,mode),a=D.compare(D.snapshot(data.analysis,q),5,seg,q,'*',D.snapshot(data.analysis,prev),prev);return {q,prev,premium:a.premium,growth:a.growth};});
+    const growth=await chart.locator('[data-ma-growth-value]').evaluateAll(els=>els.map(e=>[e.dataset.maGrowthValue,e.dataset.maMarketReference,Number(e.dataset.maMarketGrowth),e.textContent]));
+    const digits=mode==='qoq'?2:1;
+    assert.deepEqual(growth,expected.filter(a=>D.num(a.growth)).map(a=>[a.q,a.prev,a.growth,(a.growth>0?'+':'')+D.fmt(a.growth,digits)+' %']),'market history exact visible growth for every quarter');checks++;
+    const premiums=await chart.locator('[data-ma-premium-value]').evaluateAll(els=>els.map(e=>[e.dataset.maPremiumValue,Number(e.dataset.maMarketPremium)]));
+    assert.deepEqual(premiums,expected.filter(a=>D.num(a.premium)).map(a=>[a.q,a.premium]),'market premium levels reconcile');checks++;
+    verify(await chart.locator('[data-ma-market-comparison]').getAttribute('data-ma-market-comparison')===mode,'market comparison mode visible');
+    verify((await chart.locator('[data-ma-market-comparison]').innerText()).includes(expected.at(-1).prev),'latest market reference visible');
+   }
    await checkHistoryBars(5,'T',latest.period,'adjusted','all');
+   await checkMarketHistory('T',latest.period,'all','yoy');
    await mergerFilter.selectOption('reported');
    await checkHistoryBars(5,'T',latest.period,'reported','all');
    await mergerFilter.selectOption('adjusted');
-   verify(orderCards.indexOf('share-waterfall')===orderCards.indexOf('waterfall')+1&&orderCards.indexOf('price-volume')===orderCards.indexOf('share-waterfall')+1,'share bridge next to premium bridge; price/volume below');
+   verify(orderCards.indexOf('share-waterfall')===orderCards.indexOf('waterfall')+1,'share bridge next to premium bridge');
+   verify(await root.locator('[data-ma-section="4"] [data-ma-chart="price-volume"]').count()===1,'price/volume in product development');
+   verify(await root.locator('.ma-filters [data-ma-filter="tab"]').count()===0&&await root.locator('[data-ma-section="4"] [data-ma-filter="tab"]').count()===1,'product selector only in product development');
+   verify(!(await root.locator('[data-ma-chart="history"] header').innerText()).includes('observasjoner'),'clean history heading');
+   verify(await root.locator('[data-ma-chart="history"] .ma-legend [data-ma-actor="Frende Forsikring"]').count()===1,'Frende included in land-based history');
    verify(await root.locator('[data-ma-chart="price-volume"].ma-wide').count()===1,'price/volume uses full next row');
    verify(await root.locator('.ma-chart-context').count()===12,'all default chart contexts are explicit');
    verify((await shareBridge.locator('.ma-chart-context').innerText()).includes('Fremtind · Landbasert i alt · Total'),'selected company product segment in chart header');
@@ -118,7 +139,9 @@ async function main(){
    const members=D.otherMembers(projected,latest.period),grouped=D.groupedSnapshot(projected,members);
    const otherShare=D.share(grouped,5,'T',latest.period,D.OTHER);
    const rank=root.locator('[data-ma-chart="shares"]');
-   verify(await display.inputValue()==='grouped','default group filter');
+   verify(await display.inputValue()==='top','largest actors is default');
+   verify(await company.locator('option').count()===projected.companies.length+1,'largest actors keeps company choices');
+   await display.selectOption('grouped');
    verify(await company.locator('option').count()===grouped.companies.length+1,'grouped company options');
    verify(await company.locator('option[value="'+D.OTHER+'"]').count()===1,'Others is selectable');
    verify(await rank.locator('[data-ma-actor="'+D.OTHER+'"]').count()===1,'Others occurs once in share ranking');
@@ -172,20 +195,25 @@ async function main(){
     }
     verify(actualOrder.every(a=>JSON.stringify(a)===JSON.stringify(actualOrder[0])),'same company order across comparison charts');
    }
+   const mainCards=root.locator('[data-ma-section="1"],[data-ma-section="2"],[data-ma-section="3"]');
+   const mainBaseline=await mainCards.allTextContents(),mainKpis=await root.locator('.ma-kpis').innerText();
    const viewport=async()=>page.evaluate(()=>({w:innerWidth,doc:document.documentElement.scrollWidth,body:document.body.scrollWidth,root:document.querySelector('#market-analysis').getBoundingClientRect().right}));
    for(const [tab,,segments] of (process.env.MARKET_ANALYSIS_SMOKE==='1'?D.PRODUCTS.filter(p=>[5,7,8,9].includes(p[0])):D.PRODUCTS)){
     await root.locator('[data-ma-filter="tab"]').selectOption(String(tab));
-    const choices=await root.locator('[data-ma-filter="segment"] option').evaluateAll(els=>els.map(e=>e.value));
+    const choices=await root.locator('[data-ma-filter="productSegment"] option').evaluateAll(els=>els.map(e=>e.value));
     verify(choices.join('')===segments,'scope '+tab);
     for(const seg of segments){
-     await root.locator('[data-ma-filter="segment"]').selectOption(seg);
-     verify(await root.getAttribute('data-segment')===seg,'active segment');
+     await root.locator('[data-ma-filter="productSegment"]').selectOption(seg);
+     verify(await root.getAttribute('data-product-segment')===seg&&await root.getAttribute('data-selected-product')===String(tab),'active product scope');
+     verify(await root.getAttribute('data-segment')==='T'&&await root.getAttribute('data-product')==='5','land-based overview independent of product');
+     assert.deepEqual(await mainCards.allTextContents(),mainBaseline,'product choices do not change overview charts');checks++;
+     verify(await root.locator('.ma-kpis').innerText()===mainKpis,'product choices do not change overview KPIs');
      const v=await viewport();verify(v.doc<=v.w+1&&v.body<=v.w+1&&v.root<=v.w+1,JSON.stringify({width,tab,seg,...v}));
      verify(!(await root.innerText()).includes('NaN'),'no NaN');
      const actorRows=await root.locator('[data-ma-chart="shares"] [data-ma-actor]').evaluateAll(els=>els.map(e=>e.dataset.maActor));
-     const expectedActors=grouped.companies.filter(c=>Number.isFinite(D.share(grouped,tab,seg,latest.period,c)));
+     const expectedActors=grouped.companies.filter(c=>Number.isFinite(D.share(grouped,5,'T',latest.period,c)));
      assert.deepEqual([...actorRows].sort(),[...expectedActors].sort(),'grouped ranking reconciles '+tab+seg);checks++;
-     verify((await root.locator('.ma-kpi').first().innerText()).includes(D.fmt(D.value(latest,tab,seg,latest.period,'*')/1e6)),'market premium unchanged by grouping');
+     verify((await root.locator('.ma-kpi').first().innerText()).includes(D.fmt(D.value(latest,5,'T',latest.period,'*')/1e6)),'market premium unchanged by grouping');
      const countChart=root.locator('[data-ma-chart="price-volume"]');
      const policyProducts=await countChart.locator('[data-ma-policy-product]').evaluateAll(els=>els.map(e=>Number(e.dataset.maPolicyProduct)));
      const expectedPolicy={T:[6,7,16],P:[6,8],B:[6],I:[],K:[]}[seg];
@@ -193,7 +221,7 @@ async function main(){
      verify((await countChart.locator('h3').innerText()).includes('Bestandspremieutvikling')&&(await countChart.locator('h3').innerText()).includes('snittpremieutvikling'),'distinct premium labels');
      verify(await countChart.locator('[data-ma-policy-product]').count()===0||!(await countChart.innerText()).includes('kr / forsikret'),'never average per insured person');
      const eligible=D.hasPolicyCount(tab,seg);
-     verify(await root.locator('[data-ma-chart]').count()===(eligible?15:12),'product panels follow policy count availability');
+     verify(await root.locator('[data-ma-chart]').count()===((eligible?15:12)+(tab!==5||seg!=='T'?1:0)),'product panels follow policy count availability');
      for(const chart of ['company-premium','company-count','company-average','driver-history']){
       const panel=root.locator('[data-ma-chart="'+chart+'"]'),present=chart==='company-premium'||eligible;
       verify(await panel.count()===(present?1:0),'chart availability '+chart+' '+tab+seg);
@@ -205,6 +233,7 @@ async function main(){
    await root.locator('.ma-reset').click();
    const history=root.locator('[data-ma-filter="history"]'),historyChart=root.locator('[data-ma-chart="history"]');
    verify(await history.inputValue()==='all','reset restores full history');
+   verify(await display.inputValue()==='top','reset restores largest actors');
    verify(await mergerFilter.inputValue()==='adjusted','reset restores adjusted history');
    verify(await company.inputValue()==='Fremtind','reset restores Fremtind');
    const comparison=root.locator('[data-ma-filter="comparison"]');
@@ -219,11 +248,18 @@ async function main(){
    verify(marketGrowth.length>0&&marketGrowth.every(v=>/^[+−-]?(?:\d+|\d{1,3}(?:[\u00a0\u202f ]\d{3})+),\d{2}[\u00a0\u202f ]%$/.test(v.trim())),'quarterly growth two decimals in percent: '+JSON.stringify(marketGrowth));
    verify((await root.locator('[data-ma-chart="market-growth"] .ma-legend').innerText()).includes('kvartal/kvartal'),'historical growth label switched');
    await checkHistoryBars(5,'T',latest.period,'adjusted','all','qoq');
+   await checkMarketHistory('T',latest.period,'all','qoq');
+   await comparison.selectOption('yoy');
+   await checkHistoryBars(5,'T',latest.period,'adjusted','all','yoy');
+   await checkMarketHistory('T',latest.period,'all','yoy');
+   await comparison.selectOption('qoq');
+   await checkHistoryBars(5,'T',latest.period,'adjusted','all','qoq');
+   await checkMarketHistory('T',latest.period,'all','qoq');
    verify((await historyBars.locator('[data-ma-bar-comparison]').innerText()).includes(q),'column comparison exact prior quarter');
    if(!D.snapshot(data.analysis,q))verify((await root.locator('.ma-comparison-info').innerText()).includes('Mangler data for '+q),'missing exact quarter is explicit');
    const cv=await viewport();verify(cv.doc<=cv.w+1&&cv.body<=cv.w+1&&cv.root<=cv.w+1,'comparison filter fits viewport');
    await root.locator('[data-ma-filter="tab"]').selectOption('6');
-   await root.locator('[data-ma-filter="segment"]').selectOption('B');
+   await root.locator('[data-ma-filter="productSegment"]').selectOption('B');
    await checkProductDevelopment(6,'B',latest.period,'qoq');
    await company.selectOption('Gjensidige');
    await checkProductDevelopment(6,'B',latest.period,'qoq');
@@ -241,9 +277,14 @@ async function main(){
    assert.deepEqual(await historyChart.locator('[data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)),actualPeriods.slice(-12));checks++;
    await checkHistoryBars(5,'T',latest.period,'adjusted','recent');
    await root.locator('[data-ma-filter="tab"]').selectOption('8');
+   await root.locator('[data-ma-filter="productSegment"]').selectOption('B');
+   await checkHistoryBars(8,'B',latest.period,'adjusted','recent','yoy','product-history-bars');
+   verify((await root.locator('[data-ma-chart="product-history-bars"] .ma-chart-context').innerText()).includes('Brann-kombinert · BM – Næring'),'product history follows local product and segment');
+   await checkHistoryBars(5,'T',latest.period,'adjusted','recent');
    await root.locator('[data-ma-filter="segment"]').selectOption('B');
-   await checkHistoryBars(8,'B',latest.period,'adjusted','recent');
-   verify((await historyBars.locator('.ma-chart-context').innerText()).includes('Brann-kombinert · BM – Næring'),'column chart follows product and segment');
+   await checkHistoryBars(5,'B',latest.period,'adjusted','recent');
+   await checkMarketHistory('B',latest.period,'recent','yoy');
+   verify(await root.locator('[data-ma-filter="productSegment"]').inputValue()==='B','global segment propagates to compatible product segment');
    await root.locator('[data-ma-filter="tab"]').selectOption('5');
    await root.locator('[data-ma-filter="segment"]').selectOption('T');
    await company.selectOption('Fremtind');
