@@ -1,13 +1,13 @@
 {
-  "updated_at": "2026-12-09T13:13:44.137181+00:00",
+  "updated_at": "2026-12-09T13:28:47.366258+00:00",
   "prices": {
     "Gjensidige": {
       "symbol": "GJF.OL",
       "exchange": "Oslo Børs",
       "currency": "NOK",
-      "close": 292.4,
+      "close": 292.0,
       "trading_date": "2026-12-09",
-      "observed_at": "2026-12-09T12:55:04+00:00",
+      "observed_at": "2026-12-09T13:13:31+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 293.6,
@@ -1015,7 +1015,7 @@
         },
         {
           "date": "2026-12-09",
-          "price": 292.4
+          "price": 292.0
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/GJF.OL",
@@ -1026,9 +1026,9 @@
       "symbol": "PROT.OL",
       "exchange": "Oslo Børs",
       "currency": "NOK",
-      "close": 532.0,
+      "close": 531.5,
       "trading_date": "2026-12-09",
-      "observed_at": "2026-12-09T12:54:17+00:00",
+      "observed_at": "2026-12-09T13:11:57+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 528.0,
@@ -2036,7 +2036,7 @@
         },
         {
           "date": "2026-12-09",
-          "price": 532.0
+          "price": 531.5
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/PROT.OL",
@@ -2047,9 +2047,9 @@
       "symbol": "STB.OL",
       "exchange": "Oslo Børs",
       "currency": "NOK",
-      "close": 205.0,
+      "close": 204.6,
       "trading_date": "2026-12-09",
-      "observed_at": "2026-12-09T12:42:13+00:00",
+      "observed_at": "2026-12-09T13:07:57+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 207.6,
@@ -3057,13 +3057,12 @@
         },
         {
           "date": "2026-12-09",
-          "price": 205.0
+          "price": 204.6
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/STB.OL",
       "data_delay": "provider-dependent; NOT guaranteed real-time",
-      "availability": "stale",
-      "stale_reason": "<urlopen error [Errno 101] Network is unreachable>"
+      "availability": "available"
     },
     "Tryg": {
       "symbol": "TRYG.CO",
@@ -3071,7 +3070,7 @@
       "currency": "DKK",
       "close": 173.0,
       "trading_date": "2026-12-09",
-      "observed_at": "2026-12-09T13:11:38+00:00",
+      "observed_at": "2026-12-09T13:28:07+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 173.0,
@@ -4082,9 +4081,9 @@
       "symbol": "SAMPO.HE",
       "exchange": "Nasdaq Helsinki",
       "currency": "EUR",
-      "close": 10.49,
+      "close": 10.495,
       "trading_date": "2026-12-09",
-      "observed_at": "2026-12-09T13:10:08+00:00",
+      "observed_at": "2026-12-09T13:27:28+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 10.48,
@@ -5092,7 +5091,7 @@
         },
         {
           "date": "2026-12-09",
-          "price": 10.49
+          "price": 10.495
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/SAMPO.HE",
@@ -5103,9 +5102,9 @@
       "symbol": "ALMB.CO",
       "exchange": "Nasdaq Copenhagen",
       "currency": "DKK",
-      "close": 18.55,
+      "close": 18.56,
       "trading_date": "2026-12-09",
-      "observed_at": "2026-12-09T13:12:20+00:00",
+      "observed_at": "2026-12-09T13:23:15+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 18.44,
@@ -6105,7 +6104,7 @@
         },
         {
           "date": "2026-12-09",
-          "price": 18.55
+          "price": 18.56
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/ALMB.CO",
@@ -6117,8 +6116,6 @@
     "Fremtind",
     "Frende"
   ],
-  "errors": {
-    "Storebrand": "<urlopen error [Errno 101] Network is unreachable>"
-  },
+  "errors": {},
   "source": "Best-effort Yahoo Finance daily chart; delayed, non-licensed demonstration feed. Not real-time or certified for investment use."
 }
