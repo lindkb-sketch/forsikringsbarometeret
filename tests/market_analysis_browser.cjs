@@ -111,14 +111,30 @@ async function main(){
    await checkMarketHistory('T',latest.period,'all','yoy');
    const linePanel=root.locator('[data-ma-chart="history"]');
    const point=linePanel.locator('[data-ma-line-point="Fremtind"]').last();
+   // Start above the chart, then focus the point: Chrome scrolls both the page
+   // and its plot container. The tooltip must survive that automatic scroll.
+   await page.evaluate(()=>window.scrollTo(0,0));
    await point.focus();
    const tooltip=page.locator('#ma-hover-tooltip');
-   verify(await tooltip.isVisible()&&(await tooltip.innerText()).includes('Markedsandel:')&&(await tooltip.innerText()).includes('Fremtind'),'accessible share tooltip');
+   await tooltip.waitFor({state:'visible'});
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   verify(await tooltip.isVisible()&&(await tooltip.textContent())===await point.getAttribute('data-ma-tip'),'accessible share tooltip survives automatic focus scrolling');
+   verify(await point.getAttribute('aria-describedby')==='ma-hover-tooltip','point is associated with its tooltip');
+   const focusTipFits=await tooltip.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1;});
+   verify(focusTipFits,'tooltip fits viewport');
+   await page.keyboard.press('Escape');verify(await tooltip.isHidden(),'Escape dismisses tooltip');
+   if(width<800){
+    await point.tap();
+    await tooltip.waitFor({state:'visible'});
+    verify((await tooltip.textContent())===await point.getAttribute('data-ma-tip'),'touch displays exact share');
+    await page.keyboard.press('Escape');
+   }
    if(width===1440){
     const segment=linePanel.locator('[data-ma-line-point="Fremtind"]').nth(1);
     await segment.scrollIntoViewIfNeeded();
     const coords=await linePanel.locator('[data-ma-line-point="Fremtind"]').evaluateAll(els=>{const a=els[0].getBoundingClientRect(),b=els[1].getBoundingClientRect();return {x:(a.left+a.width/2+b.left+b.width/2)/2,y:(a.top+a.height/2+b.top+b.height/2)/2};});
     await page.mouse.move(coords.x,coords.y);
+    await tooltip.waitFor({state:'visible'});
     verify(await tooltip.isVisible()&&(await tooltip.innerText()).includes('Fremtind')&&(await tooltip.innerText()).includes('Markedsandel:'),'hover between actual line points');
     await page.mouse.move(1,1);
    }
@@ -304,8 +320,12 @@ async function main(){
    if(await driverPoint.count()){
     await driverPoint.focus();
     const tip=page.locator('#ma-hover-tooltip');
-    verify(await tip.isVisible()&&(await tip.innerText()).includes('Antallsbidrag:')&&(await tip.innerText()).includes('Snittpremiebidrag:'),'both historical contributions visible on focus');
-    if(width===1440){await driverPoint.hover();verify(await tip.isVisible()&&(await tip.innerText()).includes('Snittpremiebidrag:'),'contribution hover');}
+    await tip.waitFor({state:'visible'});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    verify(await tip.isVisible()&&(await tip.textContent())===await driverPoint.getAttribute('data-ma-tip')&&(await tip.innerText()).includes('Antallsbidrag:')&&(await tip.innerText()).includes('Snittpremiebidrag:'),'both exact historical contributions visible after focus scrolling');
+    await page.keyboard.press('Escape');
+    if(width===1440){await driverPoint.hover();await tip.waitFor({state:'visible'});verify((await tip.innerText()).includes('Snittpremiebidrag:'),'contribution hover');}
+    else{await driverPoint.tap();await tip.waitFor({state:'visible'});verify((await tip.textContent())===await driverPoint.getAttribute('data-ma-tip'),'touch displays both exact contributions');}
     await page.keyboard.press('Escape');
    }
    await display.selectOption('all');await checkProductDevelopment(6,'B',latest.period,'qoq');

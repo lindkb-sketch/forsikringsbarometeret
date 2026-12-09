@@ -105,7 +105,7 @@
 @media(max-width:760px){.ma-product-filters{padding:11px;gap:8px}}
 
 /* Immediate readable tooltips, also accessible by keyboard and touch. */
-.ma-hover-tooltip{position:fixed;z-index:10050;pointer-events:none;max-width:calc(100vw - 16px);white-space:pre-line;overflow-wrap:anywhere;background:#173447;color:#fff;font:12px/1.55 system-ui,sans-serif;padding:9px 12px;border:1px solid #294c60;border-radius:7px;box-shadow:0 4px 14px #18344725;font-variant-numeric:tabular-nums}
+.ma-hover-tooltip{position:fixed;z-index:10050;box-sizing:border-box;pointer-events:none;max-width:min(360px,calc(100vw - 16px));white-space:pre-line;overflow-wrap:anywhere;background:#173447;color:#fff;font:12px/1.55 system-ui,sans-serif;padding:9px 12px;border:1px solid #294c60;border-radius:7px;box-shadow:0 4px 14px #18344725;font-variant-numeric:tabular-nums}
 .ma-hover-tooltip[hidden]{display:none!important}
 .ma-svg [data-ma-tip]{cursor:help}.ma-svg [data-ma-tip]:focus-visible{outline:2px solid #147d83;outline-offset:1px}
 .ma-svg .ma-market-level-label{font-weight:650;font-size:11px;fill:#39586a}.ma-svg .ma-market-rate-label{font-weight:700;font-size:11px;fill:#146f76}

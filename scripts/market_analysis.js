@@ -346,6 +346,7 @@
   return historyPlot(w,h,'Historisk vekst fordelt på antall og snittpremiebidrag',out,periods)+'<div class="ma-legend"><span><i style="background:#8db9d3"></i> Antallsbidrag (pp)</span><span><i style="background:#b9bec0"></i> Snittpremiebidrag (pp)</span><span><i style="background:#146f76"></i> Bestandspremievekst</span></div><p class="ma-small">Bidragene summerer til veksten. Snittpremiebidraget inkluderer samspillet mellom antall og snittpremie; ikke ren prisvekst.</p><details class="ma-details"><summary>Se verdier</summary><div class="ma-scroll"><table><thead><tr><th>Kvartal</th><th>Bestandspremievekst</th><th>Antallsvekst</th><th>Snittpremievekst</th><th>Snittpremiebidrag</th></tr></thead><tbody>'+points.map(r=>'<tr><th>'+esc(r.p)+'</th><td>'+esc(signed(r.d?.total))+'</td><td>'+esc(signed(r.d?.volume))+'</td><td>'+esc(signed(r.d?.average))+'</td><td>'+esc(pp(r.d?.averageContribution))+'</td></tr>').join('')+'</tbody></table></div></details>';
  }
  function html(analysis){
+  hideTip();
   if(!analysis)return '<div class="top"><div><div class="eyebrow">MARKEDSANALYSE</div><h1>Markedsandeler</h1></div></div><div class="panel">'+empty('Ingen komplett premiestatistikk er importert.')+'<button class="ma-import" onclick="openMarketAdmin()">Importer Excel</button></div>';
   try{D.validate(analysis);}catch(e){return '<section class="panel">'+empty('Markedsstatistikken kan ikke vises: '+e.message)+'</section>';}
   const periods=D.available(analysis);if(!periods.length)return '<div class="panel">'+empty('Ingen validerte observasjoner fra Q1 2018.')+'</div>';
@@ -411,10 +412,12 @@
   const docs=(analysis?.snapshots||[]).map(s=>'<li><strong>'+esc(s.period)+'</strong> · '+esc(s.source_filename)+' · '+s.companies.length+' aktører · '+esc(s.periods.join(', '))+'<br><small>SHA-256: '+esc(s.source_sha256)+'</small>'+(s.source_notes?.length?'<ul>'+s.source_notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+'</li>').join('');
   return '<div class="panel"><h2>Markedsandeler – Finans Norge, metode og import</h2><p>Markedsanalysen bygger på Tab5–16 i Finans Norges premiestatistikk. Markedet er I ALT i hver tabell; alle aktører inkluderes. Tab3 brukes kun som aggregert referanse for personmarkedets PM/BM. Ved avvik mot Tab9-total utelates den motstridende PM/BM-referansen for den aktuelle perioden, med kildemerknad. Tab7, Tab11 og Tab16 har kun total. Individuell/kollektiv er egne segmenter og omklassifiseres ikke til PM/BM.</p><p>Bestandspremie er rapportert i 1 000 kroner, omregnet til mill. og mrd. kroner i grafene. Markedsandel = bestandspremie / I ALT. En eksplisitt tom andel eller tankestrek ved positivt, avstemt bestand gir en beregnet andel og kildemerknad, ikke en rapportert andel. Korrekt avrunding til én desimal dokumenteres; andre numeriske avvik avvises. Eldre kolonneoverskrifter kan stå én kolonne til høyre. Bestandspremier med desimaler beholdes; antall må være heltall. Rapportert historikk beholder kildens selskapsomfang. Fusjonsjustert historikk er en separat analytisk visning: Fremtind omfatter SpareBank 1/DNB Forsikring før 2019, separat Fremtind-personrisiko der kilden deler den opp, og Eika før Q4 2024. Tryg inkluderer separat Codan før Q2 2022. Storebrand inkluderer separat Danica i historiske kilder uten dobbelttelling, og Frendes dokumenterte navneendring kobles. ERGO er separat; utskilt helseportefølje markeres som omfangsendring fra Q3 2024 i de nyeste kildene. En historisk DNB-rad som senere er omdøpt, inngår kun i 2018 når alle premie- og antallsverdier er identiske med den opprinnelige DNB Forsikring-raden. DNB Liv etter 2018 er eget selskap. Positive restbestander etter fusjon eller uklart omfang sperrer den justerte serien, ikke originalen. Tankestrek ved null premie beholdes som manglende rapportert andel; eksplisitt null premie kan inngå som null i endringsberegningen. Velg «Samme kvartal i fjor» (standard) eller «Forrige kvartal». Endringer beregnes fra nyeste tilgjengelige kilde for hvert av de to kvartalene, også på tvers av Excel-filer. Forrige kvartal er alltid umiddelbart foregående kalenderkvartal (Q1 mot Q4 året før). Mangler en periode eller en aktør i den valgte kilden, vises ingen sammenlignbar endring. Kvartalsvekst er ikke annualisert eller sesongjustert. Historikken viser samme kvartal på tvers av år ved år/år og alle tilgjengelige kvartaler ved kvartal/kvartal, fra 2018 frem til valgt periode. Ingen kvartaler estimeres. Historiske sammenligningskolonner med dokumentert kildeavvik sperres i den aktuelle originalen; nyeste avstemte hele observasjon velges. Hele historikken, største aktører og fusjonsjustert selskapsomfang er standard; Fremtind er standard selskap. Markedsoversikten er alltid landbasert i alt for valgt segment. Produkt og produktsegment velges i Produktutvikling, uten å endre markedsoversikten. Frende vises i den landbaserte historikken når kildedata finnes. Velg siste 12 datapunkter ved behov. Ved kvartal/kvartal vises to desimaler; beregninger bruker uavrundede tall. Eldre komplette Excel-filer utvider historikken uten å erstatte nyeste markedsandelskort eller deres kildemetadata. Ved overlapp brukes alltid filen med nyeste rapportkvartal som inneholder observasjonen, uavhengig av importrekkefølge. Hele kvartalsobservasjonen kommer fra samme kilde; eldre enkeltverdier fyller ikke hull i nyere data.</p><p>Selskapsvisning: «Grupper under 2 %» samler aktører med uavrundet total markedsandel under 2 % i Tab5 (landbasert forsikring i alt) i valgt periode. Samme selskapsgruppe brukes på tvers av produkter og segmenter i sammenligninger. Andre vises ikke i historikkgrafen for markedsandeler, men inngår i øvrige gruppeberegninger. Eksakt 2 % beholdes separat. Bestandspremier og antall summeres før andeler, vekst og snittpremier beregnes. Markedstotalen er uendret. Mangler et medlem i en eldre kilde, vises ikke et ufullstendig historisk gruppetall. Velg «Alle selskaper» for å se aktørene enkeltvis.</p><p>Produktbidrag summerer direkte underprodukter og viser resterende bestandspremieendring separat, uten dobbelttelling. Markedsandelsbidrag beregnes som endringen i hvert underprodukts bestandspremie dividert med samme overordnede markedstotal i hver periode, ganger 100. Bidragene i prosentpoeng inklusive øvrig/ikke fordelt avstemmes mot samlet markedsandelsendring. Underproduktenes egne markedsandeler summeres ikke. I PM/BM inngår person i ikke-fordelt bidrag fordi selskapsfordelingen er individuell/kollektiv. Bestandspremieutvikling er endringen i samlet bestandspremie, mens snittpremieutvikling er endringen i bestandspremie per forsikring eller trafikkforsikring. Snittpremie = bestandspremie × 1 000 / antall forsikringer eller trafikkforsikringer. Antall forsikrede (Tab9–14) er ikke antall forsikringer; disse produktene inngår derfor ikke i grafen for snittpremie og antallsvekst. Tallene beholdes i kildegrunnlaget og bestandspremieanalysen. Snittpremievekst inkluderer endringer i produkt- og risikomiks, og er ikke ren prisvekst. Tab8 næring har forsikringssum, ikke antall; snittpremie vises derfor kun i PM. Produktutvikling viser bestandspremie, antall og gjennomsnittspremie per selskap og markedet i valgt produkt/segment. Historisk vekst deles i antallsbidrag og snittpremiebidrag; sistnevnte inkluderer samspillet og er ikke ren prisvekst. Manglende kildeserier vises ikke som null.</p><p>Last opp komplett Excel-fil via Oppdater markedsandeler, forhåndsvis og last ned market_shares.json. Importen kontrollerer alle tabeller, perioder, summer og rapporterte markedsandeler; historiske snapshots beholdes. Ved flere historiske filer: forhåndsvis hver fil før neste import. Åpne administrasjonen igjen og last ned samlet JSON uten å endre feltene. Publiser JSON-filen i data-mappen etter kontroll. Eldre manuelle eller rene Tab5-oppdateringer kan ikke erstatte gjeldende periode. Manuelle markedsandeler erstatter ikke kildebaserte produktdata.</p>'+(docs?'<h3>Importert grunnlag</h3><ul>'+docs+'</ul>':'')+'</div>';
  }
- // Delegated, immediate hover/focus tooltips. A line hover resolves the nearest
- // recorded observation along the nearest actual segment; no interpolated data.
- let hoverTip=null;
- function hideTip(){if(hoverTip)hoverTip.hidden=true;}
+ // Delegated tooltips. Focus-triggered scrolling must reposition, not dismiss.
+ let hoverTip=null,activeTip=null;
+ function hideTip(){
+  if(activeTip?.el.getAttribute('aria-describedby')==='ma-hover-tooltip')activeTip.el.removeAttribute('aria-describedby');
+  activeTip=null;if(hoverTip)hoverTip.hidden=true;
+ }
  function nearestLinePoint(chart,event){
   const svg=chart.querySelector('svg'),matrix=svg?.getScreenCTM();if(!matrix)return null;
   const pt=svg.createSVGPoint();pt.x=event.clientX;pt.y=event.clientY;const pos=pt.matrixTransform(matrix.inverse());
@@ -436,14 +439,26 @@
   }
   return best;
  }
- function showTip(el,event){
-  if(!el){hideTip();return;}
-  if(!hoverTip){hoverTip=document.createElement('div');hoverTip.className='ma-hover-tooltip';hoverTip.setAttribute('role','tooltip');hoverTip.id='ma-hover-tooltip';document.body.appendChild(hoverTip);}
-  hoverTip.textContent=el.dataset.maTip;hoverTip.hidden=false;
-  const rect=el.getBoundingClientRect(),pointer=event.type.startsWith('pointer'),x=pointer?event.clientX:rect.left+rect.width/2,y=pointer?event.clientY:rect.top;
-  const box=hoverTip.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight;
+ function positionTip(){
+  if(!activeTip||!hoverTip)return;
+  const {el,kind,x:mouseX,y:mouseY}=activeTip;
+  if(!el.isConnected){hideTip();return;}
+  const rect=el.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight;
+  if(kind!=='pointer'&&(rect.bottom<0||rect.top>vh||rect.right<0||rect.left>vw)){hoverTip.hidden=true;return;}
+  const x=kind==='pointer'?mouseX:rect.left+rect.width/2,y=kind==='pointer'?mouseY:rect.top;
+  hoverTip.hidden=false;
+  const box=hoverTip.getBoundingClientRect();
   hoverTip.style.left=Math.max(8,Math.min(x+14,vw-box.width-8))+'px';
-  hoverTip.style.top=Math.max(8,y+14+box.height<=vh-8?y+14:y-box.height-12)+'px';
+  hoverTip.style.top=Math.max(8,Math.min(vh-box.height-8,y+14+box.height<=vh-8?y+14:y-box.height-12))+'px';
+ }
+ function showTip(el,event,kind){
+  if(!el||!el.dataset.maTip){hideTip();return;}
+  if(activeTip?.el!==el)hideTip();
+  if(!hoverTip){hoverTip=document.createElement('div');hoverTip.className='ma-hover-tooltip';hoverTip.setAttribute('role','tooltip');hoverTip.id='ma-hover-tooltip';document.body.appendChild(hoverTip);}
+  activeTip={el,kind,x:event.clientX,y:event.clientY};
+  hoverTip.textContent=el.dataset.maTip;
+  if(kind==='focus')el.setAttribute('aria-describedby','ma-hover-tooltip');
+  positionTip();
  }
  function hoverTarget(event){
   const target=event.target;if(!target?.closest)return null;
@@ -451,13 +466,14 @@
   const chart=target.closest('[data-ma-line-hover]');return chart?nearestLinePoint(chart,event):null;
  }
  if(typeof document!=='undefined'&&document.addEventListener){
-  document.addEventListener('pointermove',e=>showTip(hoverTarget(e),e));
-  document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')showTip(hoverTarget(e),e);});
-  document.addEventListener('focusin',e=>showTip(e.target?.closest?.('[data-ma-tip]'),e));
-  document.addEventListener('focusout',hideTip);
-  document.addEventListener('pointerout',e=>{if(!e.relatedTarget)hideTip();});
-  document.addEventListener('scroll',hideTip,true);
+  document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const target=hoverTarget(e);if(target)showTip(target,e,'pointer');else if(activeTip?.kind!=='focus')hideTip();});
+  document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){const target=hoverTarget(e);if(target)showTip(target,e,'touch');else hideTip();}});
+  document.addEventListener('focusin',e=>{const target=e.target?.closest?.('[data-ma-tip]');if(target)showTip(target,e,'focus');else hideTip();});
+  document.addEventListener('focusout',e=>{if(activeTip?.el===e.target&&activeTip.kind==='focus')hideTip();});
+  document.addEventListener('pointerout',e=>{if(!e.relatedTarget&&activeTip?.kind==='pointer')hideTip();});
+  document.addEventListener('scroll',()=>{if(activeTip?.kind==='touch'||activeTip?.kind==='focus'&&document.activeElement===activeTip.el)positionTip();else hideTip();},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip();});
+  root.addEventListener?.('resize',()=>{if(activeTip&&activeTip.kind!=='pointer')positionTip();else hideTip();});
  }
  root.FBMarketAnalysis={html,select:selectField,reset,methodology};
  if(typeof matchMedia==='function')matchMedia('(max-width:700px)').addEventListener('change',()=>{if(typeof root.show==='function'&&document.getElementById('market-analysis'))root.show('market',true);});
