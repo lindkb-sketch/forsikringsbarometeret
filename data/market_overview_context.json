@@ -9294,7 +9294,7 @@
         {
           "url": "https://frende.wrep.it/q3-2026-frende-holding-as/sec/6",
           "document_type": "quarterly_report",
-          "source_sha256": "2a65473b904f50584fc0824b83159dc23b5c3432b4a96f581bd87d3d5d8b76b7",
+          "source_sha256": "245209e717fb7c412a825048bbdf72dff9ab7c846bf61bb665235b7e2cf30292",
           "status": "verified_document",
           "source_pages_examined": 1,
           "format": "html",
@@ -9304,7 +9304,7 @@
         {
           "url": "https://frende.wrep.it/q3-2026-frende-holding-as/sec/7",
           "document_type": "quarterly_report",
-          "source_sha256": "f01e51192821a7166c0d9fc1e63623b2b7612a390467561799502299cde29967",
+          "source_sha256": "a90499da68fbcea6a519378f40d6558e23951b6c1b44f3885e850bc2f09b915d",
           "status": "verified_document",
           "source_pages_examined": 1,
           "format": "html",
@@ -30702,43 +30702,6 @@
       },
       {
         "company": "Gjensidige",
-        "year": 2025,
-        "quarter": 3,
-        "period_type": "quarter",
-        "scope": "norway",
-        "segment": null,
-        "metric": "insurance_revenue",
-        "value": 7928.1,
-        "unit": "MNOK",
-        "status": "calculated",
-        "source_type": "official_quarterly_report",
-        "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
-        "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
-        "source_page": 12,
-        "source_document_period": "Q3 2026",
-        "source_definition": "Original report; same-scope financial table",
-        "calculation": "sum_of_reported_norway_pm_bm",
-        "source_documents": [
-          {
-            "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
-            "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
-            "source_page": 12,
-            "value": 4024.4,
-            "year": 2025,
-            "quarter": 3
-          },
-          {
-            "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
-            "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
-            "source_page": 16,
-            "value": 3903.7,
-            "year": 2025,
-            "quarter": 3
-          }
-        ]
-      },
-      {
-        "company": "Gjensidige",
         "year": 2026,
         "quarter": 3,
         "period_type": "quarter",
@@ -30776,13 +30739,13 @@
       },
       {
         "company": "Gjensidige",
-        "year": 2025,
+        "year": 2026,
         "quarter": 3,
         "period_type": "ytd",
         "scope": "norway",
         "segment": null,
-        "metric": "insurance_service_result",
-        "value": 5746.200000000001,
+        "metric": "insurance_revenue",
+        "value": 24091.0,
         "unit": "MNOK",
         "status": "calculated",
         "source_type": "official_quarterly_report",
@@ -30797,16 +30760,16 @@
             "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
             "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
             "source_page": 12,
-            "value": 2858.3,
-            "year": 2025,
+            "value": 12142.5,
+            "year": 2026,
             "quarter": 3
           },
           {
             "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
             "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
             "source_page": 16,
-            "value": 2887.9,
-            "year": 2025,
+            "value": 11948.5,
+            "year": 2026,
             "quarter": 3
           }
         ]
@@ -30887,13 +30850,13 @@
       },
       {
         "company": "Gjensidige",
-        "year": 2026,
+        "year": 2025,
         "quarter": 3,
-        "period_type": "ytd",
+        "period_type": "quarter",
         "scope": "norway",
         "segment": null,
-        "metric": "insurance_service_result",
-        "value": 7355.9,
+        "metric": "insurance_revenue",
+        "value": 7928.1,
         "unit": "MNOK",
         "status": "calculated",
         "source_type": "official_quarterly_report",
@@ -30908,16 +30871,16 @@
             "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
             "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
             "source_page": 12,
-            "value": 3635.0,
-            "year": 2026,
+            "value": 4024.4,
+            "year": 2025,
             "quarter": 3
           },
           {
             "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
             "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
             "source_page": 16,
-            "value": 3720.9,
-            "year": 2026,
+            "value": 3903.7,
+            "year": 2025,
             "quarter": 3
           }
         ]
@@ -30926,11 +30889,11 @@
         "company": "Gjensidige",
         "year": 2025,
         "quarter": 3,
-        "period_type": "quarter",
+        "period_type": "ytd",
         "scope": "norway",
         "segment": null,
         "metric": "insurance_service_result",
-        "value": 2151.2,
+        "value": 5746.200000000001,
         "unit": "MNOK",
         "status": "calculated",
         "source_type": "official_quarterly_report",
@@ -30945,7 +30908,7 @@
             "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
             "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
             "source_page": 12,
-            "value": 1068.1,
+            "value": 2858.3,
             "year": 2025,
             "quarter": 3
           },
@@ -30953,7 +30916,7 @@
             "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
             "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
             "source_page": 16,
-            "value": 1083.1,
+            "value": 2887.9,
             "year": 2025,
             "quarter": 3
           }
@@ -31035,50 +30998,13 @@
       },
       {
         "company": "Gjensidige",
-        "year": 2025,
-        "quarter": 3,
-        "period_type": "ytd",
-        "scope": "norway",
-        "segment": null,
-        "metric": "insurance_revenue",
-        "value": 22191.9,
-        "unit": "MNOK",
-        "status": "calculated",
-        "source_type": "official_quarterly_report",
-        "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
-        "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
-        "source_page": 12,
-        "source_document_period": "Q3 2026",
-        "source_definition": "Original report; same-scope financial table",
-        "calculation": "sum_of_reported_norway_pm_bm",
-        "source_documents": [
-          {
-            "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
-            "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
-            "source_page": 12,
-            "value": 10828.5,
-            "year": 2025,
-            "quarter": 3
-          },
-          {
-            "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
-            "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
-            "source_page": 16,
-            "value": 11363.4,
-            "year": 2025,
-            "quarter": 3
-          }
-        ]
-      },
-      {
-        "company": "Gjensidige",
         "year": 2026,
         "quarter": 3,
         "period_type": "ytd",
         "scope": "norway",
         "segment": null,
-        "metric": "insurance_revenue",
-        "value": 24091.0,
+        "metric": "insurance_service_result",
+        "value": 7355.9,
         "unit": "MNOK",
         "status": "calculated",
         "source_type": "official_quarterly_report",
@@ -31093,7 +31019,7 @@
             "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
             "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
             "source_page": 12,
-            "value": 12142.5,
+            "value": 3635.0,
             "year": 2026,
             "quarter": 3
           },
@@ -31101,7 +31027,7 @@
             "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
             "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
             "source_page": 16,
-            "value": 11948.5,
+            "value": 3720.9,
             "year": 2026,
             "quarter": 3
           }
@@ -31140,6 +31066,80 @@
             "source_page": 14,
             "value": 1618.4,
             "year": 2024,
+            "quarter": 3
+          }
+        ]
+      },
+      {
+        "company": "Gjensidige",
+        "year": 2025,
+        "quarter": 3,
+        "period_type": "quarter",
+        "scope": "norway",
+        "segment": null,
+        "metric": "insurance_service_result",
+        "value": 2151.2,
+        "unit": "MNOK",
+        "status": "calculated",
+        "source_type": "official_quarterly_report",
+        "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
+        "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
+        "source_page": 12,
+        "source_document_period": "Q3 2026",
+        "source_definition": "Original report; same-scope financial table",
+        "calculation": "sum_of_reported_norway_pm_bm",
+        "source_documents": [
+          {
+            "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
+            "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
+            "source_page": 12,
+            "value": 1068.1,
+            "year": 2025,
+            "quarter": 3
+          },
+          {
+            "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
+            "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
+            "source_page": 16,
+            "value": 1083.1,
+            "year": 2025,
+            "quarter": 3
+          }
+        ]
+      },
+      {
+        "company": "Gjensidige",
+        "year": 2025,
+        "quarter": 3,
+        "period_type": "ytd",
+        "scope": "norway",
+        "segment": null,
+        "metric": "insurance_revenue",
+        "value": 22191.9,
+        "unit": "MNOK",
+        "status": "calculated",
+        "source_type": "official_quarterly_report",
+        "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
+        "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
+        "source_page": 12,
+        "source_document_period": "Q3 2026",
+        "source_definition": "Original report; same-scope financial table",
+        "calculation": "sum_of_reported_norway_pm_bm",
+        "source_documents": [
+          {
+            "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
+            "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
+            "source_page": 12,
+            "value": 10828.5,
+            "year": 2025,
+            "quarter": 3
+          },
+          {
+            "source_url": "https://mb.cision.com/Public/1122/4414193/a28c42927cfe66ac.pdf",
+            "source_sha256": "8612aaffddee61e38da71c4e22e504629d70092edc2f6f35afccff5d7d46a12b",
+            "source_page": 16,
+            "value": 11363.4,
+            "year": 2025,
             "quarter": 3
           }
         ]
