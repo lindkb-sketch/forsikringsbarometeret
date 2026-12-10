@@ -56,6 +56,23 @@
  function svg(w,h,label,body){return '<svg class="ma-svg" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+esc(label)+'" xmlns="http://www.w3.org/2000/svg">'+body+'</svg>';}
  function tx(x,y,t,anchor='middle',extra=''){return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" '+extra+'>'+esc(t)+'</text>';}
  function line(x1,y1,x2,y2,extra=''){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" '+extra+'/>';}
+ // Monotone cubic interpolation: exactly through observed values; no overshoot or bridging missing values.
+ function smoothLine(points){
+  const groups=[];let group=[];
+  for(const p of points){if(p&&Number.isFinite(p[0])&&Number.isFinite(p[1]))group.push(p);else if(group.length){groups.push(group);group=[];}}
+  if(group.length)groups.push(group);
+  return groups.map(g=>{
+   const n=g.length;let path='M'+g[0][0]+' '+g[0][1];if(n===1)return path;
+   const dx=g.slice(1).map((p,i)=>p[0]-g[i][0]),slopes=g.slice(1).map((p,i)=>(p[1]-g[i][1])/dx[i]);
+   const m=g.map((p,i)=>i===0?slopes[0]:i===n-1?slopes[n-2]:slopes[i-1]*slopes[i]<=0?0:2/(1/slopes[i-1]+1/slopes[i]));
+   for(let i=0;i<n-1;i++){
+    const d=slopes[i];if(d===0){m[i]=m[i+1]=0;continue;}
+    const a=m[i]/d,b=m[i+1]/d,norm=Math.hypot(a,b);if(norm>3){const k=3/norm;m[i]*=k;m[i+1]*=k;}
+   }
+   for(let i=0;i<n-1;i++){const [x,y]=g[i],[xx,yy]=g[i+1],h=dx[i]/3;path+=' C'+(x+h)+' '+(y+h*m[i])+' '+(xx-h)+' '+(yy-h*m[i+1])+' '+xx+' '+yy;}
+   return path;
+  }).join(' ');
+ }
  function periodTicks(periods,x,y){
   const minGap=compact()?43:60,last=periods.length-1;let prev=-Infinity;
   return periods.map((p,i)=>{if(i!==last&&(x(i)-prev<minGap||x(last)-x(i)<minGap))return '';prev=x(i);return tx(x(i),y,compact()&&periods.length>3?p.slice(0,2)+" '"+p.slice(-2):p,'middle','class="ma-tick"');}).join('');
@@ -228,9 +245,8 @@
   let out=tx(l,12,'Mrd. kr','start','class="ma-axis-title"')+tx(right,12,'Vekst (%)','end','class="ma-axis-title"');
   for(let i=0;i<=4;i++){const a=pmax*i/4,g=lo+(hi-lo)*i/4,yy=y(a);out+=line(l,yy,right,yy,'class="ma-gridline"')+tx(l-5,yy+4,f(a/1e6,1),'end')+tx(right+5,yy+4,f(g,Number.isInteger(g)?0:1)+' %','start');}
   points.forEach((q,i)=>{if(num(q.premium))out+='<rect x="'+(x(i)-bar/2)+'" y="'+y(q.premium)+'" width="'+bar+'" height="'+(base-y(q.premium))+'" rx="2" fill="#a8c4d4"/>';});
-  let path='',previous=false;
-  points.forEach((q,i)=>{if(num(q.growth)){path+=(previous?' L':' M')+x(i)+' '+yg(q.growth);previous=true;}else previous=false;});
-  out+='<path d="'+path+'" fill="none" stroke="#146f76" stroke-width="2.5"/>';
+  const path=smoothLine(points.map((q,i)=>num(q.growth)?[x(i),yg(q.growth)]:null));
+  out+='<path data-ma-growth-line="smooth" d="'+path+'" fill="none" stroke="#146f76" stroke-width="2.5"/>';
   points.forEach((q,i)=>{if(num(q.growth))out+='<circle cx="'+x(i)+'" cy="'+yg(q.growth)+'" r="3.5" fill="#146f76"/>';});
   out+=line(l,256,right,256,'class="ma-gridline"')+tx(l-6,274,'Premie (mrd.)','end','class="ma-axis-title"')+tx(l-6,298,'Vekst (%)','end','class="ma-axis-title"');
   points.forEach((q,i)=>{
@@ -353,27 +369,26 @@
   let out=tx(l,12,'Vekst (%) / bidrag (pp)','start','class="ma-axis-title"');
   for(let i=lowTick;i<=highTick;i++){const v=i*tick;out+=line(l,y(v),right,y(v),'class="ma-gridline"')+tx(l-5,y(v)+4,D.fmt(v,precision).replace(/,0+$/,''),'end');}
   out+=line(l,y(0),right,y(0),'stroke="#9aabb6"');
-  let path='',connected=false;
   points.forEach(({p,d},i)=>{
-   if(!d){connected=false;return;}
+   if(!d)return;
    let pos=0,neg=0;
-   for(const [label,v,color] of [['Antallsbidrag',d.volume,'#8db9d3'],['Snittpremiebidrag',d.averageContribution,'#b9bec0']]){
+   for(const [label,v,color] of [['Snittpremiebidrag',d.averageContribution,'#b9bec0'],['Antallsbidrag',d.volume,'#8db9d3']]){
     const from=v>=0?pos:neg,to=from+v;if(v>=0)pos=to;else neg=to;
-    out+='<rect x="'+(x(i)-bar/2)+'" y="'+Math.min(y(from),y(to))+'" width="'+bar+'" height="'+Math.abs(y(to)-y(from))+'" fill="'+color+'"><title>'+esc(p+' · '+label+': '+pp(v,mode))+'</title></rect>';
+    out+='<rect data-ma-driver-stack="'+(label==='Snittpremiebidrag'?'average':'volume')+'" data-ma-driver-stack-period="'+esc(p)+'" data-ma-stack-from="'+from+'" data-ma-stack-to="'+to+'" x="'+(x(i)-bar/2)+'" y="'+Math.min(y(from),y(to))+'" width="'+bar+'" height="'+Math.abs(y(to)-y(from))+'" fill="'+color+'"><title>'+esc(p+' · '+label+': '+pp(v,mode))+'</title></rect>';
    }
-   path+=(connected?' L':' M')+x(i)+' '+y(d.total);connected=true;
   });
-  out+='<path d="'+path+'" fill="none" stroke="#146f76" stroke-width="2.5"/>';
+  const path=smoothLine(points.map(({d},i)=>d?[x(i),y(d.total)]:null));
+  out+='<path data-ma-growth-line="smooth" d="'+path+'" fill="none" stroke="#146f76" stroke-width="2.5"/>';
   points.forEach(({p,prior,d},i)=>{
    if(!d)return;
    out+='<circle cx="'+x(i)+'" cy="'+y(d.total)+'" r="3" fill="#146f76"/>';
-   const tip=p+' mot '+prior+'\nAntallsbidrag: '+pp(d.volume,mode)+'\nSnittpremiebidrag: '+pp(d.averageContribution,mode)+'\nSamlet bestandspremievekst: '+signed(d.total,mode)+'\nSnittpremievekst: '+signed(d.average,mode);
+   const tip=p+' mot '+prior+'\nSnittpremiebidrag: '+pp(d.averageContribution,mode)+'\nAntallsbidrag: '+pp(d.volume,mode)+'\nSamlet bestandspremievekst: '+signed(d.total,mode);
    // Full quarter hit area, including very small or zero-height contributions.
    out+='<rect x="'+(x(i)-step/2+1)+'" y="'+t+'" width="'+(step-2)+'" height="'+(base-t)+'" fill="transparent" tabindex="0" data-ma-driver-quarter="'+esc(p)+'" data-ma-driver-reference="'+esc(prior)+'" data-ma-driver-volume="'+esc(d.volume)+'" data-ma-driver-average="'+esc(d.averageContribution)+'" data-ma-driver-total="'+esc(d.total)+'" data-ma-tip="'+esc(tip)+'" aria-label="'+esc(tip.replace(/\n/g,' · '))+'"/>';
   });
   const labels=fitLabels(periods,x,58);
   out+=periods.map((q,i)=>labels.has(i)?tx(x(i),h-13,q,'middle','class="ma-tick"'):'').join('');
-  return fitPlot(w,h,'Historisk vekst fordelt på antall og snittpremiebidrag',out)+'<div class="ma-legend"><span><i style="background:#8db9d3"></i> Antallsbidrag (pp)</span><span><i style="background:#b9bec0"></i> Snittpremiebidrag (pp)</span><span><i style="background:#146f76"></i> Bestandspremievekst</span></div><p class="ma-small">Bidragene summerer til veksten. Snittpremiebidraget inkluderer samspillet mellom antall og snittpremie; ikke ren prisvekst.</p><details class="ma-details"><summary>Se verdier</summary><div class="ma-scroll"><table><thead><tr><th>Kvartal</th><th>Bestandspremievekst</th><th>Antallsvekst</th><th>Snittpremievekst</th><th>Snittpremiebidrag</th></tr></thead><tbody>'+points.map(r=>'<tr><th>'+esc(r.p)+'</th><td>'+esc(signed(r.d?.total,mode))+'</td><td>'+esc(signed(r.d?.volume,mode))+'</td><td>'+esc(signed(r.d?.average,mode))+'</td><td>'+esc(pp(r.d?.averageContribution,mode))+'</td></tr>').join('')+'</tbody></table></div></details>';
+  return fitPlot(w,h,'Historisk vekst fordelt på antall og snittpremiebidrag',out)+'<div class="ma-legend"><span><i style="background:#b9bec0"></i> Snittpremiebidrag (pp)</span><span><i style="background:#8db9d3"></i> Antallsbidrag (pp)</span><span><i style="background:#146f76"></i> Bestandspremievekst</span></div><p class="ma-small">Bidragene summerer til veksten. Snittpremiebidraget inkluderer samspillet mellom antall og snittpremie; ikke ren prisvekst.</p><details class="ma-details"><summary>Se verdier</summary><div class="ma-scroll"><table><thead><tr><th>Kvartal</th><th>Bestandspremievekst</th><th>Antallsvekst</th><th>Snittpremievekst</th><th>Snittpremiebidrag</th></tr></thead><tbody>'+points.map(r=>'<tr><th>'+esc(r.p)+'</th><td>'+esc(signed(r.d?.total,mode))+'</td><td>'+esc(signed(r.d?.volume,mode))+'</td><td>'+esc(signed(r.d?.average,mode))+'</td><td>'+esc(pp(r.d?.averageContribution,mode))+'</td></tr>').join('')+'</tbody></table></div></details>';
  }
  function html(analysis){
   hideTip();
