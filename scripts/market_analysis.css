@@ -100,7 +100,7 @@
 @media(max-width:760px){.ma-product-summary{padding:12px}.ma-product-kpis{gap:6px}.ma-product-kpis .ma-kpi{padding:8px;gap:5px}.ma-product-kpis .ma-kpi>span,.ma-product-kpis .ma-kpi>small{font-size:10px}.ma-product-kpis .ma-kpi>strong{font-size:clamp(15px,4vw,19px)}}
 
 /* Product selection is deliberately separate from the land-based overview. */
-.ma-product-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:#fff;border:1px solid var(--ma-border);border-radius:11px;padding:14px;align-items:end}
+.ma-product-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:#fff;border:1px solid var(--ma-border);border-radius:11px;padding:14px;align-items:end}
 .ma-svg .ma-reference-tick{font-size:10px;fill:#597181}.ma-card[data-ma-chart="history-bars"] .ma-history-summary,.ma-card[data-ma-chart="product-history-bars"] .ma-history-summary{gap:6px 16px}
 @media(max-width:760px){.ma-product-filters{padding:11px;gap:8px}}
 
@@ -117,3 +117,8 @@
 .ma-company-metrics .ma-product-horizontal-row{padding:9px 8px;cursor:help}.ma-company-metrics .ma-product-horizontal-row .ma-pair-label{margin-bottom:7px}.ma-company-metrics .ma-pair-line{grid-template-columns:minmax(0,1fr) minmax(70px,auto);gap:8px}.ma-company-metrics .ma-pair-plot{gap:5px}.ma-company-metrics .ma-pair-track{height:11px}
 .ma-company-metrics .ma-product-horizontal-row:focus-visible{outline:2px solid #147d83;outline-offset:1px}
 @media(max-width:760px){.ma-product-market{padding:9px}.ma-product-market-grid strong{font-size:16px}.ma-company-metrics .ma-product-horizontal-row{padding:8px 5px}.ma-company-metrics .ma-pair-line{grid-template-columns:minmax(0,1fr) minmax(62px,auto)}}
+
+/* The comparison filter is local to Product development. Fit the entire history in its card. */
+.ma-history-fit{width:100%;min-width:0;max-width:100%}
+.ma-history-fit .ma-svg{overflow:hidden}
+@media(max-width:760px){.ma-product-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ma-product-filters .ma-field:last-child{grid-column:1/-1}}
