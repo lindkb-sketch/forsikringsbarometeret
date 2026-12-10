@@ -208,7 +208,7 @@ test('quarter-on-quarter resolves both source files and missing exact quarters s
  assert.equal(D.productChanges(s,5,'T',p,'*',null,q),null);
  assert.ok(D.marketProducts(s,'T',p,null,q).every(r=>r.growth===null));
  const person=D.marketProducts(s,'P',p,previous,q).find(r=>r.tab===9);
- assert.equal(person.growth,D.growth(s.marketPerson.P[2],previous.marketPerson.P[2]));
+ assert.equal(person.growth,D.growth(D.value(s,9,'I',p,'*'),D.value(previous,9,'I',q,'*')));
  assert.ok(D.available(archive).includes('Q2 2025'));
 });
 
@@ -442,4 +442,42 @@ test('published complete archive retains continuous adjusted leading-company ser
    assert.equal(total,D.value(raw,tab,seg,p,'*',metric));
   }
  }
+});
+
+test('analytical PM/BM product scope includes original individual and collective person premiums',()=>{
+ const raw=JSON.stringify(production.analysis);
+ const dates=D.available(production.analysis);
+ for(const [seg,personSegment] of [['P','I'],['B','K']]){
+  for(const t of [9,10,12,13,14])assert.equal(D.analysisSegment(t,seg),personSegment);
+  for(const t of [5,6,8,15])assert.equal(D.analysisSegment(t,seg),seg);
+  for(const t of [7,11,16])assert.equal(D.analysisSegment(t,seg),null);
+  assert.equal(D.hasPolicyCount(9,personSegment),false);
+  for(const p of dates){
+   const a=D.snapshot(production.analysis,p);
+   const market=D.value(a,5,seg,p,'*');
+   const parts=[6,8,9,15].map(t=>D.value(a,t,D.analysisSegment(t,seg),p,'*'));
+   assert.ok(parts.every(Number.isFinite),p+' '+seg+' complete product coverage');
+   near(parts.reduce((sum,v)=>sum+v,0),market);
+   const person=D.marketProducts(a,seg,p).find(r=>r.tab===9);
+   assert.equal(person.premium,D.value(a,9,personSegment,p,'*'));
+   assert.equal(D.value(a,9,seg,p,'*'),null,'original source segments remain unmodified');
+   for(const mode of ['yoy','qoq']){
+    const q=D.comparisonPeriod(p,mode),b=D.snapshot(production.analysis,q);
+    if(!b)continue;
+    for(const c of ['*','Fremtind']){
+     const parent=D.compare(a,5,seg,p,c,b,q),child=D.compare(a,9,personSegment,p,c,b,q);
+     if(!D.num(parent.change)||!D.num(child.change))continue;
+     const bridge=D.productChanges(a,5,seg,p,c,b,q);
+     near(bridge.children.find(r=>r.name===D.product(9)[1]).value,child.change);
+     near(bridge.start+bridge.children.reduce((sum,r)=>sum+r.value,0),bridge.end);
+     if(c!=='*'&&D.num(parent.shareChange)){
+      const share=D.productShareChanges(a,5,seg,p,c,b,q);
+      near(share.children.find(r=>r.name===D.product(9)[1]).value,100*child.premium/parent.market-100*child.priorPremium/parent.priorMarket);
+      near(share.start+share.children.reduce((sum,r)=>sum+r.value,0),share.end);
+     }
+    }
+   }
+  }
+ }
+ assert.equal(JSON.stringify(production.analysis),raw,'analytical mapping never changes the source archive');
 });

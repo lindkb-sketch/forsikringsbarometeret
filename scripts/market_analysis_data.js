@@ -20,6 +20,15 @@
  const hasPolicyCount=(tab,segment)=>Boolean((POLICY_COUNTS[tab]||'').includes(segment));
  const volumeUnit=tab=>tab===7?'trafikkforsikring':tab>=9&&tab<=14?'forsikret':'forsikring';
  const product=tab=>PRODUCTS.find(p=>p[0]===Number(tab));
+ // Analytical PM/BM projection only. The original Tab9–14 I/K keys,
+ // source totals, insured-person units and workbook admission are unchanged.
+ // Tab7, Tab11 and Tab16 remain total-only; never invent a split.
+ function analysisSegment(tab,segment){
+  const segments=product(tab)?.[2]||'';
+  if(segments.includes(segment)&&segment)return segment;
+  const mapped=segment==='P'?'I':segment==='B'?'K':null;
+  return mapped&&segments.includes(mapped)?mapped:null;
+ }
  const norm=v=>String(v??'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
  // Keep the Tab5 corporate scope. Only verified spelling/name changes are
  // normalized across workbooks; other aliases are for matching tables within
@@ -447,7 +456,7 @@
  function productChanges(s,tab,segment,p,c,previous=s,q=prior(p)){
   const parent=compare(s,tab,segment,p,c,previous,q);
   if(!num(parent.premium)||!num(parent.priorPremium))return null;
-  const children=PRODUCTS.filter(x=>x[3]===tab&&x[2].includes(segment)).map(([t,n])=>({name:n,value:compare(s,t,segment,p,c,previous,q).change})).filter(x=>num(x.value));
+  const children=PRODUCTS.filter(x=>x[3]===tab&&analysisSegment(x[0],segment)).map(([t,n])=>({name:n,value:compare(s,t,analysisSegment(t,segment),p,c,previous,q).change})).filter(x=>num(x.value));
   const residual=parent.change-children.reduce((sum,r)=>sum+r.value,0);
   if(!children.length||residual!==0)children.push({name:children.length?'Øvrig / ikke fordelt':'Netto endring',value:residual});
   return {start:parent.priorPremium,end:parent.premium,children};
@@ -458,9 +467,10 @@
   const a=compare(s,tab,segment,p,c,previous,q);
   const start=ratio(a.priorPremium,a.priorMarket),end=ratio(a.premium,a.market);
   if(!num(start)||!num(end))return null;
-  const children=PRODUCTS.filter(x=>x[3]===tab&&x[2].includes(segment)).map(([t,name])=>({
-   name,value:diff(ratio(value(s,t,segment,p,c),a.market),ratio(value(previous,t,segment,q,c),a.priorMarket))
-  })).filter(x=>num(x.value));
+  const children=PRODUCTS.filter(x=>x[3]===tab&&analysisSegment(x[0],segment)).map(([t,name])=>{
+   const childSegment=analysisSegment(t,segment);
+   return {name,value:diff(ratio(value(s,t,childSegment,p,c),a.market),ratio(value(previous,t,childSegment,q,c),a.priorMarket))};
+  }).filter(x=>num(x.value));
   const residual=end-start-children.reduce((sum,x)=>sum+x.value,0);
   if(!children.length||Math.abs(residual)>1e-10)children.push({name:children.length?'Øvrig / ikke fordelt':'Netto endring',value:residual});
   return {start,end,children};
@@ -519,10 +529,11 @@
  }
  function marketProducts(s,segment,p,previous=s,q=prior(p)){
   return (['I','K'].includes(segment)?[10,12,13,14,9]:[6,8,9,15,5]).map(t=>{
-   const a=t===9&&['P','B'].includes(segment)?s.marketPerson?.[segment]?.[s.periods.indexOf(p)]:value(s,t,segment,p,'*');
-   const b=t===9&&['P','B'].includes(segment)?previous?.marketPerson?.[segment]?.[previous.periods.indexOf(q)]:value(previous,t,segment,q,'*');
+   const childSegment=analysisSegment(t,segment);
+   const a=childSegment?value(s,t,childSegment,p,'*'):null;
+   const b=childSegment?value(previous,t,childSegment,q,'*'):null;
    return {tab:t,label:product(t)[1],premium:num(a)?a:null,priorPremium:num(b)?b:null,growth:growth(a,b)};
   }).filter(r=>num(r.premium));
  }
- return {PRODUCTS,SEGMENTS,VOLUME,POLICY_COUNTS,OTHER,FIRST_PERIOD,eligible,otherMembers,groupValue,groupShare,groupedSnapshot,mergerSnapshot,hasPolicyCount,product,volumeUnit,periodOf,validPeriod,order,prior,previousQuarter,comparisonPeriod,companyCardPeriod,companyMarketView,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,mergePublication,available,historyPeriods,snapshot,value,share,compare,growthDrivers,productChanges,productShareChanges,marketProducts};
+ return {PRODUCTS,SEGMENTS,VOLUME,POLICY_COUNTS,OTHER,FIRST_PERIOD,analysisSegment,eligible,otherMembers,groupValue,groupShare,groupedSnapshot,mergerSnapshot,hasPolicyCount,product,volumeUnit,periodOf,validPeriod,order,prior,previousQuarter,comparisonPeriod,companyCardPeriod,companyMarketView,fmt,growth,ratio,diff,num,parseWorkbook,validate,validateSnapshot,append,mergePublication,available,historyPeriods,snapshot,value,share,compare,growthDrivers,productChanges,productShareChanges,marketProducts};
 });
