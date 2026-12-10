@@ -74,6 +74,29 @@
  function historyPlot(w,h,label,body,periods){
   return '<div class="ma-history-scroll" tabindex="0" role="region" aria-label="Historikkgraf, rull horisontalt ved behov"><div style="min-width:'+w+'px">'+svg(w,h,label,body)+'</div></div>';
  }
+ // Compact history plots fit all observations without horizontal scrolling.
+ function fitDimensions(h,wide=false){
+  const app=document.getElementById('app'),style=app?getComputedStyle(app):null;
+  const available=app?app.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0):innerWidth-32;
+  const column=!wide&&innerWidth>1000?(available-12)/2:available;
+  return {w:Math.max(220,Math.floor(column-(innerWidth<=760?26:34))),h,l:48,r:28,t:24,b:36};
+ }
+ function fitPlot(w,h,label,body){return '<div class="ma-history-fit">'+svg(w,h,label,body)+'</div>';}
+ function niceStep(raw){
+  if(!(raw>0))return 1;
+  const mag=10**Math.floor(Math.log10(raw));
+  return mag*([1,2,2.5,5,10].find(k=>k*mag>=raw-1e-10*mag)||10);
+ }
+ function fitLabels(periods,x,minGap){
+  const n=periods.length;if(n<=1)return new Set([0]);
+  if(periods.every((_,i)=>i===0||x(i)-x(i-1)>=minGap))return new Set(periods.map((_,i)=>i));
+  const picked=new Set([n-1]);let last=x(n-1);
+  for(let i=n-2;i>=0;i--){
+   if(periods[i].slice(0,2)===periods[n-1].slice(0,2)&&last-x(i)>=minGap){picked.add(i);last=x(i);}
+  }
+  if(last-x(0)>=minGap)picked.add(0);
+  return picked;
+ }
  function historyRangeText(analysis,p){
   const ps=timePoints(analysis,p);
   return ps.length?(ps.length===1?ps[0]:ps[0]+'–'+ps.at(-1)):'';
@@ -135,15 +158,16 @@
  function historyBars(analysis,tab,segment,p,c,members,companyColor,mode){
   const points=selectedHistory(analysis,tab,segment,p,c,members,mode),periods=points.map(a=>a.q),label=short(c);
   if(!points.length)return empty();
-  const d=dimensions(370,true),l=120,r=24,h=370,base=256,plotHeight=205;
+  const {w,h}=fitDimensions(328,true),l=w<480?106:124,r=28,base=246,plotHeight=204;
   const stride=mode==='yoy'?4:1,slots=(D.order(periods.at(-1))-D.order(periods[0]))/stride+1;
-  // Every quarter and both comparison values remain readable, including on phones.
-  const w=Math.max(d.w,l+r+slots*79),right=w-r,step=(right-l)/slots;
-  const x=q=>l+step*((D.order(q)-D.order(periods[0]))/stride+.5),bar=Math.min(53,step-18);
+  // All quarters fit in the card; sparse labels avoid collisions.
+  const right=w-r,step=(right-l)/slots;
+  const x=q=>l+step*((D.order(q)-D.order(periods[0]))/stride+.5),bar=step*.85;
+  const visibleLabels=fitLabels(periods,i=>x(periods[i]),72);
   const max=Math.max(0,...points.map(a=>num(a.premium)?a.premium:0));
   const divisor=max>=1e6?1e6:max>=1000?1000:1,unit=divisor===1e6?'mrd. kr':divisor===1000?'mill. kr':'1 000 kr';
-  const scaledMax=max/divisor,rawStep=scaledMax>0?scaledMax/4:1,magnitude=10**Math.floor(Math.log10(rawStep)),axisStep=magnitude*([1,2,2.5,5,10].find(k=>k*magnitude>=rawStep)||10);
-  const axisTop=axisStep*4,y=v=>base-plotHeight*v/axisTop;
+  const scaledMax=max/divisor,axisStep=niceStep(scaledMax/5),ticks=Math.max(1,Math.ceil(scaledMax/axisStep-1e-10));
+  const axisTop=axisStep*ticks,y=v=>base-plotHeight*v/axisTop;
   const axisPrecision=Math.min(6,Math.max(0,-Math.floor(Math.log10(axisStep))+1));
   const shareText=v=>num(v)?D.fmt(v,2)+' %':'—';
   const premiumNumber=v=>num(v)?D.fmt(v/divisor,2):'—';
@@ -156,37 +180,40 @@
   const color=q=>'#'+rgbFor(q).map(v=>v.toString(16).padStart(2,'0')).join('');
   const textColor=q=>{const v=rgbFor(q).map(n=>{const s=n/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4;});return .2126*v[0]+.7152*v[1]+.0722*v[2]>.19?'#173447':'#ffffff';};
   let out=tx(l,16,'Bestandspremie ('+unit+')','start','class="ma-axis-title"');
-  for(let i=0;i<=4;i++){
+  for(let i=0;i<=ticks;i++){
    const v=axisStep*i,yy=y(v);
    out+=line(l,yy,right,yy,'class="ma-gridline"')+tx(l-8,yy+4,D.fmt(v,axisPrecision).replace(/,0+$/,''),'end');
   }
   out+=line(l,base,right,base,'class="ma-gridline"');
-  out+=tx(l-8,278,'Kvartal','end','class="ma-axis-title"');
-  out+=tx(l-8,298,'Mot kvartal','end','class="ma-axis-title"');
-  out+=tx(l-8,318,'Endring andel (pp)','end','class="ma-axis-title"');
-  out+=tx(l-8,344,'Premievekst (%)','end','class="ma-axis-title"');
-  for(const a of points){
+  out+=tx(l-8,266,'Kvartal','end','class="ma-axis-title"');
+
+  out+=tx(l-8,286,'Endring andel (pp)','end','class="ma-axis-title"');
+  out+=tx(l-8,306,'Premievekst (%)','end','class="ma-axis-title"');
+  for(const [i,a] of points.entries()){
+   const showLabel=visibleLabels.has(i);
    const xx=x(a.q),hasPremium=num(a.premium),yy=hasPremium?y(a.premium/divisor):base,bh=Math.max(0,base-yy);
    const title=label+' · '+a.q+' · Markedsandel: '+shareText(a.share)+' · Bestandspremie: '+premiumText(a.premium)+' · Mot '+a.prior+': '+pp(a.shareChange)+' markedsandelsendring, '+signed(a.growth)+' bestandspremievekst';
    const tiny=bh<24;
    if(hasPremium){
     out+='<rect data-ma-bar-metric="premium" data-ma-bar-company="'+esc(c)+'" data-ma-bar-quarter="'+esc(a.q)+'" data-ma-bar-value="'+esc(a.premium)+'" x="'+(xx-bar/2)+'" y="'+yy+'" width="'+bar+'" height="'+bh+'" rx="2" fill="'+color(a.q)+'" tabindex="0" aria-label="'+esc(title)+'"><title>'+esc(title)+'</title></rect>';
-    out+=tx(xx,tiny?Math.max(32,yy-8):yy+bh/2+4,premiumNumber(a.premium),'middle','class="ma-selected-premium" data-ma-bar-premium-label="'+esc(a.q)+'" data-ma-bar-label-position="'+(tiny?'outside':'inside')+'" style="fill:'+(tiny?'#173447':textColor(a.q))+'"');
-   }else{
+    if(showLabel)out+=tx(xx,tiny?Math.max(32,yy-8):yy+bh/2+4,premiumNumber(a.premium),'middle','class="ma-selected-premium" data-ma-bar-premium-label="'+esc(a.q)+'" data-ma-bar-label-position="'+(tiny?'outside':'inside')+'" style="fill:'+(tiny?'#173447':textColor(a.q))+'"');
+   }else if(showLabel){
     out+=tx(xx,base-8,'—','middle','class="ma-selected-premium" data-ma-bar-missing="'+esc(a.q)+'"');
    }
    // A missing percentage is not zero. Label values are independent of bar height.
+   if(showLabel){
    out+=tx(xx,Math.max(31,yy-(tiny?25:9)),shareText(a.share),'middle','class="ma-selected-share" data-ma-bar-share-label="'+esc(a.q)+'" data-ma-bar-company="'+esc(c)+'"'+(num(a.share)?' data-ma-bar-share="'+esc(a.share)+'"':''));
-   out+=tx(xx,278,a.q,'middle','class="ma-tick"');
-   out+=tx(xx,298,a.prior,'middle','class="ma-reference-tick" data-ma-bar-reference="'+esc(a.q)+'"');
-   out+=tx(xx,318,pp(a.shareChange),'middle','class="ma-selected-change" data-ma-bar-change="share" data-ma-bar-quarter="'+esc(a.q)+'" data-ma-bar-prior="'+esc(a.prior)+'"'+(num(a.shareChange)?' data-ma-bar-change-value="'+esc(a.shareChange)+'"':''));
-   out+=tx(xx,344,signed(a.growth),'middle','class="ma-selected-change" data-ma-bar-change="premium" data-ma-bar-quarter="'+esc(a.q)+'" data-ma-bar-prior="'+esc(a.prior)+'"'+(num(a.growth)?' data-ma-bar-change-value="'+esc(a.growth)+'"':''));
+   out+=tx(xx,266,a.q,'middle','class="ma-tick"');
+
+   out+=tx(xx,286,pp(a.shareChange),'middle','class="ma-selected-change" data-ma-bar-change="share" data-ma-bar-quarter="'+esc(a.q)+'" data-ma-bar-prior="'+esc(a.prior)+'"'+(num(a.shareChange)?' data-ma-bar-change-value="'+esc(a.shareChange)+'"':''));
+   out+=tx(xx,306,signed(a.growth),'middle','class="ma-selected-change" data-ma-bar-change="premium" data-ma-bar-quarter="'+esc(a.q)+'" data-ma-bar-prior="'+esc(a.prior)+'"'+(num(a.growth)?' data-ma-bar-change-value="'+esc(a.growth)+'"':''));
+   }
   }
   const last=points.at(-1);
   const summary='<div class="ma-history-summary"><span>'+esc(last.q+' · '+label)+'</span><span>Markedsandel <strong>'+esc(shareText(last.share))+'</strong></span><span>Bestandspremie <strong>'+esc(premiumText(last.premium))+'</strong></span></div><div class="ma-history-summary" data-ma-bar-comparison="'+esc(mode)+'"><span>'+esc(compareName+' · '+last.q+' mot '+last.prior)+'</span><span>Endring i markedsandel <strong>'+esc(pp(last.shareChange))+'</strong></span><span>Bestandspremievekst <strong>'+esc(signed(last.growth))+'</strong></span></div>';
-  const plot='<div class="ma-history-scroll" tabindex="0" role="region" aria-label="Historiske søyler for '+esc(label)+', rull horisontalt"><div style="min-width:'+w+'px">'+svg(w,h,'Historiske bestandspremier og markedsandeler for '+label+'; '+compareName,out)+'</div></div>';
+  const plot=fitPlot(w,h,'Historiske bestandspremier og markedsandeler for '+label+'; '+compareName,out);
   const table='<details class="ma-details"><summary>Se verdier – markedsandel, bestandspremie og endring</summary><div class="ma-scroll"><table><thead><tr><th>Kvartal</th><th>Markedsandel (%)</th><th>Bestandspremie ('+unit+')</th><th>Mot kvartal</th><th>Endring andel (pp)</th><th>Premievekst (%)</th></tr></thead><tbody>'+points.map(a=>'<tr data-ma-bar-period="'+esc(a.q)+'"><th>'+esc(a.q)+'</th><td>'+esc(shareText(a.share))+'</td><td>'+esc(premiumNumber(a.premium))+'</td><td>'+esc(a.prior)+'</td><td>'+esc(pp(a.shareChange))+'</td><td>'+esc(signed(a.growth))+'</td></tr>').join('')+'</tbody></table></div></details>';
-  const note='Bestandspremie i søylen · markedsandel over · — mangler data';
+  const note='Bestandspremie i søylen · markedsandel over · — mangler data'+(visibleLabels.size<points.length?' · Hold pekeren over en søyle eller åpne «Se verdier» for alle kvartalstall.':'');
   return summary+plot+'<p class="ma-small">'+esc(note)+'</p>'+historyScopeNote(periods,c===D.OTHER?members:[c])+table;
  }
  function marketHistory(analysis,tab,segment,p,mode){
@@ -296,8 +323,8 @@
   // Market is a separate summary, never part of the company bar scale.
   const max=Math.max(0,...rows.flatMap(r=>[r.now,r.before]).filter(num));
   const unitMax=Math.max(max,...[market.now,market.before].filter(num));
-  const divisor=metric==='premium'?(unitMax>=1e6?1e6:unitMax>=1000?1000:1):unitMax>=1000?1000:1;
-  const unit=metric==='premium'?(divisor===1e6?'mrd. kr':divisor===1000?'mill. kr':'1 000 kr'):metric==='volume'?(divisor===1000?'1 000 '+(tab===7?'trafikkforsikringer':'forsikringer'):(tab===7?'Trafikkforsikringer':'Forsikringer')):(divisor===1000?'1 000 kr':'kr')+' / '+D.volumeUnit(tab);
+  const divisor=metric==='average'?1:metric==='premium'?(unitMax>=1e6?1e6:unitMax>=1000?1000:1):unitMax>=1000?1000:1;
+  const unit=metric==='premium'?(divisor===1e6?'mrd. kr':divisor===1000?'mill. kr':'1 000 kr'):metric==='volume'?(divisor===1000?'1 000 '+(tab===7?'trafikkforsikringer':'forsikringer'):(tab===7?'Trafikkforsikringer':'Forsikringer')):'kr / '+D.volumeUnit(tab);
   const format=v=>!num(v)?'—':v>0&&v/divisor<.005?'<0,01':D.fmt(v/divisor,divisor===1?0:2);
   const formatExact=v=>num(v)?(metric==='premium'?D.fmt(v*1000,0)+' kr':metric==='volume'?D.fmt(v,0):D.fmt(v,2)+' kr'):'—';
   const attrs=(key,v)=>num(v)?' data-'+key+'="'+esc(v)+'"':'';
@@ -317,12 +344,14 @@
   const periods=timePoints(analysis,p);
   const points=periods.map(q=>{const prior=comparisonPeriod(q);return {p:q,prior,d:D.growthDrivers(D.snapshot(analysis,q),tab,seg,q,'*',D.snapshot(analysis,prior),prior)};});
   const valid=points.filter(r=>r.d);if(!valid.length)return empty('Mangler sammenlignbart antall og bestandspremie.');
-  const dim=historyDimensions(280,periods),{h,l,r,t,b}=dim,w=dim.w,right=w-r,base=h-b;
+  const {w,h,l,r,t,b}=fitDimensions(300),right=w-r,base=h-b;
   const vals=valid.flatMap(({d})=>[d.total,d.volume,d.averageContribution,Math.min(0,d.volume)+Math.min(0,d.averageContribution),Math.max(0,d.volume)+Math.max(0,d.averageContribution)]);
-  const lo=Math.floor(Math.min(0,...vals)/5)*5,hi=Math.max(lo+5,Math.ceil(Math.max(1,...vals)/5)*5);
-  const y=v=>base-(base-t)*(v-lo)/(hi-lo),step=(right-l)/points.length,x=i=>l+step*(i+.5),bar=Math.min(20,step*.72);
+  const min=Math.min(0,...vals),max=Math.max(0,...vals),tick=niceStep((max-min)/5);
+  const lowTick=Math.floor(min/tick+1e-10),highTick=Math.max(lowTick+1,Math.ceil(max/tick-1e-10)),lo=lowTick*tick,hi=highTick*tick;
+  const y=v=>base-(base-t)*(v-lo)/(hi-lo),step=(right-l)/points.length,x=i=>l+step*(i+.5),bar=step*.82;
+  const precision=Math.min(6,Math.max(0,-Math.floor(Math.log10(tick))+1));
   let out=tx(l,12,'Vekst (%) / bidrag (pp)','start','class="ma-axis-title"');
-  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;out+=line(l,y(v),right,y(v),'class="ma-gridline"')+tx(l-5,y(v)+4,f(v,1),'end');}
+  for(let i=lowTick;i<=highTick;i++){const v=i*tick;out+=line(l,y(v),right,y(v),'class="ma-gridline"')+tx(l-5,y(v)+4,D.fmt(v,precision).replace(/,0+$/,''),'end');}
   out+=line(l,y(0),right,y(0),'stroke="#9aabb6"');
   let path='',connected=false;
   points.forEach(({p,d},i)=>{
@@ -342,8 +371,9 @@
    // Full quarter hit area, including very small or zero-height contributions.
    out+='<rect x="'+(x(i)-step/2+1)+'" y="'+t+'" width="'+(step-2)+'" height="'+(base-t)+'" fill="transparent" tabindex="0" data-ma-driver-quarter="'+esc(p)+'" data-ma-driver-reference="'+esc(prior)+'" data-ma-driver-volume="'+esc(d.volume)+'" data-ma-driver-average="'+esc(d.averageContribution)+'" data-ma-driver-total="'+esc(d.total)+'" data-ma-tip="'+esc(tip)+'" aria-label="'+esc(tip.replace(/\n/g,' · '))+'"/>';
   });
-  out+=periodTicks(periods,x,h-13);
-  return historyPlot(w,h,'Historisk vekst fordelt på antall og snittpremiebidrag',out,periods)+'<div class="ma-legend"><span><i style="background:#8db9d3"></i> Antallsbidrag (pp)</span><span><i style="background:#b9bec0"></i> Snittpremiebidrag (pp)</span><span><i style="background:#146f76"></i> Bestandspremievekst</span></div><p class="ma-small">Bidragene summerer til veksten. Snittpremiebidraget inkluderer samspillet mellom antall og snittpremie; ikke ren prisvekst.</p><details class="ma-details"><summary>Se verdier</summary><div class="ma-scroll"><table><thead><tr><th>Kvartal</th><th>Bestandspremievekst</th><th>Antallsvekst</th><th>Snittpremievekst</th><th>Snittpremiebidrag</th></tr></thead><tbody>'+points.map(r=>'<tr><th>'+esc(r.p)+'</th><td>'+esc(signed(r.d?.total))+'</td><td>'+esc(signed(r.d?.volume))+'</td><td>'+esc(signed(r.d?.average))+'</td><td>'+esc(pp(r.d?.averageContribution))+'</td></tr>').join('')+'</tbody></table></div></details>';
+  const labels=fitLabels(periods,x,58);
+  out+=periods.map((q,i)=>labels.has(i)?tx(x(i),h-13,q,'middle','class="ma-tick"'):'').join('');
+  return fitPlot(w,h,'Historisk vekst fordelt på antall og snittpremiebidrag',out)+'<div class="ma-legend"><span><i style="background:#8db9d3"></i> Antallsbidrag (pp)</span><span><i style="background:#b9bec0"></i> Snittpremiebidrag (pp)</span><span><i style="background:#146f76"></i> Bestandspremievekst</span></div><p class="ma-small">Bidragene summerer til veksten. Snittpremiebidraget inkluderer samspillet mellom antall og snittpremie; ikke ren prisvekst.</p><details class="ma-details"><summary>Se verdier</summary><div class="ma-scroll"><table><thead><tr><th>Kvartal</th><th>Bestandspremievekst</th><th>Antallsvekst</th><th>Snittpremievekst</th><th>Snittpremiebidrag</th></tr></thead><tbody>'+points.map(r=>'<tr><th>'+esc(r.p)+'</th><td>'+esc(signed(r.d?.total))+'</td><td>'+esc(signed(r.d?.volume))+'</td><td>'+esc(signed(r.d?.average))+'</td><td>'+esc(pp(r.d?.averageContribution))+'</td></tr>').join('')+'</tbody></table></div></details>';
  }
  function html(analysis){
   hideTip();
