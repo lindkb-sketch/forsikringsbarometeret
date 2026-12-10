@@ -61,11 +61,11 @@ async function main(){
    const orderCards=await root.locator('[data-ma-chart]').evaluateAll(els=>els.map(e=>e.dataset.maChart));
    const historyBars=root.locator('[data-ma-chart="history-bars"]');
    verify(orderCards.indexOf('history-bars')===orderCards.indexOf('history')+1,'historical columns directly below line history');
-   verify(await historyBars.locator('.ma-history-scroll').count()===1,'columns have their own scroll container');
+   verify(await historyBars.locator('.ma-history-fit').count()===1&&await historyBars.locator('.ma-history-scroll').count()===0,'all historical columns fit without scrolling');
    verify((await historyBars.locator('.ma-chart-context').innerText()).includes('Fremtind · Landbasert i alt · Total'),'column chart scope');
    verify((await historyBars.locator('svg').getAttribute('aria-label')).includes('bestandspremier'),'both column metrics identified');
-   async function checkHistoryBars(tab,seg,p,mode,range,compareMode='yoy',chartId='history-bars'){
-    const historyBars=root.locator('[data-ma-chart="'+chartId+'"]');
+   async function checkHistoryBars(tab,seg,p,mode,range,compareMode='yoy'){
+    const historyBars=root.locator('[data-ma-chart="history-bars"]');
     const dates=viewDates(data.analysis,p,range,compareMode),name=await root.locator('[data-ma-filter="company"]').inputValue();
     const source=q=>{const s=D.snapshot(data.analysis,q);return mode==='adjusted'&&s?D.mergerSnapshot(data.analysis,s,q):s;};
     const cohort=name===D.OTHER?D.otherMembers(source(p),p):[];
@@ -77,24 +77,34 @@ async function main(){
     assert.deepEqual(await historyBars.locator('[data-ma-bar-period]').evaluateAll(els=>els.map(e=>e.dataset.maBarPeriod)),dates,'same history dates');checks++;
     const actual=await historyBars.locator('rect[data-ma-bar-metric="premium"]').evaluateAll(els=>els.map(e=>[e.dataset.maBarCompany,e.dataset.maBarQuarter,Number(e.dataset.maBarValue)]));
     assert.deepEqual(actual,expected.filter(a=>D.num(a.premium)).map(a=>[name,a.q,a.premium]),'one actual premium column per selected scope and quarter');checks++;
-    const shares=await historyBars.locator('[data-ma-bar-share-label]').evaluateAll(els=>els.map(e=>[e.dataset.maBarCompany,e.dataset.maBarShareLabel,e.dataset.maBarShare===undefined?null:Number(e.dataset.maBarShare)]));
-    assert.deepEqual(shares,expected.map(a=>[name,a.q,a.share]),'actual share labels above columns');checks++;
-    const changes=await historyBars.locator('[data-ma-bar-change]').evaluateAll(els=>els.map(e=>[e.dataset.maBarChange,e.dataset.maBarQuarter,e.dataset.maBarPrior,e.dataset.maBarChangeValue===undefined?null:Number(e.dataset.maBarChangeValue)]));
-    assert.deepEqual(changes,expected.flatMap(a=>[['share',a.q,a.prior,a.shareChange],['premium',a.q,a.prior,a.growth]]),'exact requested reference quarter and changes');checks++;
-    verify(await historyBars.locator('[data-ma-bar-comparison]').getAttribute('data-ma-bar-comparison')===compareMode,'comparison mode visible');
-    assert.deepEqual(await historyBars.locator('[data-ma-bar-reference]').allTextContents(),expected.map(a=>a.prior),'visible comparison quarter per column');checks++;
-    const visible=await historyBars.locator('[data-ma-bar-change]').allTextContents(),digits=compareMode==='qoq'?2:1;
-    const format=(v,unit)=>D.num(v)?(v>0?'+':'')+D.fmt(v,digits)+' '+unit:'—';
-    assert.deepEqual(visible,expected.flatMap(a=>[format(a.shareChange,'pp'),format(a.growth,'%')]),'visible comparison values reconcile, not just attributes');checks++;
-    verify(await historyBars.locator('[data-ma-bar-premium-label]').count()===actual.length,'one value label per column');
-    const placement=await historyBars.locator('svg').evaluate(svg=>Array.from(svg.querySelectorAll('rect[data-ma-bar-metric]')).every(r=>{
-     const q=r.dataset.maBarQuarter,p=Array.from(svg.querySelectorAll('[data-ma-bar-premium-label]')).find(e=>e.dataset.maBarPremiumLabel===q),s=Array.from(svg.querySelectorAll('[data-ma-bar-share-label]')).find(e=>e.dataset.maBarShareLabel===q);
-     const y=Number(r.getAttribute('y')),h=Number(r.getAttribute('height')),py=Number(p.getAttribute('y')),sy=Number(s.getAttribute('y'));
-     return sy<y&&(p.dataset.maBarLabelPosition==='inside'?py>y&&py<y+h:py<y);
-    }));
-    verify(placement,'share above each column and premium inside non-tiny columns');
-   }
-   async function checkMarketHistory(seg,p,range,mode){
+    // Reconcile every source observation in the table, including labels omitted for compactness.
+     const max=Math.max(0,...expected.map(a=>D.num(a.premium)?a.premium:0)),divisor=max>=1e6?1e6:max>=1000?1000:1;
+     const digits=compareMode==='qoq'?2:1;
+     const format=(v,unit)=>D.num(v)?(v>0?'+':'')+D.fmt(v,digits)+' '+unit:'—';
+     const table=await historyBars.locator('tr[data-ma-bar-period]').evaluateAll(els=>els.map(e=>Array.from(e.cells,c=>c.textContent)));
+     assert.deepEqual(table,expected.map(a=>[a.q,D.num(a.share)?D.fmt(a.share,2)+' %':'—',D.num(a.premium)?D.fmt(a.premium/divisor,2):'—',a.prior,format(a.shareChange,'pp'),format(a.growth,'%')]),'complete table reconciles all source values and reference quarters');checks++;
+     const shares=await historyBars.locator('[data-ma-bar-share-label]').evaluateAll(els=>els.map(e=>[e.dataset.maBarCompany,e.dataset.maBarShareLabel,e.dataset.maBarShare===undefined?null:Number(e.dataset.maBarShare)]));
+     const labelDates=shares.map(a=>a[1]),labeled=expected.filter(a=>labelDates.includes(a.q));
+     verify(labelDates.length>0&&labelDates.at(-1)===expected.at(-1).q,'compact plot retains latest label');
+     assert.deepEqual(shares,labeled.map(a=>[name,a.q,a.share]),'visible shares match exact source');checks++;
+     const changes=await historyBars.locator('[data-ma-bar-change]').evaluateAll(els=>els.map(e=>[e.dataset.maBarChange,e.dataset.maBarQuarter,e.dataset.maBarPrior,e.dataset.maBarChangeValue===undefined?null:Number(e.dataset.maBarChangeValue)]));
+     assert.deepEqual(changes,labeled.flatMap(a=>[['share',a.q,a.prior,a.shareChange],['premium',a.q,a.prior,a.growth]]),'visible reference quarter and changes reconcile');checks++;
+     verify(await historyBars.locator('[data-ma-bar-comparison]').getAttribute('data-ma-bar-comparison')===compareMode,'comparison mode visible');
+     verify(await historyBars.locator('[data-ma-bar-reference]').count()===0,'comparison quarter row removed from plot, retained in table');
+     const visible=await historyBars.locator('[data-ma-bar-change]').allTextContents();
+     assert.deepEqual(visible,labeled.flatMap(a=>[format(a.shareChange,'pp'),format(a.growth,'%')]),'visible comparison values reconcile');checks++;
+     verify(await historyBars.locator('[data-ma-bar-premium-label]').count()===labeled.filter(a=>D.num(a.premium)).length,'one value label per labeled column');
+     const placement=await historyBars.locator('svg').evaluate(svg=>Array.from(svg.querySelectorAll('rect[data-ma-bar-metric]')).every(r=>{
+      const q=r.dataset.maBarQuarter,p=Array.from(svg.querySelectorAll('[data-ma-bar-premium-label]')).find(e=>e.dataset.maBarPremiumLabel===q),s=Array.from(svg.querySelectorAll('[data-ma-bar-share-label]')).find(e=>e.dataset.maBarShareLabel===q);
+      if(!p&&!s)return true;
+      if(!p||!s)return false;
+      const y=Number(r.getAttribute('y')),h=Number(r.getAttribute('height')),py=Number(p.getAttribute('y')),sy=Number(s.getAttribute('y'));
+      return sy<y&&(p.dataset.maBarLabelPosition==='inside'?py>y&&py<y+h:py<y);
+     }));
+     verify(placement,'visible share above column and premium inside non-tiny columns');
+     verify(await historyBars.locator('.ma-history-fit').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'historical columns fit plot container');
+    }
+    async function checkMarketHistory(seg,p,range,mode){
     const dates=viewDates(data.analysis,p,range,mode),chart=root.locator('[data-ma-chart="market-growth"]');
     const expected=dates.map(q=>{const prev=D.comparisonPeriod(q,mode),a=D.compare(D.snapshot(data.analysis,q),5,seg,q,'*',D.snapshot(data.analysis,prev),prev);return {q,prev,premium:a.premium,growth:a.growth};});
     const growth=await chart.locator('[data-ma-growth-value]').evaluateAll(els=>els.map(e=>[e.dataset.maGrowthValue,e.dataset.maMarketReference,Number(e.dataset.maMarketGrowth),e.textContent]));
@@ -232,6 +242,10 @@ async function main(){
      assert.deepEqual(rows,exp,'each product metric bar and growth matches source');checks++;
      const marketValues=await panel.locator('[data-ma-market-column]').evaluateAll(els=>els.map(e=>[e.dataset.maMarketColumn,e.dataset.maMarketValue===undefined?null:Number(e.dataset.maMarketValue)]));
      assert.deepEqual(marketValues,[['prior',read(old,q,'*')],['current',read(current,p,'*')]],'separate market values');checks++;
+      if(metric==='average'){
+       verify((await panel.locator('.ma-product-market-head span').innerText()).startsWith('kr / '),'average premium uses kroner');
+       assert.deepEqual(await panel.locator('[data-ma-market-column]').allTextContents(),[read(old,q,'*'),read(current,p,'*')].map(v=>D.num(v)?v>0&&v<.005?'<0,01':D.fmt(v,0):'—'),'visible average premium is in whole kroner');checks++;
+      }
      const marketGrowth=await panel.locator('[data-ma-product-market]').getAttribute('data-ma-product-market-growth');
      assert.equal(marketGrowth===null?null:Number(marketGrowth),D.growth(read(current,p,'*'),read(old,q,'*')));checks++;
      if(names.length){
@@ -246,6 +260,7 @@ async function main(){
      const expected=dates.map(date=>{const prior=D.comparisonPeriod(date,comparisonMode),d=D.growthDrivers(D.snapshot(data.analysis,date),tab,seg,date,'*',D.snapshot(data.analysis,prior),prior);return d?[date,prior,d.volume,d.averageContribution,d.total]:null;}).filter(Boolean);
      const values=await driver.locator('[data-ma-driver-quarter]').evaluateAll(els=>els.map(e=>[e.dataset.maDriverQuarter,e.dataset.maDriverReference,Number(e.dataset.maDriverVolume),Number(e.dataset.maDriverAverage),Number(e.dataset.maDriverTotal)]));
      assert.deepEqual(values,expected,'exact historical contributions and periods');checks++;
+      if(expected.length)verify(await driver.locator('.ma-history-fit').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'all growth-driver quarters fit without scrolling');
     }
    }
    const mainCards=root.locator('[data-ma-section="1"],[data-ma-section="2"],[data-ma-section="3"]');
@@ -274,7 +289,7 @@ async function main(){
      verify((await countChart.locator('h3').innerText()).includes('Bestandspremieutvikling')&&(await countChart.locator('h3').innerText()).includes('snittpremieutvikling'),'distinct premium labels');
      verify(await countChart.locator('[data-ma-policy-product]').count()===0||!(await countChart.innerText()).includes('kr / forsikret'),'never average per insured person');
      const eligible=D.hasPolicyCount(tab,seg);
-     verify(await root.locator('[data-ma-chart]').count()===((eligible?15:12)+(tab!==5||seg!=='T'?1:0)),'product panels follow policy count availability');
+     verify(await root.locator('[data-ma-chart]').count()===(eligible?15:12),'product panels follow policy count availability');
      for(const chart of ['company-premium','company-count','company-average','driver-history']){
       const panel=root.locator('[data-ma-chart="'+chart+'"]'),present=chart==='company-premium'||eligible;
       verify(await panel.count()===(present?1:0),'chart availability '+chart+' '+tab+seg);
@@ -348,8 +363,8 @@ async function main(){
    await checkHistoryBars(5,'T',latest.period,'adjusted','recent');
    await root.locator('[data-ma-filter="tab"]').selectOption('8');
    await root.locator('[data-ma-filter="productSegment"]').selectOption('B');
-   await checkHistoryBars(8,'B',latest.period,'adjusted','recent','yoy','product-history-bars');
-   verify((await root.locator('[data-ma-chart="product-history-bars"] .ma-chart-context').innerText()).includes('Brann-kombinert · BM – Næring'),'product history follows local product and segment');
+   verify(await root.locator('[data-ma-chart="product-history-bars"]').count()===0,'redundant product history removed');
+   await checkProductDevelopment(8,'B',latest.period,'yoy');
    await checkHistoryBars(5,'T',latest.period,'adjusted','recent');
    await root.locator('[data-ma-filter="segment"]').selectOption('B');
    await checkHistoryBars(5,'B',latest.period,'adjusted','recent');
