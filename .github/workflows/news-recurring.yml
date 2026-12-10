@@ -1,0 +1,28 @@
+name: Guard next 15-minute news refresh
+on:
+  repository_dispatch:
+    types: [news_next_check]
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: forsikringsbarometeret-next-news-slot
+  cancel-in-progress: true
+jobs:
+  next-news-attempt:
+    if: github.event_name == 'repository_dispatch' && github.event.action == 'news_next_check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover the next independent news refresh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_NEWS_RUN_ID: ${{ github.event.client_payload.source_run_id }}
+        run: python scripts/news_schedule.py continue
