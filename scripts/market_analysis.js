@@ -361,7 +361,7 @@
   const historical=historySeries(analysis,s,tab,segment,p,company);
   const a=compare(s,tab,segment,p,company,previous),mk=compare(s,tab,segment,p,'*',previous),scope=product[1]+' · '+D.SEGMENTS[segment],subject=short(company);
   const pa=D.compare(s,productTab,productSegment,p,company,previous,q),pmk=D.compare(s,productTab,productSegment,p,'*',previous,q);
-  const productScope=chosenProduct[1]+' · '+D.SEGMENTS[productSegment],productFocus=subject+' · '+productScope,productMarketFocus='Hele markedet · '+productScope,productByCompany='Selskaper og hele markedet · '+productScope+' · Valgt: '+subject,productAcross=subject+' · Alle relevante produkter · '+D.SEGMENTS[productSegment];
+  const productScope=chosenProduct[1]+' · '+D.SEGMENTS[productSegment],productMarketFocus='Hele markedet · '+productScope,productByCompany='Selskaper og hele markedet · '+productScope+' · Valgt: '+subject,productAcross=subject+' · Alle relevante produkter · '+D.SEGMENTS[productSegment];
   const policyEligible=D.hasPolicyCount(productTab,productSegment),metricActors=productActors(s,productTab,productSegment,p,company,previous,historical.companies);
   const focus=subject+' · '+scope,marketFocus='Hele markedet · '+scope,marketAcross='Hele markedet · Alle relevante produkter · '+D.SEGMENTS[segment],companyAcross=subject+' · Alle relevante produkter · '+D.SEGMENTS[segment],byCompany='Selskaper og hele markedet · '+scope+' · Valgt: '+subject;
   const periodText=p+' mot '+q+' · '+comparisonLabel(),historyText=historyRangeText(analysis,p)+' · '+comparisonLabel();
@@ -393,8 +393,7 @@
     card('company-premium','Bestandspremie per selskap',periodText+' · kr / vekst (%)',companyMetricRows(s,productTab,productSegment,p,company,previous,'premium',metricActors),!policyEligible,productByCompany)+
     (policyEligible?card('company-count','Antall forsikringer per selskap',periodText+' · '+D.volumeUnit(productTab)+' / vekst (%)',companyMetricRows(s,productTab,productSegment,p,company,previous,'volume',metricActors),false,productByCompany)+
     card('company-average','Gjennomsnittspremie per selskap',periodText+' · kr / '+D.volumeUnit(productTab)+' / vekst (%)',companyMetricRows(s,productTab,productSegment,p,company,previous,'average',metricActors),false,productByCompany):'')+
-    card('price-volume','Bestandspremieutvikling, antallsvekst og snittpremieutvikling',periodText+' · vekst (%)',priceVolume(s,productSegment,p,company,productTab,previous),true,productAcross)+
-    (productTab!==5||productSegment!==segment?card('product-history-bars','Historisk produktutvikling – '+subject,historyText+' · Markedsandel (%) / bestandspremie',historyBars(analysis,productTab,productSegment,p,company,members,company==='*'?'#2376a5':colorFor(s,company),mode),true,productFocus):''))+'</div>';
+    card('price-volume','Bestandspremieutvikling, antallsvekst og snittpremieutvikling',periodText+' · vekst (%)',priceVolume(s,productSegment,p,company,productTab,previous),true,productAcross))+'</div>';
  }
  function selectField(key,value){
   hideTip();
