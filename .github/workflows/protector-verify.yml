@@ -24,10 +24,8 @@ jobs:
         run: python scripts/protector_kpi_check.py
       - name: Import Protector values only with PDF page provenance
         run: python scripts/protector_publish.py
-      - name: Update independent news and Protector delayed stock quote
-        run: |
-          python scripts/ingest_media_news.py || echo 'News source temporarily unavailable; retaining last feed'
-          python scripts/update_stock_prices.py
+      - name: Update Protector delayed stock quote
+        run: python scripts/update_stock_prices.py
       - name: Rebuild quarterly editorial from verified feed
         run: python scripts/build_editorial.py
       - name: Audit all imported observations
