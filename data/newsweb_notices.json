@@ -1,6 +1,6 @@
 {
   "source": "NewsWeb",
-  "updated_at": "2026-12-09T16:16:43.680702+00:00",
+  "updated_at": "2026-12-10T12:35:34.346621+00:00",
   "notices": {
     "Fremtind": [
       {
@@ -18,10 +18,10 @@
     "Gjensidige": [
       {
         "source": "NewsWeb",
-        "id": "687511",
+        "id": "688596",
         "title": "Rentefastsettelse",
-        "url": "https://newsweb.oslobors.no/message/687511",
-        "published_at": "2026-11-26T12:10:31.003000+00:00",
+        "url": "https://newsweb.oslobors.no/message/688596",
+        "published_at": "2026-12-10T12:14:47.262000+00:00",
         "issuer_id": 11217,
         "issuer_sign": "GJF",
         "issuer_name": "Gjensidige Forsikring ASA",
@@ -58,10 +58,10 @@
     "Protector": [
       {
         "source": "NewsWeb",
-        "id": "688517",
-        "title": "Mandatory notification of trade - Protector Forsikring ASA",
-        "url": "https://newsweb.oslobors.no/message/688517",
-        "published_at": "2026-12-09T15:54:04.734000+00:00",
+        "id": "688651",
+        "title": "Rentefastsettelse",
+        "url": "https://newsweb.oslobors.no/message/688651",
+        "published_at": "2026-12-10T12:19:29.152000+00:00",
         "issuer_id": 8322,
         "issuer_sign": "PROT",
         "issuer_name": "Protector Forsikring ASA",
