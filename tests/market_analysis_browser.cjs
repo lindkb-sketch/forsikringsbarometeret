@@ -429,7 +429,55 @@ async function main(){
    await root.locator('[data-ma-filter="segment"]').selectOption('B');
    await checkHistoryBars(5,'B',latest.period,'adjusted','recent');
    await checkMarketHistory('B',latest.period,'recent','yoy');
+   async function checkPersonMapping(seg,mode){
+    const sourceSegment=seg==='P'?'I':'K',p=latest.period,q=D.comparisonPeriod(p,mode);
+    const raw=D.snapshot(data.analysis,p),rawPrior=D.snapshot(data.analysis,q);
+    const current=D.mergerSnapshot(data.analysis,raw,p),old=rawPrior?D.mergerSnapshot(data.analysis,rawPrior,q):null;
+    const selected=await company.inputValue(),market=D.compare(current,9,sourceSegment,p,'*',old,q),person=D.compare(current,9,sourceSegment,p,selected,old,q);
+    const marketProduct=root.locator('[data-ma-chart="market-products"] [data-ma-market-product="9"]');
+    verify(await marketProduct.count()===1,'Person visible in PM/BM market breakdown');
+    assert.equal(await marketProduct.getAttribute('data-ma-source-segment'),sourceSegment);checks++;
+    assert.equal(Number(await marketProduct.getAttribute('data-ma-product-premium')),market.premium);checks++;
+    const heatmap=root.locator('[data-ma-chart="heatmap"]');
+    verify(await heatmap.locator('[data-ma-share-product="9"][data-ma-source-segment="'+sourceSegment+'"]').count()===1,'Person visible in PM/BM market share heatmap');
+    const cell=heatmap.locator('[data-ma-actor="'+selected+'"] [data-ma-share-product-value="9"]');
+    const share=await cell.getAttribute('data-ma-share-value');
+    assert.equal(share===null?null:Number(share),person.share);checks++;
+    if(D.num(person.growth)&&D.num(market.growth)){
+     const growth=root.locator('[data-ma-chart="growth-compare"] [data-ma-growth-product="9"]');
+     verify(await growth.count()===1,'Person visible in PM/BM growth comparison');
+     assert.equal(await growth.getAttribute('data-ma-source-segment'),sourceSegment);checks++;
+     assert.equal(Number(await growth.getAttribute('data-ma-company-growth')),person.growth);checks++;
+     assert.equal(Number(await growth.getAttribute('data-ma-market-growth')),market.growth);checks++;
+    }
+    if(D.num(person.change)){
+     const contribution=root.locator('[data-ma-chart="waterfall"] [data-ma-product-contribution="Person i alt"]');
+     verify(await contribution.count()===1,'Person included as own premium contribution');
+     assert.equal(Number(await contribution.getAttribute('data-ma-contribution-value')),person.change);checks++;
+     const parent=D.compare(current,5,seg,p,selected,old,q);
+     if(D.num(parent.shareChange)){
+      const contributionShare=root.locator('[data-ma-chart="share-waterfall"] [data-ma-product-contribution="Person i alt"]');
+      verify(await contributionShare.count()===1,'Person included as own market-share contribution');
+      const expected=D.diff(D.ratio(person.premium,parent.market),D.ratio(person.priorPremium,parent.priorMarket));
+      assert.equal(Number(await contributionShare.getAttribute('data-ma-contribution-value')),expected);checks++;
+     }
+    }
+    verify((await root.locator('[data-ma-chart="market-products"] [data-ma-person-mapping]').innerText()).includes(seg==='P'?'individuell':'kollektiv'),'mapping disclosed in UI');
+    await root.locator('[data-ma-filter="tab"]').selectOption('9');
+    verify(await root.locator('[data-ma-filter="productSegment"]').inputValue()===sourceSegment,'person product filter maps PM/BM to original source segment');
+    await checkProductDevelopment(9,sourceSegment,p,'yoy');
+    verify(await root.locator('[data-ma-chart="company-average"],[data-ma-chart="company-count"]').count()===0,'insured persons are not treated as policy counts');
+    await root.locator('[data-ma-filter="tab"]').selectOption('8');
+   }
    verify(await root.locator('[data-ma-filter="productSegment"]').inputValue()==='B','global segment propagates to compatible product segment');
+   for(const seg of ['B','P']){
+    await root.locator('[data-ma-filter="segment"]').selectOption(seg);
+    for(const mode of ['yoy','qoq']){
+     await comparison.selectOption(mode);
+     await checkPersonMapping(seg,mode);
+    }
+   }
+   await comparison.selectOption('yoy');
    await root.locator('[data-ma-filter="tab"]').selectOption('5');
    await root.locator('[data-ma-filter="segment"]').selectOption('T');
    await company.selectOption('Fremtind');
