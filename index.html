@@ -2017,8 +2017,35 @@ const app=document.getElementById('app');if(app){new MutationObserver(enhance).o
  const materialNews=/oppkjøp|oppkjøper|kjøper opp|fusjon|sammenslå|overtar|acquisition|merger|takeover|partnerskap|distribusjonsavtale|samarbeidsavtale|bankavtale|strategisk sats|markedsandel|konkurrans|kundeflukt|kundevekst|prisøk|prishopp|prisvekst|forsikringspris|forsikringspremi|premieøk|naturskad|flom|storbrann|ekstremvær|rekordskad|svindel|cyberangrep|dataangrep|store skader|store skade|insurance rates|market share|major claim/i;
  // Approved publisher headlines have already passed ingestion relevance checks.
  // Keep stock-market noise excluded but do not hide valid safety/customer news.
- const selectedNews=()=>unique((news?.items||[]).filter(r=>
-   !mediaNoise.test(r.headline||'')));
+ const selectedNews=()=>unique((news?.items||[]).filter(r=>{
+   const age=Date.now()-Date.parse(r.published_at);
+   return Number.isFinite(age)&&age>=0&&age<=21*86400000&&!mediaNoise.test(r.headline||'');
+ }).sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)));
+ const companyPatterns={
+  'Fremtind':/\bfremtind(?:s)?\b|\beika forsikring\b/i,
+  'Gjensidige':/\bgjensidige(?:s)?\b/i,
+  'Tryg':/\btryg(?:s)?\b/i,
+  'Sampo':/\bsampo(?:s)?\b|\bif\s*(?:skadeforsikring|forsikring|insurance)\b/i,
+  'Frende':/\bfrende(?:s)?\b/i,
+  'Protector':/\bprotector(?:s)?\b/i,
+  'Storebrand':/\bstorebrand(?:s)?\b/i,
+  'KLP Skadeforsikring':/\bklp\s*(?:skadeforsikring|skade|forsikring)\b/i,
+  'Alm. Brand':/\balm\.?\s+brand(?:s)?\b|\bcodan\s*(?:forsikring|insurance)\b/i
+ };
+ const matchesCompany=(r,c)=>Array.isArray(r.companies)?r.companies.includes(c):
+   !!companyPatterns[c]?.test(r.headline||'')||(c==='Sampo'&&/\bIf\b/.test(r.headline||''));
+ const companyNewsItems=c=>selectedNews().filter(r=>matchesCompany(r,c)).slice(0,3);
+ const publisherLabel=r=>(r.publisher||'Utgiver')+
+   (r.source_type==='press_release_channel'||r.publisher==='NTB Kommunikasjon'?' · Pressemelding':'');
+ const newsStatus=()=>{if(!news?.last_checked_at)return '';
+  const stamp=new Date(news.last_checked_at);
+  if(!Number.isFinite(stamp.getTime()))return '';
+  const time=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',dateStyle:'short',timeStyle:'short'}).format(stamp);
+  const status=news.source_status;
+  return '<p class="media-intro" data-media-news-checked="'+esc(news.last_checked_at)+'">Sist publiserte nyhetskontroll: '+esc(time)+' (norsk tid)'+
+   (status?.failed_queries?.length?' · Delvis kildekontroll':'')+
+   (Date.now()-stamp.getTime()>90*60000?' · Oppdatering forsinket':'')+'</p>';
+ };
 
  function newsGroups(reportLabel=null){
   const all=selectedNews();
@@ -2057,14 +2084,13 @@ const app=document.getElementById('app');if(app){new MutationObserver(enhance).o
   const articles=groups.other.map(x=>
     '<a class="media-news-card" href="'+safeUrl(x.source_url)+
     '" target="_blank" rel="noopener noreferrer"><div class="media-news-thumb media-editorial-preview">'+
-    '<div class="media-preview-publisher">'+esc(x.publisher||'Utgiver')+'</div>'+
+    '<div class="media-preview-publisher">'+esc(publisherLabel(x))+'</div>'+
     '<div class="media-preview-headline">'+esc(x.headline)+'</div>'+
     '<div class="media-preview-date">'+esc((x.published_at||'').slice(0,10))+'</div></div>'+
-    '<div class="media-news-body"><div class="media-news-meta">'+esc(x.publisher||'Utgiver')+
+    '<div class="media-news-body"><div class="media-news-meta">'+esc(publisherLabel(x))+
     ' · '+esc((x.published_at||'').slice(0,10))+'</div><div class="media-news-title">'+
     esc(x.headline)+' ↗</div></div></a>').join('');
-  const checked=news?.last_checked_at?
-    '<p class="media-intro">Nyheter sist kontrollert: '+esc(news.last_checked_at.slice(0,16).replace('T',' '))+' UTC</p>':'';
+  const checked=newsStatus();
   return '<section class="panel media-news" id="media-news"><div class="section-head">'+
     '<div><h2>Forsikring i mediebildet</h2><p class="media-intro">Nyheter og innsikt i konkurransebildet</p>'+checked+'</div></div>'+
     '<div class="media-news-grid">'+(strategic+articles||
@@ -2072,13 +2098,12 @@ const app=document.getElementById('app');if(app){new MutationObserver(enhance).o
     '</div></section>';
  };
  companyMediaNews=function(c){
-  const match=c==='Sampo'?/sampo|\bif\b/i:new RegExp(c,'i');
-  const items=selectedNews().filter(x=>match.test(x.headline)).slice(0,3);
+  const items=companyNewsItems(c);
   return '<section class="panel company-media-news"><div class="section-head"><h2>'+
-    esc(c)+' i mediebildet</h2></div><div class="company-media-grid">'+
+    esc(c)+' i mediebildet</h2></div>'+newsStatus()+'<div class="company-media-grid">'+
     items.map(x=>'<a class="company-media-link" href="'+safeUrl(x.source_url)+
      '" target="_blank" rel="noopener noreferrer"><span class="company-media-meta">'+
-     esc(x.publisher||'')+' · '+esc((x.published_at||'').slice(0,10))+'</span><strong>'+
+     esc(publisherLabel(x))+' · '+esc((x.published_at||'').slice(0,10))+'</span><strong>'+
      esc(x.headline)+' ↗</strong></a>').join('')+
     (items.length?'':'<p>Ingen nyere, kildeverifiserte mediesaker om '+esc(c)+' akkurat nå.</p>')+'</div></section>';
  };
@@ -2219,7 +2244,7 @@ const app=document.getElementById('app');if(app){new MutationObserver(enhance).o
   if(updates[3].status==='fulfilled')strategicEvidence=updates[3].value;
   if(updates.some(x=>x.status==='fulfilled')&&typeof show==='function')show(current,true);
  }
- window.FBNews={unique,newsGroups,get editorial(){return editorial;},get stocks(){return stocks;}};
+ window.FBNews={unique,newsGroups,companyNewsItems,get editorial(){return editorial;},get stocks(){return stocks;}};
  refresh();setInterval(refresh,300000);
 })();
 </script>

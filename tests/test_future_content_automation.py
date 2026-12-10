@@ -65,8 +65,12 @@ class FutureAutomation(unittest.TestCase):
  def test_automatic_workflow_preserved(self):
   workflow=(ROOT/".github/workflows/update.yml").read_text()
   self.assertIn("cron: '17,47 * * * *'",workflow)
-  for name in ("ingest_media_news.py","run_pipeline.py","live_browser_e2e.cjs"):
+  for name in ("run_pipeline.py","live_browser_e2e.cjs"):
    self.assertIn(name,workflow)
+  news=(ROOT/".github/workflows/news-refresh.yml").read_text()
+  self.assertNotIn("python scripts/ingest_media_news.py",workflow)
+  self.assertIn("scripts/news_pipeline.py prepare",news)
+  self.assertIn("scripts/news_pipeline.py publish",news)
   quote_workflow=(ROOT/".github/workflows/stock-prices.yml").read_text()
   self.assertIn("update_stock_prices.py",quote_workflow)
   self.assertIn("verify_public_stock_prices.py",quote_workflow)

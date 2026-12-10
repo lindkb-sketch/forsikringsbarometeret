@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths-ignore:
       - 'data/stock_prices.json'
+      - 'data/official_news.json'
 permissions:
   contents: write
   actions: write
@@ -100,8 +101,6 @@ jobs:
         run: python scripts/import_extended_ytd.py
       - name: Verify KLP source provenance before publication
         run: python scripts/check_extended_insurer_evidence.py
-      - name: Fetch independent editorial media headlines
-        run: python scripts/ingest_media_news.py || echo "::warning::Media RSS unavailable; retaining last verified news feed"
       - name: Import latest NewsWeb notices (best effort, verified issuer signs only)
         run: python scripts/update_newsweb_notices.py
       - name: Batch verify missing official PDF fingerprints (11 unique documents)

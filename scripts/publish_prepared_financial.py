@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGE = 'prepared-financial'
-# Outputs formerly staged by the finance job. Stock quotes are NEVER included.
+# Outputs staged by the finance job. Independent stock and news feeds are NEVER included.
 FILES = (
     'data/live.json',
     'data/financial_audit.json',
@@ -27,7 +27,6 @@ FILES = (
     'data/quarterly_editorial.json',
     'data/quarterly_insights.json',
     'data/strategic_market.json',
-    'data/official_news.json',
     'data/extended_insurer_financials.json',
     'data/nine_insurer_comparison.json',
     'data/market_overview_fx.json',
@@ -123,8 +122,6 @@ def publish(root: Path = ROOT) -> None:
         print('FINANCIAL_PUBLISH_REBASE stock/broker/news changes retained', flush=True)
     preserve_news = 'data/official_news.json' in changed
     for rel in manifest['files']:
-        if preserve_news and rel == 'data/official_news.json':
-            continue
         dest = root / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / STAGE / rel, dest)

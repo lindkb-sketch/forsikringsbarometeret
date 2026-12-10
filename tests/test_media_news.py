@@ -74,6 +74,7 @@ class MediaTests(unittest.TestCase):
   result=merge({'items':[]},[],now=NOW)
   self.assertEqual(result['last_checked_at'],NOW.isoformat())
   self.assertIsNone(result['latest_headline_at'])
-  self.assertEqual(len(feed_urls()),5)
+  self.assertGreaterEqual(len(feed_urls()),7)
+  self.assertTrue(any('site%3Afinanswatch.no' in url for url in feed_urls()))
  def test_no_unrelated(self):
   self.assertEqual(parse_rss(XML.replace('Gjensidige øker forsikringsprisene'.encode('utf-8'),b'Brod og mat'),NOW),[])
