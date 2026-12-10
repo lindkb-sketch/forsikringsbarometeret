@@ -61,13 +61,17 @@ def parse_rss(payload,now=None):
   if domain not in PUBLISHERS:continue
   url=(item.findtext('link') or '').strip()
   if not url.startswith('https://') or (urllib.parse.urlsplit(url).hostname or '').removeprefix('www.') not in ('news.google.com',domain):continue
-  try:published=email.utils.parsedate_to_datetime(item.findtext('pubDate')).astimezone(dt.timezone.utc)
-  except (ValueError,TypeError,AttributeError):continue
+  try:
+   published=email.utils.parsedate_to_datetime(item.findtext('pubDate'))
+   if published.tzinfo is None:continue
+   published=published.astimezone(dt.timezone.utc)
+  except (ValueError,TypeError,AttributeError,OverflowError):continue
   if not dt.timedelta(0)<=now-published<=dt.timedelta(days=21):continue
   title=re.sub(r'\s+-\s+'+re.escape((src.text or '').strip())+r'$','',title,flags=re.I).strip()
+  title=title[:300]
   if not relevant(title):continue
   key=hashlib.sha256((domain+'|'+re.sub(r'\W+','',title.casefold())).encode()).hexdigest()[:20]
-  rows.append({'id':key,'headline':title[:300],'publisher':PUBLISHERS[domain],'published_at':published.isoformat(),'source_url':url,'approved':True,'publisher_domain':domain,'source_type':'press_release_channel' if domain=='kommunikasjon.ntb.no' else 'editorial_media','companies':company_names(title),'provenance':'Google News RSS, attributed publisher headline only; full article not verified'})
+  rows.append({'id':key,'headline':title,'publisher':PUBLISHERS[domain],'published_at':published.isoformat(),'source_url':url,'approved':True,'publisher_domain':domain,'source_type':'press_release_channel' if domain=='kommunikasjon.ntb.no' else 'editorial_media','companies':company_names(title),'provenance':'Google News RSS, attributed publisher headline only; full article not verified'})
  return rows
 STOPWORDS={'med','for','til','som','har','fra','etter','det','den','og','nye','sine','etter','ved','fra','en','ett','sitt','sier','der','sin','norge','forsikring'}
 def tokens(title):
