@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-11T15:44:29.340056+00:00",
+  "updated_at": "2026-12-11T15:58:52.781682+00:00",
   "prices": {
     "Gjensidige": {
       "symbol": "GJF.OL",
@@ -3068,9 +3068,9 @@
       "symbol": "TRYG.CO",
       "exchange": "Nasdaq Copenhagen",
       "currency": "DKK",
-      "close": 169.4,
+      "close": 169.3,
       "trading_date": "2026-12-11",
-      "observed_at": "2026-12-11T15:42:55+00:00",
+      "observed_at": "2026-12-11T15:54:55+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 170.9,
@@ -4070,7 +4070,7 @@
         },
         {
           "date": "2026-12-11",
-          "price": 169.4
+          "price": 169.3
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/TRYG.CO",
@@ -4081,9 +4081,9 @@
       "symbol": "SAMPO.HE",
       "exchange": "Nasdaq Helsinki",
       "currency": "EUR",
-      "close": 10.225,
+      "close": 10.21,
       "trading_date": "2026-12-11",
-      "observed_at": "2026-12-11T15:44:23+00:00",
+      "observed_at": "2026-12-11T15:58:51+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 10.295,
@@ -5091,7 +5091,7 @@
         },
         {
           "date": "2026-12-11",
-          "price": 10.225
+          "price": 10.21
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/SAMPO.HE",
@@ -5102,9 +5102,9 @@
       "symbol": "ALMB.CO",
       "exchange": "Nasdaq Copenhagen",
       "currency": "DKK",
-      "close": 18.03,
+      "close": 17.98,
       "trading_date": "2026-12-11",
-      "observed_at": "2026-12-11T15:44:01+00:00",
+      "observed_at": "2026-12-11T15:54:54+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 18.28,
@@ -6104,7 +6104,7 @@
         },
         {
           "date": "2026-12-11",
-          "price": 18.03
+          "price": 17.98
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/ALMB.CO",
