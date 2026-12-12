@@ -1,6 +1,20 @@
 {
   "items": [
     {
+      "id": "fdbcc8cef005a4d35fee",
+      "headline": "Ny konsernsjef i Storebrand",
+      "publisher": "E24",
+      "published_at": "2026-12-10T08:00:00+00:00",
+      "source_url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTFBsZVRBV3BXUG5NRlVxVTJMZFk3WFpZQ04zRGwtd0pLN2JPZUF4X1lJeThaWjFWOXlMa2FqMV96TC05TUUtdzVnS3phdzM?oc=5",
+      "approved": true,
+      "publisher_domain": "e24.no",
+      "source_type": "editorial_media",
+      "companies": [
+        "Storebrand"
+      ],
+      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
+    },
+    {
       "id": "6464ccf57e75f32b3694",
       "headline": "Fremtind: Finanstilsynet kan ikke kontrollere «urimelig høye premier»",
       "publisher": "FinansWatch",
@@ -69,20 +83,6 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     },
     {
-      "id": "fdbcc8cef005a4d35fee",
-      "headline": "Ny konsernsjef i Storebrand",
-      "publisher": "E24",
-      "published_at": "2026-12-07T07:03:32+00:00",
-      "source_url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1sNlBKbk5fclIzLTBGazhHaUx1cGMyRTRyOTBDZXRpcXFiZmxhaHB6WUxOTXJnSHJNbU5CTWllajV4azFuTWxyWk5UUGstTUdDajM2QkJBUnVmYURuWmJ5Tmxid3l5eV9hTGpDUElxcXdNSW1GU3N5VmZ0V21ydFU?oc=5",
-      "approved": true,
-      "publisher_domain": "e24.no",
-      "source_type": "editorial_media",
-      "companies": [
-        "Storebrand"
-      ],
-      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
-    },
-    {
       "id": "3972c709a12175e24006",
       "headline": "Han blir ny konsernsjef i Storebrand",
       "publisher": "FinansWatch",
@@ -133,13 +133,13 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-12T03:24:04.858171+00:00",
-  "latest_headline_at": "2026-12-09T13:31:44+00:00",
+  "last_checked_at": "2026-12-12T04:09:08.480294+00:00",
+  "latest_headline_at": "2026-12-10T08:00:00+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
     "queries": 8,
     "successful": 8,
     "failed_queries": []
   },
-  "last_full_check_at": "2026-12-12T03:24:04.858171+00:00"
+  "last_full_check_at": "2026-12-12T04:09:08.480294+00:00"
 }
