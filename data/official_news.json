@@ -41,6 +41,20 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     },
     {
+      "id": "fdbcc8cef005a4d35fee",
+      "headline": "Ny konsernsjef i Storebrand",
+      "publisher": "E24",
+      "published_at": "2026-12-07T09:44:26+00:00",
+      "source_url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1sNlBKbk5fclIzLTBGazhHaUx1cGMyRTRyOTBDZXRpcXFiZmxhaHB6WUxOTXJnSHJNbU5CTWllajV4azFuTWxyWk5UUGstTUdDajM2QkJBUnVmYURuWmJ5Tmxid3l5eV9hTGpDUElxcXdNSW1GU3N5VmZ0V21ydFU?oc=5",
+      "approved": true,
+      "publisher_domain": "e24.no",
+      "source_type": "editorial_media",
+      "companies": [
+        "Storebrand"
+      ],
+      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
+    },
+    {
       "id": "19a446d9ed42870108bf",
       "headline": "Ny konsernsjef i Storebrand",
       "publisher": "Aftenposten",
@@ -62,20 +76,6 @@
       "source_url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNN2FnNU5jQ1pKcU5jQWRIUnk2ZkxpVTZrVzdNUHFJMzNUaEs5SjlBRGFnU3N6VnFadU45YVNURG1CRE53b3pUVGxiNXlNX2Zyb2Q3bnd2ZnJBQ1RpZ0RnT0xQTE9xZzB6X0ItZ09weWxQRmsxaDRaNHJNb0x5dmdqazlDVG1iWnoyc0E5ZHViV2pMczlmTUM2U3RfRjctcTFXbnozWG95QkVEaFhXT0lxWHh3d096eU9uZEdlY2x0N2FqYXY3MkE?oc=5",
       "approved": true,
       "publisher_domain": "finansavisen.no",
-      "source_type": "editorial_media",
-      "companies": [
-        "Storebrand"
-      ],
-      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
-    },
-    {
-      "id": "fdbcc8cef005a4d35fee",
-      "headline": "Ny konsernsjef i Storebrand",
-      "publisher": "E24",
-      "published_at": "2026-12-07T07:03:32+00:00",
-      "source_url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1sNlBKbk5fclIzLTBGazhHaUx1cGMyRTRyOTBDZXRpcXFiZmxhaHB6WUxOTXJnSHJNbU5CTWllajV4azFuTWxyWk5UUGstTUdDajM2QkJBUnVmYURuWmJ5Tmxid3l5eV9hTGpDUElxcXdNSW1GU3N5VmZ0V21ydFU?oc=5",
-      "approved": true,
-      "publisher_domain": "e24.no",
       "source_type": "editorial_media",
       "companies": [
         "Storebrand"
@@ -133,13 +133,15 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-12T02:39:15.412821+00:00",
+  "last_checked_at": "2026-12-12T03:09:02.073385+00:00",
   "latest_headline_at": "2026-12-09T13:31:44+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
     "queries": 8,
-    "successful": 8,
-    "failed_queries": []
+    "successful": 7,
+    "failed_queries": [
+      2
+    ]
   },
   "last_full_check_at": "2026-12-12T02:39:15.412821+00:00"
 }
