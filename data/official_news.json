@@ -55,6 +55,20 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     },
     {
+      "id": "19a446d9ed42870108bf",
+      "headline": "Ny konsernsjef i Storebrand",
+      "publisher": "Aftenposten",
+      "published_at": "2026-12-07T07:20:27+00:00",
+      "source_url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNTkpraG1KeFlZOWp1aXowSFROWGN5MmM5bTBoUlNxWWM5bnBFMkRXSlpRUC1INnVHSmNBX29aSWlUNDdZSWlNSnFtbWJYa3BEUlhlamtlMi05NTZNT3VLMlZOWFJTd0Y2VVdGVnVLMk8tQUpOMElrN3k5LXBDNkhpdQ?oc=5",
+      "approved": true,
+      "publisher_domain": "aftenposten.no",
+      "source_type": "editorial_media",
+      "companies": [
+        "Storebrand"
+      ],
+      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
+    },
+    {
       "id": "57526c242f0a92885e0c",
       "headline": "STOREBRAND: KJETIL R. KRØKJE UTNEVNT TIL NY KONSERNSJEF FRA 11. FEBRUAR 2027",
       "publisher": "Finansavisen",
@@ -119,7 +133,7 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-11T23:35:33.609618+00:00",
+  "last_checked_at": "2026-12-12T00:23:51.190507+00:00",
   "latest_headline_at": "2026-12-09T13:31:44+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
@@ -127,5 +141,5 @@
     "successful": 8,
     "failed_queries": []
   },
-  "last_full_check_at": "2026-12-11T23:35:33.609618+00:00"
+  "last_full_check_at": "2026-12-12T00:23:51.190507+00:00"
 }
