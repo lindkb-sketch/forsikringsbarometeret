@@ -34,6 +34,8 @@ async function main(){
    }
    const selected=await dialog.locator('input:checked').evaluateAll(els=>els.map(e=>e.value));
    assert.ok(selected.length);
+   const expectedHeatmap=selected.includes('heatmap')?await view.locator('[data-ma-chart="heatmap"] table').evaluate(t=>Array.from(t.rows).map(row=>Array.from(row.cells).map(cell=>cell.textContent.trim()))):null;
+   const expectedHistory=selected.includes('history')?await view.locator('[data-ma-chart="history"] [data-ma-history-period]').evaluateAll(els=>els.map(e=>e.dataset.maHistoryPeriod)):[];
    await dialog.screenshot({path:path.join(OUT,cfg.name+'-dialog.png')});
    const downloading=page.waitForEvent('download',{timeout:180000});
    await dialog.locator('[data-ma-pptx-footer] .ma-pptx-button').click();
@@ -42,7 +44,19 @@ async function main(){
    await download.saveAs(file);
    const members=execFileSync('unzip',['-Z1',file],{encoding:'utf8'}).split('\n');
    const slides=members.filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n));
-   assert.ok(slides.length>=selected.length);
+   assert.equal(slides.length,selected.length,'Exactly one slide per selected graph');
+   const xml=name=>execFileSync('unzip',['-p',file,name],{encoding:'utf8'});
+   const decode=s=>s.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'");
+   if(expectedHeatmap){
+    const text=Array.from(xml('ppt/slides/slide'+(selected.indexOf('heatmap')+1)+'.xml').matchAll(/<a:t>(.*?)<\/a:t>/gs),m=>decode(m[1]));
+    const flat=expectedHeatmap.flat();
+    assert.ok(text.length>=flat.length+4,'Every heatmap cell is present in the slide');
+    assert.deepEqual(text.slice(3,3+flat.length),flat,'All company and product cells match the website in order');
+   }
+   if(expectedHistory.length){
+    const notes=xml('ppt/notesSlides/notesSlide'+(selected.indexOf('history')+1)+'.xml');
+    for(const q of expectedHistory)assert.ok(notes.includes(q),'Full history preserved in speaker notes: '+q);
+   }
    assert.ok(members.some(n=>/^ppt\/media\//.test(n)));
    console.log('PPTX_VISUAL_SAMPLE',cfg.name,'graphs='+selected.length,'slides='+slides.length,'bytes='+(await fs.stat(file)).size);
    await fs.writeFile(path.join(OUT,cfg.name+'.json'),JSON.stringify({config:cfg,selected,slides:slides.length},null,2));

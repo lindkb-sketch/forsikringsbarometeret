@@ -164,3 +164,34 @@
 .ma-pptx-stage .ma-bar-label,.ma-pptx-stage .ma-bar-row>strong{font-size:12px}
 .ma-pptx-stage .ma-svg{max-height:460px}
 @media(max-width:760px){.ma-pptx-dialog{padding:16px}.ma-top-actions{width:100%}}
+
+
+/* Slide-only layout: 16:9 presentation body, independent of screen width. */
+.ma-pptx-stage{width:1064px}
+.ma-pptx-stage .ma-card{padding:8px 12px}
+.ma-pptx-stage .ma-svg{max-height:none}
+.ma-pptx-stage .ma-svg text{font-size:12px}
+.ma-pptx-stage .ma-svg .ma-axis-title{font-size:12px}
+.ma-pptx-stage .ma-legend{font-size:13px;gap:6px 14px;margin-top:8px}
+.ma-pptx-stage .ma-small{font-size:12px;line-height:1.4}
+.ma-pptx-stage .ma-history-summary{font-size:14px;gap:6px 20px;margin-bottom:7px}
+.ma-pptx-stage .ma-pptx-columns{display:grid;gap:20px;align-items:start}
+.ma-pptx-stage .ma-pptx-column{min-width:0}
+.ma-pptx-stage .ma-bars,.ma-pptx-stage .ma-paired{gap:3px}
+.ma-pptx-stage .ma-bar-axis{margin-left:34%;margin-right:64px;font-size:12px}
+.ma-pptx-stage .ma-bar-row{grid-template-columns:minmax(0,1.1fr) minmax(0,2.1fr) minmax(58px,auto);gap:7px;min-height:var(--ma-pptx-row-height,36px);padding:3px 4px}
+.ma-pptx-stage .ma-bar-label,.ma-pptx-stage .ma-bar-row>strong{font-size:13px}
+.ma-pptx-stage .ma-track{height:16px}
+.ma-pptx-stage .ma-pair-row,.ma-pptx-stage .ma-company-metrics .ma-product-horizontal-row{padding:4px 5px;min-height:var(--ma-pptx-row-height,48px)}
+.ma-pptx-stage .ma-pair-label,.ma-pptx-stage .ma-company-metrics .ma-product-horizontal-row .ma-pair-label{font-size:13px;line-height:1.15;gap:5px;margin-bottom:4px}
+.ma-pptx-stage .ma-pair-label>span,.ma-pptx-stage .ma-pair-line>span{font-size:12px}
+.ma-pptx-stage .ma-pair-plot,.ma-pptx-stage .ma-company-metrics .ma-product-horizontal-row .ma-pair-plot{gap:3px}
+.ma-pptx-stage .ma-pair-line,.ma-pptx-stage .ma-company-metrics .ma-product-horizontal-row .ma-pair-line{grid-template-columns:minmax(0,1fr) minmax(55px,auto);gap:6px}
+.ma-pptx-stage .ma-pair-line .ma-track,.ma-pptx-stage .ma-pair-line .ma-pair-track,.ma-pptx-stage .ma-company-metrics .ma-product-horizontal-row .ma-pair-track{height:10px}
+.ma-pptx-stage .ma-product-market{padding:8px 12px;margin-bottom:6px}
+.ma-pptx-stage .ma-product-market-head{margin-bottom:5px}
+.ma-pptx-stage .ma-product-market-grid strong{font-size:20px}
+.ma-pptx-stage .ma-product-chart-legend{margin-bottom:5px}
+.ma-pptx-stage .ma-contributions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 24px;font-size:12px;margin-top:5px}
+.ma-pptx-stage .ma-card[data-ma-chart="waterfall"] .ma-svg,.ma-pptx-stage .ma-card[data-ma-chart="share-waterfall"] .ma-svg{max-height:310px}
+.ma-pptx-stage .ma-history-fit .ma-svg{overflow:visible}

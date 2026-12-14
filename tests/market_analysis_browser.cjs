@@ -72,7 +72,7 @@ async function main(){
     const path=await download.path();
     const unzip=(...args)=>require('node:child_process').execFileSync('unzip',args,{encoding:'utf8'});
     const slides=unzip('-Z1',path).split('\n').filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n));
-    verify(slides.length>=2,'download contains chart slides');
+    verify(slides.length===2,'exactly one slide per chosen graph');
     const first=unzip('-p',path,'ppt/slides/slide1.xml'),second=unzip('-p',path,'ppt/slides/slide2.xml');
     verify(first.includes(shareTitle)&&first.includes(prior)&&first.includes('Finans Norge'),'first slide title, comparison and source');
     verify(second.includes(productContext.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'))&&second.includes('Bestandspremie per selskap'),'product slide context');

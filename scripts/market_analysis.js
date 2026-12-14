@@ -22,7 +22,8 @@
  const segmentName=k=>k==='I'?'Individuell (PM)':k==='K'?'Kollektiv (BM)':D.SEGMENTS[k];
  const personMappingNote=segment=>['P','B'].includes(segment)?'<p class="ma-small" data-ma-person-mapping>Person: '+(segment==='P'?'individuell forsikring inngår i PM.':'kollektiv forsikring inngår i BM.')+' Originale kildesegmenter beholdes.</p>':'';
  const palette=['#137d83','#2866a2','#c18c48','#8b6fa7','#7794a8','#528c6c','#ad7585','#647480','#1b536c','#b17d54'];
- const compact=()=>typeof matchMedia==='function'&&matchMedia('(max-width:700px)').matches;
+ let exportLayout=false,lastAnalysis=null;
+ const compact=()=>!exportLayout&&typeof matchMedia==='function'&&matchMedia('(max-width:700px)').matches;
  const colorFor=(s,c)=>c===D.OTHER?'#77818b':palette[Math.max(0,s.companies.indexOf(c))%palette.length];
  const tone=v=>v>0?'positive':v<0?'negative':'neutral';
  const empty=(s='Ikke rapportert for valgt segment og periode.')=>'<p class="ma-empty">'+esc(s)+'</p>';
@@ -54,7 +55,7 @@
   const all=s.companies.map(name=>({name,label:short(name),value:compare(s,tab,segment,p,name,previous).shareChange,selected:name===c})).filter(r=>num(r.value)&&Math.abs(r.value)>1e-10).sort((a,b)=>b.value-a.value);
   return bars(state.display==='top'?all.filter(r=>cohort.includes(r.name)):all,pp,{signed:true,change:true});
  }
- function dimensions(height=250,wide=false){const app=document.getElementById('app'),style=app?getComputedStyle(app):null;const available=app?app.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0):innerWidth-32;const column=!wide&&innerWidth>1000?(available-12)/2:available;const w=Math.max(250,Math.min(wide?900:600,Math.floor(column-(innerWidth<=760?26:34))));return {w,h:height,l:w<430?39:55,r:w<430?21:30,t:24,b:42};}
+ function dimensions(height=250,wide=false){if(exportLayout)return {w:1040,h:height===260?325:height,l:60,r:36,t:24,b:42};const app=document.getElementById('app'),style=app?getComputedStyle(app):null;const available=app?app.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0):innerWidth-32;const column=!wide&&innerWidth>1000?(available-12)/2:available;const w=Math.max(250,Math.min(wide?900:600,Math.floor(column-(innerWidth<=760?26:34))));return {w,h:height,l:w<430?39:55,r:w<430?21:30,t:24,b:42};}
  function svg(w,h,label,body){return '<svg class="ma-svg" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+esc(label)+'" xmlns="http://www.w3.org/2000/svg">'+body+'</svg>';}
  function tx(x,y,t,anchor='middle',extra=''){return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" '+extra+'>'+esc(t)+'</text>';}
  function line(x1,y1,x2,y2,extra=''){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" '+extra+'/>';}
@@ -76,7 +77,7 @@
   }).join(' ');
  }
  function periodTicks(periods,x,y){
-  const minGap=compact()?43:60,last=periods.length-1;let prev=-Infinity;
+  const minGap=exportLayout?75:compact()?43:60,last=periods.length-1;let prev=-Infinity;
   return periods.map((p,i)=>{if(i!==last&&(x(i)-prev<minGap||x(last)-x(i)<minGap))return '';prev=x(i);return tx(x(i),y,compact()&&periods.length>3?p.slice(0,2)+" '"+p.slice(-2):p,'middle','class="ma-tick"');}).join('');
  }
  // Annual comparisons use the selected quarter number in every year. Quarterly comparisons retain every observation.
@@ -85,16 +86,19 @@
   return state.history==='recent'?matched.slice(-12):matched;
  }
  function historyDimensions(height,periods,wide=false){
+  if(exportLayout)return {w:1040,h:350,l:60,r:36,t:24,b:42};
   const d=dimensions(height,wide);
   // Keep all quarter labels legible on desktop and mobile, without scrolling the whole page.
   d.w=Math.max(d.w,d.l+d.r+66*Math.max(1,periods.length));
   return d;
  }
  function historyPlot(w,h,label,body,periods){
+  if(exportLayout)return fitPlot(w,h,label,body);
   return '<div class="ma-history-scroll" tabindex="0" role="region" aria-label="Historikkgraf, rull horisontalt ved behov"><div style="min-width:'+w+'px">'+svg(w,h,label,body)+'</div></div>';
  }
  // Compact history plots fit all observations without horizontal scrolling.
  function fitDimensions(h,wide=false){
+  if(exportLayout)return {w:1040,h:350,l:60,r:46,t:24,b:42};
   const app=document.getElementById('app'),style=app?getComputedStyle(app):null;
   const available=app?app.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0):innerWidth-32;
   const column=!wide&&innerWidth>1000?(available-12)/2:available;
@@ -178,6 +182,7 @@
  // baselines only when needed. Every period and full value remains in the table.
  const shortQuarter=q=>q.slice(0,2)+' '+q.slice(-2);
  function compactQuarterTicks(periods,x,y,step,attribute){
+  if(exportLayout)return periodTicks(periods,x,y);
   const font=10,rows=Math.max(1,Math.ceil(36/step));
   return periods.map((q,i)=>tx(x(i),y+(i%rows)*13,shortQuarter(q),'middle','class="ma-tick" '+attribute+'="'+esc(q)+'" style="font-size:'+font+'px"')).join('');
  }
@@ -187,10 +192,12 @@
   const dim=fitDimensions(280,true),l=54,r=22;
   const stride=mode==='yoy'?4:1,slots=(D.order(periods.at(-1))-D.order(periods[0]))/stride+1;
   // All columns and their horizontal values fit in the card; scale on narrow screens.
-  const w=Math.max(dim.w,l+r+32*slots),right=w-r,step=(right-l)/slots;
+  const w=exportLayout?dim.w:Math.max(dim.w,l+r+32*slots),right=w-r,step=(right-l)/slots;
   const x=q=>l+step*((D.order(q)-D.order(periods[0]))/stride+.5),bar=Math.min(80,step*.82);
-  const base=232,plotHeight=180,rows=Math.max(1,Math.ceil(36/step)),h=base+26+13*(rows-1);
-  const valueFont=Math.min(12,Math.max(8,step/4.1)),labelAttrs=' style="font-size:'+valueFont+'px"';
+  const base=exportLayout?303:232,plotHeight=exportLayout?248:180,rows=exportLayout?1:Math.max(1,Math.ceil(36/step)),h=base+30+13*(rows-1);
+  const valueFont=exportLayout?12:Math.min(12,Math.max(8,step/4.1)),labelAttrs=' style="font-size:'+valueFont+'px"';
+  // In a single-slide export retain every bar; label a readable subset when quarters are dense.
+  const labelIndexes=exportLayout&&step<68?fitLabels(periods,i=>x(periods[i]),76):new Set(periods.map((_,i)=>i));
   const max=Math.max(0,...points.map(a=>num(a.premium)?a.premium:0));
   const divisor=max>=1e6?1e6:max>=1000?1000:1,unit=divisor===1e6?'mrd. kr':divisor===1000?'mill. kr':'1 000 kr';
   const scaledMax=max/divisor,axisStep=niceStep(scaledMax/5),ticks=Math.max(1,Math.ceil(scaledMax/axisStep-1e-10));
@@ -213,35 +220,35 @@
   }
   out+=line(l,base,right,base,'class="ma-gridline"');
   for(const a of points){
-   const xx=x(a.q),hasPremium=num(a.premium),yy=hasPremium?y(a.premium/divisor):base,bh=Math.max(0,base-yy);
+   const xx=x(a.q),hasPremium=num(a.premium),yy=hasPremium?y(a.premium/divisor):base,bh=Math.max(0,base-yy),showValue=labelIndexes.has(periods.indexOf(a.q));
    const title=label+' · '+a.q+' · Markedsandel: '+shareText(a.share)+' · Bestandspremie: '+premiumText(a.premium)+' · Mot '+a.prior+': '+pp(a.shareChange)+' markedsandelsendring, '+signed(a.growth)+' bestandspremievekst';
    const tiny=bh<valueFont+8;
-   const sized=text=>labelAttrs+(text.length*valueFont*.58>step-3?' textLength="'+(step-3)+'" lengthAdjust="spacingAndGlyphs"':'');
+   const sized=text=>labelAttrs+(!exportLayout&&text.length*valueFont*.58>step-3?' textLength="'+(step-3)+'" lengthAdjust="spacingAndGlyphs"':'');
    if(hasPremium){
     out+='<rect data-ma-bar-metric="premium" data-ma-bar-company="'+esc(c)+'" data-ma-bar-quarter="'+esc(a.q)+'" data-ma-bar-value="'+esc(a.premium)+'" x="'+(xx-bar/2)+'" y="'+yy+'" width="'+bar+'" height="'+bh+'" rx="2" fill="'+color(a.q)+'" tabindex="0" data-ma-tip="'+esc(title)+'" aria-label="'+esc(title)+'"><title>'+esc(title)+'</title></rect>';
     const py=tiny?yy-5:yy+bh/2+valueFont*.35;
     const v=premiumNumber(a.premium);
-    out+=tx(xx,py,v,'middle','class="ma-selected-premium" data-ma-bar-premium-label="'+esc(a.q)+'" data-ma-bar-label-position="'+(tiny?'outside':'inside')+'"'+sized(v).replace('style="','style="fill:'+(tiny?'#173447':textColor(a.q))+';'));
+    if(showValue)out+=tx(xx,py,v,'middle','class="ma-selected-premium" data-ma-bar-premium-label="'+esc(a.q)+'" data-ma-bar-label-position="'+(tiny?'outside':'inside')+'"'+sized(v).replace('style="','style="fill:'+(tiny?'#173447':textColor(a.q))+';'));
    }else{
-    out+=tx(xx,base-8,'—','middle','class="ma-selected-premium" data-ma-bar-missing="'+esc(a.q)+'"'+labelAttrs);
+    if(showValue)out+=tx(xx,base-8,'—','middle','class="ma-selected-premium" data-ma-bar-missing="'+esc(a.q)+'"'+labelAttrs);
    }
    const sy=yy-(tiny&&hasPremium?valueFont+10:7),share=shareText(a.share);
-   out+=tx(xx,sy,share,'middle','class="ma-selected-share" data-ma-bar-share-label="'+esc(a.q)+'" data-ma-bar-company="'+esc(c)+'"'+(num(a.share)?' data-ma-bar-share="'+esc(a.share)+'"':'')+sized(share));
+   if(showValue)out+=tx(xx,sy,share,'middle','class="ma-selected-share" data-ma-bar-share-label="'+esc(a.q)+'" data-ma-bar-company="'+esc(c)+'"'+(num(a.share)?' data-ma-bar-share="'+esc(a.share)+'"':'')+sized(share));
   }
   out+=compactQuarterTicks(periods,i=>x(periods[i]),base+17,step,'data-ma-bar-date');
   const last=points.at(-1);
   const summary='<div class="ma-history-summary"><span>'+esc(last.q+' · '+label)+'</span><span>Markedsandel <strong>'+esc(shareText(last.share))+'</strong></span><span>Bestandspremie <strong>'+esc(premiumText(last.premium))+'</strong></span></div><div class="ma-history-summary" data-ma-bar-comparison="'+esc(mode)+'"><span>'+esc(compareName+' · '+last.q+' mot '+last.prior)+'</span><span>Endring i markedsandel <strong>'+esc(pp(last.shareChange))+'</strong></span><span>Bestandspremievekst <strong>'+esc(signed(last.growth))+'</strong></span></div>';
   const plot=fitPlot(w,h,'Historiske bestandspremier og markedsandeler for '+label+'; '+compareName,out);
   const table='<details class="ma-details ma-history-values"><summary>Se verdier</summary><div class="ma-scroll"><table><thead><tr><th>Kvartal</th><th>Markedsandel (%)</th><th>Bestandspremie ('+unit+')</th><th>Mot kvartal</th><th>Endring andel (pp)</th><th>Premievekst (%)</th></tr></thead><tbody>'+points.map(a=>'<tr data-ma-bar-period="'+esc(a.q)+'"><th>'+esc(a.q)+'</th><td>'+esc(shareText(a.share))+'</td><td>'+esc(premiumNumber(a.premium))+'</td><td>'+esc(a.prior)+'</td><td>'+esc(pp(a.shareChange))+'</td><td>'+esc(signed(a.growth))+'</td></tr>').join('')+'</tbody></table></div></details>';
-  const note='Bestandspremie i søylen · markedsandel over · — mangler data'+(w>dim.w?' · Åpne «Se verdier» for større tekst på små skjermer.':'');
+  const note='Bestandspremie i søylen · markedsandel over · — mangler data'+(exportLayout&&labelIndexes.size<periods.length?' · Alle kvartaler er vist; utvalgte verdier er merket. Full tabell i PowerPoint-notater.':w>dim.w?' · Åpne «Se verdier» for større tekst på små skjermer.':'');
   return summary+plot+'<p class="ma-small">'+esc(note)+'</p>'+historyScopeNote(periods,c===D.OTHER?members:[c])+table;
  }
  function marketHistory(analysis,tab,segment,p,mode){
   const periods=timePoints(analysis,p,mode),points=periods.map(q=>{const prior=D.comparisonPeriod(q,mode),a=D.compare(D.snapshot(analysis,q),tab,segment,q,'*',D.snapshot(analysis,prior),prior);return {p:q,prior,premium:a.premium,growth:a.growth};});
   if(!points.some(x=>num(x.premium)))return empty();
   // Compact horizontal dates only; detailed premium and growth values are below the chart.
-  const dim=fitDimensions(280),l=54,r=46,t=24,base=230,w=Math.max(dim.w,l+r+22*periods.length),right=w-r;
-  const rows=Math.max(1,Math.ceil(36/((right-l)/points.length))),h=base+26+13*(rows-1);
+  const dim=fitDimensions(280),l=54,r=46,t=24,base=exportLayout?300:230,w=exportLayout?dim.w:Math.max(dim.w,l+r+22*periods.length),right=w-r;
+  const rows=exportLayout?1:Math.max(1,Math.ceil(36/((right-l)/points.length))),h=base+26+13*(rows-1);
   const pmax=Math.max(1,...points.map(x=>x.premium||0))*1.12,vs=points.map(x=>x.growth).filter(num),gmin=Math.min(0,...vs),gmax=Math.max(1,...vs);
   const lo=Math.floor(gmin/5)*5,hi=Math.max(lo+5,Math.ceil(gmax/5)*5);
   const y=v=>base-(base-t)*v/pmax,yg=v=>base-(base-t)*(v-lo)/(hi-lo),step=(right-l)/points.length,x=i=>l+step*(i+.5),bar=Math.min(32,step*.78);
@@ -391,7 +398,7 @@
   return fitPlot(w,h,'Historisk vekst fordelt på antall og snittpremiebidrag',out)+'<div class="ma-legend"><span><i style="background:#b9bec0"></i> Snittpremiebidrag (pp)</span><span><i style="background:#8db9d3"></i> Antallsbidrag (pp)</span><span><i style="background:#146f76"></i> Bestandspremievekst</span></div><p class="ma-small">Bidragene summerer til veksten. Snittpremiebidraget inkluderer samspillet mellom antall og snittpremie; ikke ren prisvekst.</p><details class="ma-details"><summary>Se verdier</summary><div class="ma-scroll"><table><thead><tr><th>Kvartal</th><th>Bestandspremievekst</th><th>Antallsvekst</th><th>Snittpremievekst</th><th>Snittpremiebidrag</th></tr></thead><tbody>'+points.map(r=>'<tr><th>'+esc(r.p)+'</th><td>'+esc(signed(r.d?.total,mode))+'</td><td>'+esc(signed(r.d?.volume,mode))+'</td><td>'+esc(signed(r.d?.average,mode))+'</td><td>'+esc(pp(r.d?.averageContribution,mode))+'</td></tr>').join('')+'</tbody></table></div></details>';
  }
  function html(analysis){
-  hideTip();
+  if(!exportLayout){lastAnalysis=analysis;hideTip();}
   if(!analysis)return '<div class="top"><div><div class="eyebrow">MARKEDSANALYSE</div><h1>Markedsandeler</h1></div></div><div class="panel">'+empty('Ingen komplett premiestatistikk er importert.')+'<button class="ma-import" onclick="openMarketAdmin()">Importer Excel</button></div>';
   try{D.validate(analysis);}catch(e){return '<section class="panel">'+empty('Markedsstatistikken kan ikke vises: '+e.message)+'</section>';}
   const periods=D.available(analysis);if(!periods.length)return '<div class="panel">'+empty('Ingen validerte observasjoner fra Q1 2018.')+'</div>';
@@ -521,6 +528,14 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip();});
   root.addEventListener?.('resize',()=>{if(activeTip&&activeTip.kind!=='pointer')positionTip();else hideTip();});
  }
- root.FBMarketAnalysis={html,select:selectField,reset,methodology};
+ // Render only a detached copy with export dimensions. The live view, validated
+ // data, filters, comparison periods and company cohort are unchanged.
+ function exportCards(){
+  if(!lastAnalysis||exportLayout)return null;
+  exportLayout=true;const original={...state};
+  try{const template=document.createElement('template');template.innerHTML=html(lastAnalysis);return template.content.querySelector('#market-analysis');}
+  finally{Object.assign(state,original);exportLayout=false;}
+ }
+ root.FBMarketAnalysis={html,select:selectField,reset,methodology,exportCards};
  if(typeof matchMedia==='function')matchMedia('(max-width:700px)').addEventListener('change',()=>{if(typeof root.show==='function'&&document.getElementById('market-analysis'))root.show('market',true);});
 })(typeof window==='object'?window:globalThis);
