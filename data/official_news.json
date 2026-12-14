@@ -43,6 +43,20 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     },
     {
+      "id": "fdbcc8cef005a4d35fee",
+      "headline": "Ny konsernsjef i Storebrand",
+      "publisher": "E24",
+      "published_at": "2026-12-07T10:31:13+00:00",
+      "source_url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTFBsZVRBV3BXUG5NRlVxVTJMZFk3WFpZQ04zRGwtd0pLN2JPZUF4X1lJeThaWjFWOXlMa2FqMV96TC05TUUtdzVnS3phdzM?oc=5",
+      "approved": true,
+      "publisher_domain": "e24.no",
+      "source_type": "editorial_media",
+      "companies": [
+        "Storebrand"
+      ],
+      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
+    },
+    {
       "id": "0e775b9f50992ddbf038",
       "headline": "Forsikringsmeglerne mener bransjen tåkelegger prisøkninger",
       "publisher": "FinansWatch",
@@ -76,20 +90,6 @@
       "source_url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPTUd2SnVSYjlqM1VTMW1oSERCZnpidFpaRjhaTlFiamlyalJaajloZHZRMWlRcWNrbEpIRlc1SzkxdjRyMjAzV3NPb3VieFhkcWUwQk9NY3ZjMXJSYlhOWi1PanJIZm1MYkhhQW1tTm9CYjdvQkR2TnRrZTQ1RmFiNC1IR09IcnJqaUNld0QyYmdYNUZ1a29MNFVmLVVLVGYxSUhzQ0ZzZUdfUmNqNzE5Rllrbi1XTFNKelpzT2JpZ1poZUdTc3c?oc=5",
       "approved": true,
       "publisher_domain": "finansavisen.no",
-      "source_type": "editorial_media",
-      "companies": [
-        "Storebrand"
-      ],
-      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
-    },
-    {
-      "id": "fdbcc8cef005a4d35fee",
-      "headline": "Ny konsernsjef i Storebrand",
-      "publisher": "E24",
-      "published_at": "2026-12-07T07:03:32+00:00",
-      "source_url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1sNlBKbk5fclIzLTBGazhHaUx1cGMyRTRyOTBDZXRpcXFiZmxhaHB6WUxOTXJnSHJNbU5CTWllajV4azFuTWxyWk5UUGstTUdDajM2QkJBUnVmYURuWmJ5Tmxid3l5eV9hTGpDUElxcXdNSW1GU3N5VmZ0V21ydFU?oc=5",
-      "approved": true,
-      "publisher_domain": "e24.no",
       "source_type": "editorial_media",
       "companies": [
         "Storebrand"
@@ -159,7 +159,7 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-14T06:51:10.240249+00:00",
+  "last_checked_at": "2026-12-14T07:06:12.570755+00:00",
   "latest_headline_at": "2026-12-14T06:24:17+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
@@ -167,5 +167,5 @@
     "successful": 8,
     "failed_queries": []
   },
-  "last_full_check_at": "2026-12-14T06:51:10.240249+00:00"
+  "last_full_check_at": "2026-12-14T07:06:12.570755+00:00"
 }
