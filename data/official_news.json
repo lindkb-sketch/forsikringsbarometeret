@@ -1,6 +1,20 @@
 {
   "items": [
     {
+      "id": "a104ec5535d446da7bd4",
+      "headline": "If-topp om ChatGPT-satsing: – Gir oss en helt annen rekkevidde",
+      "publisher": "FinansWatch",
+      "published_at": "2026-12-14T06:24:17+00:00",
+      "source_url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5iQXViUEpxajFvcjRJU2k1bHZ1cVhtaXpYX1VMclZjWHplSDhZbnJVRjFQQ0lENk5lNGxmOS1VVnhJbjhMcWRuRnBLRVg2YzRZTFMxdGZaRFhHcDU1a3E4RGJkOHN4UTZMTmRidkV3?oc=5",
+      "approved": true,
+      "publisher_domain": "finanswatch.no",
+      "source_type": "editorial_media",
+      "companies": [
+        "Sampo"
+      ],
+      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
+    },
+    {
       "id": "6464ccf57e75f32b3694",
       "headline": "Fremtind: Finanstilsynet kan ikke kontrollere «urimelig høye premier»",
       "publisher": "FinansWatch",
@@ -145,13 +159,15 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-14T05:51:12.587025+00:00",
-  "latest_headline_at": "2026-12-09T13:31:44+00:00",
+  "last_checked_at": "2026-12-14T06:36:09.298154+00:00",
+  "latest_headline_at": "2026-12-14T06:24:17+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
     "queries": 8,
-    "successful": 8,
-    "failed_queries": []
+    "successful": 7,
+    "failed_queries": [
+      2
+    ]
   },
   "last_full_check_at": "2026-12-14T05:51:12.587025+00:00"
 }
