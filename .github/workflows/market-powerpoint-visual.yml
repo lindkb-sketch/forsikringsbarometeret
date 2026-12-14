@@ -1,0 +1,36 @@
+name: Market PowerPoint visual audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/market_powerpoint.js'
+      - 'scripts/market_analysis.js'
+      - 'scripts/market_analysis.css'
+      - 'tests/market_powerpoint_visual.cjs'
+      - '.github/workflows/market-powerpoint-visual.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install browser test dependency
+        run: npm install --no-save playwright
+      - name: Generate real PowerPoint files from rendered market analysis
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/market-powerpoint-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          sleep 2
+          BAROMETER_URL=http://127.0.0.1:8765/ node tests/market_powerpoint_visual.cjs
+      - name: Preserve actual generated presentations for visual review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-powerpoint-visual-audit
+          path: pptx-visual-audit/
+          if-no-files-found: error
+          retention-days: 14
