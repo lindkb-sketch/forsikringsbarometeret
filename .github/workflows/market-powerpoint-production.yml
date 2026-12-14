@@ -1,0 +1,76 @@
+name: Production PowerPoint verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'scripts/market_analysis.js'
+      - 'scripts/market_analysis.css'
+      - 'scripts/market_powerpoint.js'
+      - 'tests/market_powerpoint_visual.cjs'
+      - '.github/workflows/market-powerpoint-production.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      BAROMETER_URL: https://lindkb-sketch.github.io/forsikringsbarometeret/
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for exact deployed PowerPoint assets
+        run: |
+          python - <<'PY'
+          import hashlib, os, pathlib, re, time, urllib.request
+          base = os.environ['BAROMETER_URL']
+          files = ['scripts/market_powerpoint.js', 'scripts/market_analysis.js', 'scripts/market_analysis.css']
+          local = pathlib.Path('index.html').read_text()
+          refs = {}
+          for name in files:
+              match = re.search(r'["\x27](' + re.escape(name) + r'(?:\?[^"\x27]*)?)["\x27]', local)
+              if not match:
+                  raise RuntimeError('Missing local asset: ' + name)
+              refs[name] = match.group(1)
+          def fetch(url):
+              req = urllib.request.Request(url, headers={'Cache-Control': 'no-cache', 'User-Agent': 'Forsikringsbarometeret-production-verifier'})
+              with urllib.request.urlopen(req, timeout=15) as response:
+                  return response.read()
+          for attempt in range(30):
+              try:
+                  html = fetch(base + '?production_audit=' + str(time.time_ns())).decode('utf-8')
+                  for name, ref in refs.items():
+                      if ref not in html:
+                          raise RuntimeError('Published HTML not yet referencing ' + ref)
+                      remote = fetch(base + ref)
+                      expected = pathlib.Path(name).read_bytes()
+                      if hashlib.sha256(remote).digest() != hashlib.sha256(expected).digest():
+                          raise RuntimeError('Published asset differs: ' + name)
+                  print('PUBLIC_POWERPOINT_ASSETS_MATCH', refs, flush=True)
+                  break
+              except Exception as exc:
+                  print(f'Deployment check {attempt + 1}: {exc}', flush=True)
+                  if attempt == 29:
+                      raise
+                  time.sleep(10)
+          PY
+      - name: Install browser test dependency
+        run: npm install --no-save playwright
+      - name: Verify actual production PowerPoint downloads
+        run: node tests/market_powerpoint_visual.cjs
+      - name: Check public dashboard and mobile functionality
+        run: |
+          node tests/live_browser_e2e.cjs
+          node tests/mobile_browser_e2e.cjs
+      - name: Preserve actual production presentations and browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-powerpoint-production-evidence
+          path: |
+            pptx-visual-audit/
+            data/browser_e2e_report.json
+            data/browser_mobile_*.png
+          if-no-files-found: warn
+          retention-days: 14

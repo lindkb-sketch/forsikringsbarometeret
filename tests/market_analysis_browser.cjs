@@ -49,6 +49,37 @@ async function main(){
    const shareBridge=root.locator('[data-ma-chart="share-waterfall"]');
    verify(await shareBridge.count()===1,'product market share bridge exists');
    verify((await shareBridge.locator('h3').innerText()).includes('markedsandelsutvikling'),'correct product market share chart title');
+   if(width===1440){
+    // Real browser download: one land-based graph and one product graph.
+    await root.locator('[data-ma-filter="comparison"]').selectOption('qoq');
+    await root.locator('[data-ma-filter="tab"]').selectOption('6');
+    await root.locator('[data-ma-filter="productComparison"]').selectOption('qoq');
+    const shareTitle=await root.locator('[data-ma-chart="change"] h3').innerText();
+    const productContext=await root.locator('[data-ma-chart="company-premium"] .ma-chart-context').innerText();
+    const prior=await root.getAttribute('data-comparison-period');
+    await root.locator('[data-ma-pptx-open]').click();
+    const dialog=page.locator('.ma-pptx-dialog');
+    await dialog.waitFor();
+    verify((await dialog.locator('[data-ma-pptx-summary]').innerText()).includes('Forrige kvartal'),'export reflects quarter-on-quarter selection');
+    await dialog.getByRole('button',{name:'Fjern alle'}).click();
+    verify(await dialog.locator('[data-ma-pptx-footer] .ma-pptx-button').isDisabled(),'empty export prevented');
+    await dialog.locator('input[value="change"]').check();
+    await dialog.locator('input[value="company-premium"]').check();
+    const downloading=page.waitForEvent('download',{timeout:90000});
+    await dialog.locator('[data-ma-pptx-footer] .ma-pptx-button').click();
+    const download=await downloading;
+    verify(download.suggestedFilename().endsWith('.pptx'),'PowerPoint filename');
+    const path=await download.path();
+    const unzip=(...args)=>require('node:child_process').execFileSync('unzip',args,{encoding:'utf8'});
+    const slides=unzip('-Z1',path).split('\n').filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n));
+    verify(slides.length===2,'exactly one slide per chosen graph');
+    const first=unzip('-p',path,'ppt/slides/slide1.xml'),second=unzip('-p',path,'ppt/slides/slide2.xml');
+    verify(first.includes(shareTitle)&&first.includes(prior)&&first.includes('Finans Norge'),'first slide title, comparison and source');
+    verify(second.includes(productContext.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'))&&second.includes('Bestandspremie per selskap'),'product slide context');
+    verify(unzip('-Z1',path).includes('ppt/media/'),'PowerPoint contains embedded chart images');
+    await dialog.getByRole('button',{name:'Lukk',exact:true}).click();
+    await root.locator('.ma-reset').click();
+   }
    const mergerFilter=root.locator('[data-ma-filter="mergers"]');
    verify(await mergerFilter.inputValue()==='adjusted','adjusted is the default');
    verify(await root.locator('[data-ma-filter="history"]').inputValue()==='all','complete history is default');
