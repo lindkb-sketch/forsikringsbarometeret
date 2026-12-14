@@ -1,17 +1,17 @@
 {
-  "updated_at": "2026-12-14T08:04:09.198225+00:00",
+  "updated_at": "2026-12-14T08:19:07.253940+00:00",
   "prices": {
     "Gjensidige": {
       "symbol": "GJF.OL",
       "exchange": "Oslo Børs",
       "currency": "NOK",
-      "close": 285.4,
-      "trading_date": "2026-12-11",
-      "observed_at": "2026-12-11T15:25:25+00:00",
+      "close": 287.2,
+      "trading_date": "2026-12-14",
+      "observed_at": "2026-12-14T08:02:48+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
-      "previous_close": 289.6,
-      "previous_close_date": "2026-12-10",
+      "previous_close": 285.4,
+      "previous_close_date": "2026-12-11",
       "history": [
         {
           "date": "2025-12-15",
@@ -1008,6 +1008,10 @@
         {
           "date": "2026-12-11",
           "price": 285.4
+        },
+        {
+          "date": "2026-12-14",
+          "price": 287.2
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/GJF.OL",
@@ -1018,13 +1022,13 @@
       "symbol": "PROT.OL",
       "exchange": "Oslo Børs",
       "currency": "NOK",
-      "close": 522.5,
-      "trading_date": "2026-12-11",
-      "observed_at": "2026-12-11T15:25:06+00:00",
+      "close": 526.0,
+      "trading_date": "2026-12-14",
+      "observed_at": "2026-12-14T08:01:29+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
-      "previous_close": 527.5,
-      "previous_close_date": "2026-12-10",
+      "previous_close": 522.5,
+      "previous_close_date": "2026-12-11",
       "history": [
         {
           "date": "2025-12-15",
@@ -2021,6 +2025,10 @@
         {
           "date": "2026-12-11",
           "price": 522.5
+        },
+        {
+          "date": "2026-12-14",
+          "price": 526.0
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/PROT.OL",
@@ -2031,13 +2039,13 @@
       "symbol": "STB.OL",
       "exchange": "Oslo Børs",
       "currency": "NOK",
-      "close": 195.3,
-      "trading_date": "2026-12-11",
-      "observed_at": "2026-12-11T15:25:26+00:00",
+      "close": 197.3,
+      "trading_date": "2026-12-14",
+      "observed_at": "2026-12-14T08:04:06+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
-      "previous_close": 201.6,
-      "previous_close_date": "2026-12-10",
+      "previous_close": 195.3,
+      "previous_close_date": "2026-12-11",
       "history": [
         {
           "date": "2025-12-15",
@@ -3034,6 +3042,10 @@
         {
           "date": "2026-12-11",
           "price": 195.3
+        },
+        {
+          "date": "2026-12-14",
+          "price": 197.3
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/STB.OL",
@@ -3044,9 +3056,9 @@
       "symbol": "TRYG.CO",
       "exchange": "Nasdaq Copenhagen",
       "currency": "DKK",
-      "close": 169.9,
+      "close": 169.4,
       "trading_date": "2026-12-14",
-      "observed_at": "2026-12-14T08:04:06+00:00",
+      "observed_at": "2026-12-14T08:18:06+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 169.8,
@@ -4042,7 +4054,7 @@
         },
         {
           "date": "2026-12-14",
-          "price": 169.9
+          "price": 169.4
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/TRYG.CO",
@@ -4053,9 +4065,9 @@
       "symbol": "SAMPO.HE",
       "exchange": "Nasdaq Helsinki",
       "currency": "EUR",
-      "close": 10.255,
+      "close": 10.23,
       "trading_date": "2026-12-14",
-      "observed_at": "2026-12-14T08:04:05+00:00",
+      "observed_at": "2026-12-14T08:18:07+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 10.235,
@@ -5059,7 +5071,7 @@
         },
         {
           "date": "2026-12-14",
-          "price": 10.255
+          "price": 10.23
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/SAMPO.HE",
@@ -5072,7 +5084,7 @@
       "currency": "DKK",
       "close": 18.04,
       "trading_date": "2026-12-14",
-      "observed_at": "2026-12-14T08:00:22+00:00",
+      "observed_at": "2026-12-14T08:15:01+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 18.04,
