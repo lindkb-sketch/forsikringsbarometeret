@@ -51,7 +51,9 @@ async function main(){
     const text=Array.from(xml('ppt/slides/slide'+(selected.indexOf('heatmap')+1)+'.xml').matchAll(/<a:t>(.*?)<\/a:t>/gs),m=>decode(m[1]));
     const flat=expectedHeatmap.flat();
     assert.ok(text.length>=flat.length+4,'Every heatmap cell is present in the slide');
-    assert.deepEqual(text.slice(3,3+flat.length),flat,'All company and product cells match the website in order');
+    const first=text.indexOf(flat[0]);
+    assert.ok(first>=0,'Heatmap heading is present');
+    assert.deepEqual(text.slice(first,first+flat.length),flat,'All company and product cells match the website in order');
    }
    if(expectedHistory.length){
     const notes=xml('ppt/notesSlides/notesSlide'+(selected.indexOf('history')+1)+'.xml');

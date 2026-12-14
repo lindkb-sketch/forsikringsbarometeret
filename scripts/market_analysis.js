@@ -194,7 +194,7 @@
   // All columns and their horizontal values fit in the card; scale on narrow screens.
   const w=exportLayout?dim.w:Math.max(dim.w,l+r+32*slots),right=w-r,step=(right-l)/slots;
   const x=q=>l+step*((D.order(q)-D.order(periods[0]))/stride+.5),bar=Math.min(80,step*.82);
-  const base=exportLayout?303:232,plotHeight=exportLayout?248:180,rows=exportLayout?1:Math.max(1,Math.ceil(36/step)),h=base+30+13*(rows-1);
+  const base=exportLayout?303:232,plotHeight=exportLayout?248:180,rows=exportLayout?1:Math.max(1,Math.ceil(36/step)),h=base+(exportLayout?30:26)+13*(rows-1);
   const valueFont=exportLayout?12:Math.min(12,Math.max(8,step/4.1)),labelAttrs=' style="font-size:'+valueFont+'px"';
   // In a single-slide export retain every bar; label a readable subset when quarters are dense.
   const labelIndexes=exportLayout&&step<68?fitLabels(periods,i=>x(periods[i]),76):new Set(periods.map((_,i)=>i));
