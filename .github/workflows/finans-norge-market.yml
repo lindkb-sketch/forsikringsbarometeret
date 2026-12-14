@@ -1,9 +1,13 @@
 name: Finans Norge – premiestatistikk skadeforsikring (egen pipeline)
+run-name: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))) && 'Finans Norge | publisering' || 'Finans Norge | revisjon' }}
 on:
   pull_request:
     branches: [main]
     paths:
       - '.github/workflows/finans-norge-market.yml'
+      - '.github/workflows/market-recurring.yml'
+      - 'scripts/market_schedule.py'
+      - 'tests/test_market_schedule.py'
       - 'scripts/fetch_finans_norge_market.py'
       - 'scripts/import_finans_norge_market.cjs'
       - 'scripts/market_analysis_data.js'
@@ -32,20 +36,31 @@ on:
         description: 'Publish verified official market data (unless MARKET_AUTO_PUBLISH=false)'
         type: boolean
         default: false
+      recovery:
+        description: 'Guarded automatic recovery (conditional source download; requires publish)'
+        type: boolean
+        default: false
   schedule:
     - cron: '5,35 * * * *'
 permissions:
   contents: read
+  actions: read
+# Serialize market runs only; expensive source audit never holds the shared Pages lock.
+concurrency:
+  group: forsikringsbarometeret-market-import-${{ github.ref }}
+  queue: max
+  cancel-in-progress: false
 jobs:
   audit:
     # The owner approved activation after the successful 35-file audit.
     # An unset variable now means enabled; false (or any other non-true
     # value) disables scheduled publishing. PRs remain read-only.
-    if: github.event_name != 'schedule' || vars.MARKET_AUTO_PUBLISH == 'true' || vars.MARKET_AUTO_PUBLISH == ''
+    if: (github.event_name != 'schedule' && !(github.event_name == 'workflow_dispatch' && inputs.recovery)) || vars.MARKET_AUTO_PUBLISH == 'true' || vars.MARKET_AUTO_PUBLISH == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
       changed: ${{ steps.import.outputs.changed }}
+      admitted: ${{ steps.admission.outputs.admitted }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,19 +68,42 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Check whether the automatic market import is due
+        id: admission
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MARKET_AUTO_PUBLISH: ${{ vars.MARKET_AUTO_PUBLISH }}
+          MARKET_RECOVERY: ${{ inputs.recovery }}
+          MARKET_PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$MARKET_RECOVERY" = true ]; then
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$MARKET_PUBLISH" != true ]; then
+              echo 'Recovery must request publication' >&2; exit 1
+            fi
+            python scripts/market_schedule.py admit
+          else
+            echo 'admitted=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
+        if: steps.admission.outputs.admitted == 'true'
         with:
           node-version: '22'
       - name: Test official discovery and strict shared import
+        if: steps.admission.outputs.admitted == 'true'
         run: |
+          python -m unittest discover -s tests -p 'test_market_schedule.py' -v
           python -m unittest discover -s tests -p 'test_finans_norge_market.py' -v
           node --test tests/test_market_analysis.cjs
       - name: Download original Finans Norge non-life quarterly premium files
+        if: steps.admission.outputs.admitted == 'true'
+        env:
+          MARKET_RECOVERY: ${{ inputs.recovery }}
         run: |
           args=()
-          if [ "$GITHUB_EVENT_NAME" != schedule ]; then args+=(--full); fi
+          if [ "$GITHUB_EVENT_NAME" != schedule ] && [ "$MARKET_RECOVERY" != true ]; then args+=(--full); fi
           python scripts/fetch_finans_norge_market.py --output "$RUNNER_TEMP/market-source" "${args[@]}"
       - name: Validate original XLSX using the actual Excel-import and JSON export in Chrome
+        if: steps.admission.outputs.admitted == 'true'
         id: import
         run: |
           npm install --no-save --no-audit --no-fund playwright
@@ -76,7 +114,7 @@ jobs:
           BAROMETER_URL=http://127.0.0.1:8767/ node scripts/import_finans_norge_market.cjs "$RUNNER_TEMP/market-source"
           git diff --exit-code -- data/market_shares.json
       - name: Test candidate history and company cards before any publication
-        if: steps.import.outputs.changed == 'true' || github.event_name == 'pull_request'
+        if: steps.admission.outputs.admitted == 'true' && (steps.import.outputs.changed == 'true' || github.event_name == 'pull_request')
         run: |
           # Serve a temporary copy. Do not overwrite the checked-out source.
           stage="$(mktemp -d)"
@@ -90,7 +128,7 @@ jobs:
           BAROMETER_URL=http://127.0.0.1:8769/ node tests/market_share_admin_browser.cjs
           git diff --exit-code -- data/market_shares.json
       - name: Retain original files, source URLs, SHA-256 and validation evidence
-        if: always()
+        if: always() && steps.admission.outputs.admitted == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: finans-norge-market-evidence
@@ -99,7 +137,7 @@ jobs:
           retention-days: 30
   publish:
     needs: audit
-    if: github.ref == 'refs/heads/main' && (vars.MARKET_AUTO_PUBLISH == 'true' || vars.MARKET_AUTO_PUBLISH == '') && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    if: needs.audit.outputs.admitted == 'true' && github.ref == 'refs/heads/main' && (vars.MARKET_AUTO_PUBLISH == 'true' || vars.MARKET_AUTO_PUBLISH == '') && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -146,7 +184,7 @@ jobs:
           sha=lambda b:hashlib.sha256(b).hexdigest()
           assert e['status']=='passed' and sha(candidate)==e['candidate_sha256']
           assert e['validated_commit']==os.environ['GITHUB_SHA'], 'Wrong audit commit'
-          subprocess.run(['git','diff','--exit-code',e['validated_commit'],'HEAD','--','index.html','scripts/market_analysis_data.js','scripts/market_analysis.js','scripts/market_analysis.css','scripts/import_finans_norge_market.cjs','scripts/fetch_finans_norge_market.py'],check=True)
+          subprocess.run(['git','diff','--exit-code',e['validated_commit'],'HEAD','--','index.html','scripts/market_analysis_data.js','scripts/market_analysis.js','scripts/market_analysis.css','scripts/import_finans_norge_market.cjs','scripts/fetch_finans_norge_market.py','scripts/market_powerpoint.js','.github/workflows/finans-norge-market.yml'],check=True)
           old=current.read_bytes()
           if e['changed']:
               assert sha(old)==e['base_sha256'], 'Market data advanced since validation; rerun, never overwrite'
@@ -233,3 +271,24 @@ jobs:
           else:
               raise SystemExit('Public market JSON does not match validated publication')
           PY
+
+  arm-next-market:
+    needs: [audit, publish]
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && (vars.MARKET_AUTO_PUBLISH == 'true' || vars.MARKET_AUTO_PUBLISH == '') && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Arm independent 30-minute market recovery outside Pages lock
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MARKET_AUTO_PUBLISH: ${{ vars.MARKET_AUTO_PUBLISH }}
+        run: python scripts/market_schedule.py arm
