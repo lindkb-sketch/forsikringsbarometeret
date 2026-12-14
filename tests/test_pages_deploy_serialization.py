@@ -30,8 +30,9 @@ class DeployConcurrencyTests(unittest.TestCase):
                 self.assertIn('python scripts/publish_prepared_financial.py publish', publish_job)
                 self.assertIn('actions/download-artifact@v4', publish_job)
             elif path.name == 'finans-norge-market.yml':
-                # Only publication, not source download or historical audit, uses the common lock.
-                self.assertNotRegex(source, r'(?m)^concurrency:')
+                # Market attempts are serialised separately; only publication uses the common lock.
+                self.assertIn('group: forsikringsbarometeret-market-import-', source)
+                self.assertNotRegex(source, r'(?m)^concurrency:\s*\n  group: ' + re.escape(GROUP))
                 self.assertIn('  publish:\n    needs: audit', source)
                 audit, publisher = source.split('\n  publish:\n', 1)
                 self.assertNotIn('actions/deploy-pages@', audit)

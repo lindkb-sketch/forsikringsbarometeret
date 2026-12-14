@@ -1,0 +1,30 @@
+name: Guard next 30-minute Finans Norge refresh
+on:
+  repository_dispatch:
+    types: [market_next_check, finance_next_check]
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: forsikringsbarometeret-market-timer
+  cancel-in-progress: true
+jobs:
+  next-market-attempt:
+    if: github.ref == 'refs/heads/main' && (vars.MARKET_AUTO_PUBLISH == 'true' || vars.MARKET_AUTO_PUBLISH == '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 38
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover the next independent 30-minute market refresh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MARKET_AUTO_PUBLISH: ${{ vars.MARKET_AUTO_PUBLISH }}
+          SOURCE_MARKET_RUN_ID: ${{ github.event.client_payload.source_run_id }}
+          MARKET_TIMER_ORIGIN: ${{ github.event.action }}
+        run: python scripts/market_schedule.py wait
