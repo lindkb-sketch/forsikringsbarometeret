@@ -1,6 +1,6 @@
 {
   "source": "NewsWeb",
-  "updated_at": "2026-12-11T15:03:09.149286+00:00",
+  "updated_at": "2026-12-14T07:37:23.456249+00:00",
   "notices": {
     "Fremtind": [
       {
@@ -71,10 +71,10 @@
     "Storebrand": [
       {
         "source": "NewsWeb",
-        "id": "688259",
+        "id": "688841",
         "title": "STOREBRAND ASA: Status share buyback program",
-        "url": "https://newsweb.oslobors.no/message/688259",
-        "published_at": "2026-12-07T07:30:13.109000+00:00",
+        "url": "https://newsweb.oslobors.no/message/688841",
+        "published_at": "2026-12-14T07:30:19.602000+00:00",
         "issuer_id": 1955,
         "issuer_sign": "STB",
         "issuer_name": "Storebrand ASA",
