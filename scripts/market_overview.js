@@ -1222,7 +1222,7 @@
     const nextCal=queue?reportCalendarHtml(queue.next,'next',queue.nextPeriod,view.locked):'';
     const media=typeof mediaNews==='function'?mediaNews(latest):'';
     return '<div class="top mo-top"><div><div class="eyebrow">MARKEDSOVERSIKT</div><h1>Forsikringsbarometeret</h1><p class="sub">Lønnsomhet og vekst i forsikringsmarkedet</p></div>'+
-      '<div class="tag" id="mo-period">'+safe(latest||'Laster rapportperiode')+'</div></div>'+topCal+
+      '<div class="ma-top-actions"><div class="tag" id="mo-period">'+safe(latest||'Laster rapportperiode')+'</div>'+(m.period?'<button type="button" class="ma-pptx-button" data-ma-pptx-open="overview">Eksporter til PowerPoint</button>':'')+'</div></div>'+topCal+
       '<section id="market-overview" class="panel mo-panel" data-period="'+safe(latest)+'" data-scope="'+scope+'" data-market="'+market+'" data-mode="'+mode+'" data-locked="'+Boolean(view.locked)+'">'+
       controls()+'<div class="section-head mo-heading"><div><h2>'+ (count<5&&count>0?count+' største selskaper':'Topp 5 selskaper')+' · '+safe(descriptor)+'</h2></div>'+
       (latest?'<span class="pill">'+(view.locked?'Låst · ':'')+m.reported+' / 9 rapportert</span>':'')+'</div>'+
@@ -1305,5 +1305,5 @@
       (m.period?'<p><strong>Kilder for sist valgte markedsvisning · '+safe(title(m.period))+' · '+safe(mode==='ytd'?'HIÅ':'Kvartal')+'</strong></p><ul>'+sourceLinks.map(r=>'<li><a href="'+safe(r.url)+'" target="_blank" rel="noopener noreferrer">'+safe(r.name)+(r.page?' · side '+safe(r.page):'')+'</a></li>').join('')+'</ul>'+
       '<p>Uten tilstrekkelig grunnlag eller utenfor valgt avgrensning: '+safe(m.missing.map(pretty).join(', ')||'Ingen')+'.</p>':'')+'</div>';
   }
-  return {model,comments,makeView,archivedView,viewKey,html,methodology,documentation,documentCatalog,historyValues,select,selectProfitability,refresh,start,timeline,profitabilityHistory,profitabilityOptions,companySegmentRows,sampoNordicSegments,financialNumber,financialTrend,companyHistoricalMetrics,companyExtraObservations,reportQueues,trendChart,trendMetricHistory,crTrendView,crTrendSummary,crTrendComment,selectTrendMetric,selectCrHistory,selectCrSeries,selectCrPoint,companyQuarterNarrative,companyBriefIsQualitative,companyBriefInsight,companyDetailRows};
+  return {exportTrendChart:()=>crHistory?trendChart(crHistory,crShowAll,false,crHighlighted,crMetric):'',model,comments,makeView,archivedView,viewKey,html,methodology,documentation,documentCatalog,historyValues,select,selectProfitability,refresh,start,timeline,profitabilityHistory,profitabilityOptions,companySegmentRows,sampoNordicSegments,financialNumber,financialTrend,companyHistoricalMetrics,companyExtraObservations,reportQueues,trendChart,trendMetricHistory,crTrendView,crTrendSummary,crTrendComment,selectTrendMetric,selectCrHistory,selectCrSeries,selectCrPoint,companyQuarterNarrative,companyBriefIsQualitative,companyBriefInsight,companyDetailRows};
 });
