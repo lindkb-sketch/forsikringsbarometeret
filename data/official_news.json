@@ -1,6 +1,18 @@
 {
   "items": [
     {
+      "id": "b86f54d438a9c58d40fd",
+      "headline": "Meldte om forsvunnet Macbook Air, Ipader og Moncler-jakke – dømt til fengsel for forsikringssvindel",
+      "publisher": "DN",
+      "published_at": "2026-12-15T18:57:00+00:00",
+      "source_url": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxNUjEwUngyY1g2TkZEYk1yMnM1MVZDMEFZa2pQUjJFODY2QWdpQjdOOGhFajJFWEFZVldEZW15SzREWFF0dThzZWZUd1VkRUlXbGpBWEh0U0NyOHpubzJERS1GT0hmZW5tS2lteTJ2Tml5dGtHb0c5RkptMzJKNW1Tamd2TG1ROUZhZ3BtMUMxNEVRQWlYdkoxZ00ycFljakJELXpuT2tjdUZiZlpDSXkxa3E0ZlF2X0hqSGZpQVkxcEQzVUZkVExGUUNLZmJ0MkFpVmJrSDcydmt6a0dLbFQ2elpJcmdVZw?oc=5",
+      "approved": true,
+      "publisher_domain": "dn.no",
+      "source_type": "editorial_media",
+      "companies": [],
+      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
+    },
+    {
       "id": "a104ec5535d446da7bd4",
       "headline": "If-topp om ChatGPT-satsing: – Gir oss en helt annen rekkevidde",
       "publisher": "FinansWatch",
@@ -159,13 +171,13 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-15T19:16:55.074604+00:00",
-  "latest_headline_at": "2026-12-14T06:24:17+00:00",
+  "last_checked_at": "2026-12-15T20:02:16.108407+00:00",
+  "latest_headline_at": "2026-12-15T18:57:00+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
     "queries": 8,
     "successful": 8,
     "failed_queries": []
   },
-  "last_full_check_at": "2026-12-15T19:16:55.074604+00:00"
+  "last_full_check_at": "2026-12-15T20:02:16.108407+00:00"
 }
