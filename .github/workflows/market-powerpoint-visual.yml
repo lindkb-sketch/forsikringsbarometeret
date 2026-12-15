@@ -3,7 +3,10 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'index.html'
       - 'scripts/market_powerpoint.js'
+      - 'scripts/market_overview.js'
+      - 'scripts/market_overview.css'
       - 'scripts/market_analysis.js'
       - 'scripts/market_analysis.css'
       - 'tests/market_powerpoint_visual.cjs'
@@ -14,12 +17,12 @@ permissions:
 jobs:
   visual:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Install browser test dependency
         run: npm install --no-save playwright
-      - name: Generate real PowerPoint files from rendered market analysis
+      - name: Generate real PowerPoint files from all three dashboard pages
         run: |
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/market-powerpoint-http.log 2>&1 &
           server_pid=$!

@@ -6,6 +6,86 @@ const path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const BASE=process.env.BAROMETER_URL||'http://127.0.0.1:8765/';
 const OUT=process.env.PPTX_AUDIT_DIR||'pptx-visual-audit';
+async function otherPages(browser){
+ const xml=(file,member)=>execFileSync('unzip',['-p',file,member],{encoding:'utf8'});
+ const decode=s=>s.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'");
+ const strings=source=>Array.from(source.matchAll(/<a:t>(.*?)<\/a:t>/gs),m=>decode(m[1]));
+ for(const width of [1440,390]){
+  const mobile=width<800,page=await browser.newPage({viewport:{width,height:900},isMobile:mobile,hasTouch:mobile,acceptDownloads:true,deviceScaleFactor:1});
+  try{
+   await page.goto(BASE,{waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>document.querySelector('#market-overview .mo-company')&&document.querySelector('#mo-cr-history .mo-line-svg')&&window.FBQuarterly?.period,{},{timeout:60000});
+   if(mobile){
+    await page.locator('[data-mo-scope="norway"]').click();
+    await page.locator('[data-mo-mode="ytd"]').click();
+   }
+   await page.locator('#mo-profitability-panel select').selectOption('Gjensidige');
+   await page.locator('[data-mo-trend-metric="loss"]').click();
+   const ranking=page.locator('#market-overview'),period=await ranking.getAttribute('data-period');
+   const expectedNames=await ranking.locator('.mo-name button').allTextContents();
+   const expectedRank=await ranking.locator('.mo-company .mo-bar-area').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')));
+   const expectedHistory=await page.locator('#mo-cr-history .mo-history-values thead th').allTextContents();
+   const overviewTitles=await Promise.all([ranking.locator('.mo-heading h2').innerText(),page.locator('#mo-profitability-panel h2').innerText(),page.locator('#mo-cr-history h2').innerText()]);
+   const dialog=page.locator('.ma-pptx-dialog');
+   const download=async(name)=>{
+    await dialog.screenshot({path:path.join(OUT,name+'-dialog.png')});
+    const promise=page.waitForEvent('download',{timeout:180000});
+    await dialog.locator('[data-ma-pptx-footer] .ma-pptx-button').click();
+    const result=await promise,file=path.join(OUT,name+'.pptx');
+    await result.saveAs(file);
+    const members=execFileSync('unzip',['-Z1',file],{encoding:'utf8'}).split('\n');
+    await dialog.getByRole('button',{name:'Lukk',exact:true}).click();
+    return {file,members,slides:members.filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n))};
+   };
+   await page.locator('[data-ma-pptx-open="overview"]').click();
+   await dialog.waitFor();
+   assert.ok((await dialog.locator('[data-ma-pptx-summary]').innerText()).includes(period));
+   if(mobile)assert.match(await dialog.locator('[data-ma-pptx-summary]').innerText(),/Norge.*HIÅ/);
+   const chosen=await dialog.locator('input:checked').evaluateAll(els=>els.map(e=>e.value));
+   assert.deepEqual(chosen,['overview-ranking','overview-profitability','overview-history']);
+   await dialog.getByRole('button',{name:'Fjern alle'}).click();
+   assert.ok(await dialog.locator('[data-ma-pptx-footer] .ma-pptx-button').isDisabled());
+   await dialog.getByRole('button',{name:'Velg alle'}).click();
+   const overview=await download('05-markedsoversikt-'+width);
+   assert.equal(overview.slides.length,3);
+   for(let i=0;i<3;i++){
+    const slide=xml(overview.file,'ppt/slides/slide'+(i+1)+'.xml');
+    assert.ok(strings(slide).includes(overviewTitles[i]),'Exact chart title');
+    assert.match(slide,/offisielle rapporter/);
+    assert.match(slide,/<p:pic>/);
+   }
+   const rankNotes=strings(xml(overview.file,'ppt/notesSlides/notesSlide1.xml')).join(' ');
+   for(const name of expectedNames)assert.ok(rankNotes.includes(name),'Rank company '+name);
+   for(const label of expectedRank)assert.ok(rankNotes.includes(label),'Exact ranking data '+label);
+   const historyNotes=strings(xml(overview.file,'ppt/notesSlides/notesSlide3.xml')).join(' ');
+   for(const q of expectedHistory)assert.ok(historyNotes.includes(q),'Exact history period '+q);
+   console.log('PPTX_OVERVIEW_PASS',width,period,overview.slides.length);
+   if(mobile)await page.locator('.exec-mobile-toggle').click();
+   await page.locator('#nav-summary').click();
+   await page.locator('#results-comparison table').waitFor();
+   if(mobile)await page.locator('#results-comparison select').selectOption('H3');
+   const table=page.locator('#results-comparison table');
+   const expected=await table.evaluate(t=>Array.from(t.rows,row=>Array.from(row.cells,cell=>{
+    const clone=cell.cloneNode(true),prior=clone.querySelector('.table-prior')?.textContent.trim()||'',arrow=clone.querySelector('.qoq')?.textContent.trim()||'';
+    clone.querySelectorAll('.table-prior,.qoq').forEach(e=>e.remove());
+    return [clone.textContent.trim(),prior,arrow].filter(Boolean);
+   })));
+   const title=await page.locator('#results-comparison h2').innerText();
+   await page.locator('[data-ma-pptx-open="results"]').click();
+   assert.ok(await dialog.locator('input[value="results-table"]').isChecked());
+   const results=await download('06-resultatsammenligning-'+width);
+   assert.equal(results.slides.length,1);
+   const result=xml(results.file,'ppt/slides/slide1.xml'),values=strings(result);
+   assert.ok(values.includes(title));
+   assert.match(result,/Finans Norge/);
+   assert.ok(!result.includes('<p:pic>'),'Comparison values are native PowerPoint text');
+   for(const row of expected)for(const cell of row)for(const value of cell)assert.ok(values.some(v=>v.trim()===value),'Exact editable cell value '+value);
+   const notes=strings(xml(results.file,'ppt/notesSlides/notesSlide1.xml')).join(' ');
+   for(const row of expected)assert.ok(notes.includes(row.map(cell=>cell.join(' ')).join(' | ')),'Original row in notes');
+   console.log('PPTX_RESULTS_PASS',width,title,expected.length-1,'companies');
+  }finally{await page.close();}
+ }
+}
 async function main(){
  await fs.mkdir(OUT,{recursive:true});
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
@@ -64,6 +144,7 @@ async function main(){
    await fs.writeFile(path.join(OUT,cfg.name+'.json'),JSON.stringify({config:cfg,selected,slides:slides.length},null,2));
    await page.close();
   }
+  await otherPages(browser);
  }finally{await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

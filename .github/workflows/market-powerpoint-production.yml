@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'scripts/market_overview.js'
+      - 'scripts/market_overview.css'
       - 'scripts/market_analysis.js'
       - 'scripts/market_analysis.css'
       - 'scripts/market_powerpoint.js'
@@ -15,7 +17,7 @@ permissions:
 jobs:
   production:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 25
     env:
       BAROMETER_URL: https://lindkb-sketch.github.io/forsikringsbarometeret/
     steps:
@@ -25,7 +27,7 @@ jobs:
           python - <<'PY'
           import hashlib, os, pathlib, re, time, urllib.request
           base = os.environ['BAROMETER_URL']
-          files = ['scripts/market_powerpoint.js', 'scripts/market_analysis.js', 'scripts/market_analysis.css']
+          files = ['scripts/market_powerpoint.js', 'scripts/market_analysis.js', 'scripts/market_analysis.css', 'scripts/market_overview.js', 'scripts/market_overview.css']
           local = pathlib.Path('index.html').read_text()
           refs = {}
           for name in files:
