@@ -1,6 +1,6 @@
 {
   "source": "NewsWeb",
-  "updated_at": "2026-12-15T13:09:15.858162+00:00",
+  "updated_at": "2026-12-16T12:58:40.698559+00:00",
   "notices": {
     "Fremtind": [
       {
@@ -18,10 +18,10 @@
     "Gjensidige": [
       {
         "source": "NewsWeb",
-        "id": "688596",
+        "id": "689140",
         "title": "Rentefastsettelse",
-        "url": "https://newsweb.oslobors.no/message/688596",
-        "published_at": "2026-12-10T12:14:47.262000+00:00",
+        "url": "https://newsweb.oslobors.no/message/689140",
+        "published_at": "2026-12-16T12:46:27.828000+00:00",
         "issuer_id": 11217,
         "issuer_sign": "GJF",
         "issuer_name": "Gjensidige Forsikring ASA",
@@ -71,10 +71,10 @@
     "Storebrand": [
       {
         "source": "NewsWeb",
-        "id": "688841",
-        "title": "STOREBRAND ASA: Status share buyback program",
-        "url": "https://newsweb.oslobors.no/message/688841",
-        "published_at": "2026-12-14T07:30:19.602000+00:00",
+        "id": "689138",
+        "title": "Interest Adjustment",
+        "url": "https://newsweb.oslobors.no/message/689138",
+        "published_at": "2026-12-16T12:46:19.807000+00:00",
         "issuer_id": 1955,
         "issuer_sign": "STB",
         "issuer_name": "Storebrand ASA",
