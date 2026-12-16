@@ -1,6 +1,6 @@
 {
   "source": "NewsWeb",
-  "updated_at": "2026-12-16T13:27:59.553215+00:00",
+  "updated_at": "2026-12-16T19:59:57.941466+00:00",
   "notices": {
     "Fremtind": [
       {
@@ -58,10 +58,10 @@
     "Protector": [
       {
         "source": "NewsWeb",
-        "id": "689151",
+        "id": "689186",
         "title": "Mandatory notification of trade - Protector Forsikring ASA",
-        "url": "https://newsweb.oslobors.no/message/689151",
-        "published_at": "2026-12-16T13:11:05.219000+00:00",
+        "url": "https://newsweb.oslobors.no/message/689186",
+        "published_at": "2026-12-16T19:59:04.234000+00:00",
         "issuer_id": 8322,
         "issuer_sign": "PROT",
         "issuer_name": "Protector Forsikring ASA",
