@@ -1,22 +1,18 @@
 {
-  "updated_at": "2026-12-15T16:44:44.661302+00:00",
+  "updated_at": "2026-12-16T08:00:33.605033+00:00",
   "prices": {
     "Gjensidige": {
       "symbol": "GJF.OL",
       "exchange": "Oslo Børs",
       "currency": "NOK",
-      "close": 284.8,
-      "trading_date": "2026-12-15",
+      "close": 288.6,
+      "trading_date": "2026-12-14",
       "observed_at": "2026-12-15T15:25:04+00:00",
       "price_type": "delayed_daily_close",
       "provisional": false,
-      "previous_close": 288.6,
-      "previous_close_date": "2026-12-14",
+      "previous_close": 285.4,
+      "previous_close_date": "2026-12-11",
       "history": [
-        {
-          "date": "2025-12-15",
-          "price": 294.6
-        },
         {
           "date": "2025-12-16",
           "price": 293.0
@@ -1012,10 +1008,6 @@
         {
           "date": "2026-12-14",
           "price": 288.6
-        },
-        {
-          "date": "2026-12-15",
-          "price": 284.8
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/GJF.OL",
@@ -1026,18 +1018,14 @@
       "symbol": "PROT.OL",
       "exchange": "Oslo Børs",
       "currency": "NOK",
-      "close": 523.0,
-      "trading_date": "2026-12-15",
+      "close": 527.0,
+      "trading_date": "2026-12-14",
       "observed_at": "2026-12-15T15:26:06+00:00",
       "price_type": "delayed_daily_close",
       "provisional": false,
-      "previous_close": 527.0,
-      "previous_close_date": "2026-12-14",
+      "previous_close": 522.5,
+      "previous_close_date": "2026-12-11",
       "history": [
-        {
-          "date": "2025-12-15",
-          "price": 513.0
-        },
         {
           "date": "2025-12-16",
           "price": 514.0
@@ -2033,10 +2021,6 @@
         {
           "date": "2026-12-14",
           "price": 527.0
-        },
-        {
-          "date": "2026-12-15",
-          "price": 523.0
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/PROT.OL",
@@ -2047,18 +2031,14 @@
       "symbol": "STB.OL",
       "exchange": "Oslo Børs",
       "currency": "NOK",
-      "close": 195.9,
-      "trading_date": "2026-12-15",
+      "close": 198.4,
+      "trading_date": "2026-12-14",
       "observed_at": "2026-12-15T15:25:04+00:00",
       "price_type": "delayed_daily_close",
       "provisional": false,
-      "previous_close": 198.4,
-      "previous_close_date": "2026-12-14",
+      "previous_close": 195.3,
+      "previous_close_date": "2026-12-11",
       "history": [
-        {
-          "date": "2025-12-15",
-          "price": 168.4
-        },
         {
           "date": "2025-12-16",
           "price": 168.6
@@ -3054,10 +3034,6 @@
         {
           "date": "2026-12-14",
           "price": 198.4
-        },
-        {
-          "date": "2026-12-15",
-          "price": 195.9
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/STB.OL",
@@ -3068,18 +3044,14 @@
       "symbol": "TRYG.CO",
       "exchange": "Nasdaq Copenhagen",
       "currency": "DKK",
-      "close": 168.3,
-      "trading_date": "2026-12-15",
-      "observed_at": "2026-12-15T15:59:34+00:00",
+      "close": 168.4,
+      "trading_date": "2026-12-16",
+      "observed_at": "2026-12-16T08:00:23+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 171.4,
       "previous_close_date": "2026-12-14",
       "history": [
-        {
-          "date": "2025-12-15",
-          "price": 161.2
-        },
         {
           "date": "2025-12-16",
           "price": 160.5
@@ -4069,8 +4041,8 @@
           "price": 171.4
         },
         {
-          "date": "2026-12-15",
-          "price": 168.3
+          "date": "2026-12-16",
+          "price": 168.4
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/TRYG.CO",
@@ -4081,18 +4053,14 @@
       "symbol": "SAMPO.HE",
       "exchange": "Nasdaq Helsinki",
       "currency": "EUR",
-      "close": 10.15,
-      "trading_date": "2026-12-15",
-      "observed_at": "2026-12-15T16:29:57+00:00",
+      "close": 10.215,
+      "trading_date": "2026-12-16",
+      "observed_at": "2026-12-16T08:00:27+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 10.27,
       "previous_close_date": "2026-12-14",
       "history": [
-        {
-          "date": "2025-12-15",
-          "price": 10.005
-        },
         {
           "date": "2025-12-16",
           "price": 10.04
@@ -5090,8 +5058,8 @@
           "price": 10.27
         },
         {
-          "date": "2026-12-15",
-          "price": 10.15
+          "date": "2026-12-16",
+          "price": 10.215
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/SAMPO.HE",
@@ -5102,18 +5070,14 @@
       "symbol": "ALMB.CO",
       "exchange": "Nasdaq Copenhagen",
       "currency": "DKK",
-      "close": 18.19,
-      "trading_date": "2026-12-15",
-      "observed_at": "2026-12-15T15:59:39+00:00",
+      "close": 18.16,
+      "trading_date": "2026-12-16",
+      "observed_at": "2026-12-16T08:00:19+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 18.22,
       "previous_close_date": "2026-12-14",
       "history": [
-        {
-          "date": "2025-12-15",
-          "price": 18.25
-        },
         {
           "date": "2025-12-16",
           "price": 18.09
@@ -6103,8 +6067,8 @@
           "price": 18.22
         },
         {
-          "date": "2026-12-15",
-          "price": 18.19
+          "date": "2026-12-16",
+          "price": 18.16
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/ALMB.CO",
