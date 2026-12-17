@@ -57,5 +57,7 @@ jobs:
                   s=compact(p.crop((p.width*k/3,0,p.width*(k+1)/3,p.height)).extract_text() or '')
                   m=re.search(r'avkastning på\\s*(-?\\d+(?:,\\d+)?)\\s*prosent for investeringsporteføljen i tredje kvartal isolert sett',s,re.I)
                   if m: print('PRIOR_FREMTIND',j,m[0],flush=True)
+                  for ln in (p.crop((p.width*k/3,0,p.width*(k+1)/3,p.height)).extract_text() or '').splitlines():
+                    if re.search(r'avkastning.{0,55}(prosent|investering)|investering.{0,40}avkastning',ln,re.I):print('PRIOR_RATE_LINE',j,ln,flush=True)
           except Exception as e:print('PRIOR_UNAVAILABLE',str(e))
           PY

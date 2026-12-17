@@ -26,11 +26,11 @@ SCOPE={
  'Storebrand':('Storebrand Forsikring AS (skadeforsikring)','NOK'),
 }
 HOSTS={
- 'Gjensidige':{'gjensidige.com','www.gjensidige.com','gjensidige.se','www.gjensidige.se','mb.cision.com','www.gjensidige.no'},
+ 'Gjensidige':{'gjensidige.com','www.gjensidige.com','gjensidige.se','www.gjensidige.se','mb.cision.com','www.gjensidige.no','live.euronext.com'},
  'Tryg':{'tryg.com','www.tryg.com','attachment.news.eu.nasdaq.com'},
  'Alm. Brand':{'investorrelations.almbrand.dk','almbrand.dk','s29.q4cdn.com','attachment.news.eu.nasdaq.com'},
  'Protector':{'investor.protectorforsikring.no','protectorforsikring.no','www.protectorforsikring.no','storage.mfn.se','mb.cision.com','attachment.news.eu.nasdaq.com'},
- 'Fremtind':{'fremtind.no','www.fremtind.no','cdn.sanity.io','kommunikasjon.ntb.no'},
+ 'Fremtind':{'fremtind.no','www.fremtind.no','cdn.sanity.io','kommunikasjon.ntb.no','live.euronext.com'},
  'Frende':{'frende.no','www.frende.no','live.euronext.com','frende-cms-prod.s3.eu-central-1.amazonaws.com','frende.wrep.it'},
  'KLP Skadeforsikring':{'klp.no','www.klp.no'},
  'Sampo':{'sampo.com','www.sampo.com','attachment.news.eu.nasdaq.com'},
@@ -362,7 +362,26 @@ def fremtind(pages,r,y,q,src):
                 fi=get('Sum obligasjoner og sertifikater til virkelig verdi')
                 estate=get('Eiendomsfond');pe=get('Private Equity fond')
                 infra=get('Infrastruktur');other=get('Andre finansielle eiendeler')
-                subtotal=get('Sum andre finansielle verdipapirer til virkelig verdi')
+                # The PDF layout sometimes separates two six-digit cells with
+                # only a single space. Try the possible two-column splits,
+                # and accept exactly one whose *reported* current subtotal
+                # reconciles to the four explicit underlying values.
+                subtotal=one_optional(lambda:get('Sum andre finansielle verdipapirer til virkelig verdi'))
+                if subtotal is None:
+                    expected=estate+pe+infra+other
+                    options=[]
+                    for line in normalize(t).splitlines():
+                        match=re.match(r'^\s*Sum andre finansielle verdipapirer til virkelig verdi\s+([\d ]+)\s*$',line,re.I)
+                        if not match:continue
+                        parts=match[1].split()
+                        for k in range(1,len(parts)):
+                            a,b=parts[:k],parts[k:]
+                            if not all(re.fullmatch(r'\d{3}',part) for part in a[1:]+b[1:]):continue
+                            if len(a[0])>3 or len(b[0])>3:continue
+                            val=int(''.join(a))
+                            if near(val,expected,3):options.append(val)
+                    require(len(set(options))==1,'ambiguous two-column subtotal')
+                    subtotal=options[0]
                 total=get('Sum finansielle eiendeler til virkelig verdi')
                 require(near(estate+pe+infra+other,subtotal,3) and near(eq+fi+subtotal,total,3),'note 6 does not reconcile')
                 notes.append((i,eq,fi,estate,pe,infra+other,total))
