@@ -108,6 +108,15 @@ jobs:
       - name: Integrated quarterly pipeline (fail closed)
         timeout-minutes: 20
         run: python scripts/run_pipeline.py
+      - name: Import source-verified quarter-end investment portfolios
+        timeout-minutes: 8
+        run: |
+          python scripts/import_investment_portfolios.py
+          node --test tests/test_investment_portfolios.cjs
+      - name: Replay investment parsers on issuer baseline PDFs (read-only evidence)
+        if: github.event_name == 'push'
+        timeout-minutes: 8
+        run: python scripts/import_investment_portfolios.py --replay
       # Paid AI/API editorial is intentionally disabled. Use verified free source-based strategy generation only.
       - name: Audit sources for every financial observation
         run: python scripts/audit_all_financial_sources.py

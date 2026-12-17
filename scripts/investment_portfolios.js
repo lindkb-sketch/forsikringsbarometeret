@@ -68,7 +68,8 @@
     }
     if(r.reported_total&&(!positive(r.reported_total.value)||!sourceOK(r.reported_total.source)||typeof r.reported_total.label!=='string'))return false;
     return (r.returns===undefined||Array.isArray(r.returns)&&r.returns.every(x=>x&&finite(x.value)&&
-      ['percent','amount_m'].includes(x.unit)&&typeof x.label==='string'&&sourceOK(x.source)));
+      ['percent','amount_m'].includes(x.unit)&&typeof x.label==='string'&&sourceOK(x.source)&&
+      (x.prior_value===undefined||(finite(x.prior_value)&&x.prior_period===String(Number(r.period.slice(0,4))-1)+r.period.slice(4)&&sourceOK(x.prior_source)))));
   }
   function setData(data){
     if(!data||data.schema_version!==1||!Array.isArray(data.records)||!data.records.every(validRecord))
@@ -90,13 +91,14 @@
     const allocation=eligible.find(r=>r.allocation&&(!exact||(r.scope===exact.scope&&r.currency===exact.currency)))||null;
     return {selected,exact,allocation};
   }
-  function pie(a,title,c,identity,stale){
+  function pie(a,title,c,identity,date,stale){
     const denom=a.unit==='percent'?100:a.total;
     const angleTotal=sum(a.items);
     let end=0;
-    const sectors=a.items.map((item,index)=>{
+    const ordered=[...a.items].sort((a,b)=>Object.keys(CLASSES).indexOf(a.asset)-Object.keys(CLASSES).indexOf(b.asset));
+    const sectors=ordered.map((item,index)=>{
       const start=end;
-      end=index===a.items.length-1?100:end+item.value/angleTotal*100;
+      end=index===ordered.length-1?100:end+item.value/angleTotal*100;
       const [label,color]=CLASSES[item.asset];
       const share=item.value/denom*100;
       return {label:item.label||label,color,share,value:item.value,start,end};
@@ -105,30 +107,61 @@
     const legend=sectors.map(s=>'<li><span class="ip-dot" style="background:'+s.color+'"></span><span>'+esc(s.label)+'</span><strong>'+pct(s.share)+'</strong>'+
       (a.unit==='amount_m'?'<small>'+money(s.value,c)+'</small>':'')+'</li>').join('');
     return '<figure class="ip-pie-card" data-ip-chart="'+identity+'"><figcaption><h3>'+esc(title)+'</h3><strong class="ip-chart-total">'+amount(a.total,c)+'</strong>'+
-      (stale?'<span class="ip-stale">'+esc(stale)+'</span>':'')+'</figcaption>'+
+      '<span class="'+(stale?'ip-stale':'ip-chart-date')+'">Beholdning per '+esc(date)+'</span>'+
+      (a.coverage==='partial'?'<span class="ip-coverage">Hedge ikke aktivaklassefordelt</span>':'')+'</figcaption>'+
       '<div class="ip-pie-body"><div class="ip-pie" aria-hidden="true" style="background:conic-gradient('+gradient+')"></div>'+
       '<ul class="ip-legend" aria-label="Porteføljeandeler">'+legend+'</ul></div>'+
       '<p class="ip-chart-basis">'+esc(a.basis)+'</p></figure>';
   }
-  function splitBar(s,a,c){
+  function splitBar(s,a,c,date){
     const m=s.match/(s.match+s.free)*100,f=100-m;
-    return '<div class="ip-split" data-ip-split="true"><div class="ip-split-top"><h3>Match / fri portefølje</h3><span>Samlet portefølje: <strong>'+amount(a.total,c)+'</strong></span></div>'+
+    return '<div class="ip-split" data-ip-split="true"><div class="ip-split-top"><h3>Match / fri portefølje <span class="ip-chart-date">· beholdning per '+esc(date)+'</span></h3><span>Samlet portefølje: <strong>'+amount(a.total,c)+'</strong></span></div>'+
       '<div class="ip-split-labels"><span><i class="ip-dot ip-match-bg"></i>Match / hedge</span><span><i class="ip-dot ip-free-bg"></i>Friportefølje</span></div>'+
       '<div class="ip-split-bar" role="img" aria-label="Match / hedge '+pct(m)+', '+amount(s.match,c)+'. Friportefølje '+pct(f)+', '+amount(s.free,c)+'">'+
       '<div class="ip-match-bg" style="width:'+m+'%"><b>'+pct(m)+'</b><small>'+amount(s.match,c)+'</small></div>'+
       '<div class="ip-free-bg" style="width:'+f+'%"><b>'+pct(f)+'</b><small>'+amount(s.free,c)+'</small></div></div>'+
       '<div class="ip-split-mobile"><span>Match / hedge: '+pct(m)+' · '+amount(s.match,c)+'</span><span>Friportefølje: '+pct(f)+' · '+amount(s.free,c)+'</span></div></div>';
   }
-  function returnsHtml(exact,selected){
+  function withPrior(exact){
+    if(!exact)return exact;
+    const priorPeriod=String(Number(exact.period.slice(0,4))-1)+exact.period.slice(4);
+    const old=records.find(r=>r.company===exact.company&&r.period===priorPeriod&&r.scope===exact.scope&&r.currency===exact.currency);
+    return {...exact,returns:(exact.returns||[]).map(r=>{
+      if(finite(r.prior_value))return r;
+      const previous=old?.returns?.find(x=>x.label===r.label&&x.unit===r.unit);
+      return previous?{...r,prior_value:previous.value,prior_source:previous.source,prior_period:priorPeriod}:r;
+    })};
+  }
+  function priorMarkup(r,c){
+    if(!finite(r.prior_value))return '<small class="ip-prior">Fjorårstall ikke verifisert</small>';
+    const d=r.value-r.prior_value;
+    const dir=Math.abs(d)<1e-7?'flat':d>0?'up':'down';
+    const symbol=dir==='up'?'▲':dir==='down'?'▼':'–';
+    return '<small class="ip-prior" data-ip-prior="'+esc(r.prior_period)+'">('+esc(r.unit==='percent'?pct(r.prior_value):money(r.prior_value,c))+') · '+esc(periodLabel(r.prior_period))+'</small>'+
+      '<span class="qoq '+(dir==='up'?'good':dir==='down'?'bad':'flat')+' ip-yoy" data-yoy-direction="'+dir+'" aria-label="Sammenlignet med tilsvarende kvartal i fjor">'+symbol+'</span>';
+  }
+  function returnsHtml(exact,selected,hasSplit){
     if(!exact||!exact.returns?.length)return '<p class="ip-muted">Ingen kildeverifisert isolert kvartalsavkastning for '+periodLabel(selected)+'.</p>';
     const rates=exact.returns.filter(r=>r.unit==='percent');
-    return '<div class="ip-return-block"><h3>'+(!rates.length?'Finansinntekter / investeringsresultat':'Investeringsavkastning og resultat')+' · '+periodLabel(selected)+' (isolert kvartal)</h3>'+
-      '<div class="ip-return-grid">'+exact.returns.map(r=>{
-        const value=(r.value>0?'+':'')+(r.unit==='percent'?pct(r.value):money(r.value,exact.currency));
-        return '<div class="ip-return-item"><span>'+esc(r.label)+'</span><strong class="'+(r.value<0?'ip-negative':r.value>0?'ip-positive':'')+'">'+esc(value)+'</strong>'+
-          (r.note?'<small>'+esc(r.note)+'</small>':'')+'</div>';
-      }).join('')+'</div>'+(!rates.length?'<p class="ip-muted">Prosentavkastning for kvartalet er ikke verifisert. Beløp vist i lokal valuta.</p>':'')+'</div>';
+    const core=[['Total portefølje','Total portefølje','percent'],['Friportefølje','Friportefølje','percent'],['Matchportefølje','Matchportefølje','percent'],['Netto investeringsresultat','Netto investeringsresultat','amount_m']];
+    const used=new Set();
+    const item=r=>{
+      const value=(r.value>0?'+':'')+(r.unit==='percent'?pct(r.value):money(r.value,exact.currency));
+      return '<div class="ip-return-item"><span>'+esc(r.label)+'</span><strong class="'+(r.value<0?'ip-negative':r.value>0?'ip-positive':'')+'">'+esc(value)+'</strong>'+
+        priorMarkup(r,exact.currency)+(r.note?'<small>'+esc(r.note)+'</small>':'')+'</div>';
+    };
+    const standard=hasSplit?core.map(([label,match,unit])=>{
+      const r=exact.returns.find(x=>x.label===match&&x.unit===unit);
+      if(r){used.add(r);return item(r);}
+      return '<div class="ip-return-item ip-return-missing"><span>'+esc(label)+'</span><strong>–</strong><small>Ikke verifisert'+(unit==='percent'?' som prosent':'')+'</small></div>';
+    }).join(''):exact.returns.map(item).join('');
+    const extra=hasSplit?exact.returns.filter(r=>!used.has(r)):[];
+    return '<div class="ip-return-block"><h3>Investeringsavkastning og resultat · '+periodLabel(selected)+' (isolert kvartal)</h3>'+
+      '<div class="ip-return-grid'+(hasSplit?' ip-return-grid-standard':'')+'">'+standard+'</div>'+
+      (extra.length?'<div class="ip-return-extra">'+extra.map(r=>'<span><b>'+esc(r.label)+':</b> '+esc((r.value>0?'+':'')+(r.unit==='percent'?pct(r.value):money(r.value,exact.currency)))+' '+priorMarkup(r,exact.currency)+(r.note?' · '+esc(r.note):'')+'</span>').join('')+'</div>':'')+
+      (!rates.length?'<p class="ip-muted">Prosentavkastning for kvartalet er ikke verifisert. Beløp vist i lokal valuta.</p>':'')+'</div>';
   }
+
   function html(company,period){
     if(!COMPANIES.has(company))return '';
     const result=select(company,period);
@@ -136,21 +169,22 @@
     if(!result||(!result.exact&&!result.allocation)){
       return head+'</div></div><p class="ip-muted">'+(!stamp?'Laster kildebaserte investeringsdata …':'Ingen kildeverifisert porteføljedata for valgt kvartal eller tidligere perioder.')+'</p></section>';
     }
-    const {selected,exact,allocation:r}=result;
+    const {selected,allocation:r}=result;
+    const exact=withPrior(result.exact);
     const scope=exact?.scope||r?.scope;
     const stale=r&&r.period!==selected;
     const a=r?.allocation,c=r?.currency||exact.currency;
     const date=r?endDate(r.period):endDate(selected);
-    const sources=[exact?.reported_total?.source,...(exact?.returns||[]).map(x=>x.source),r?.allocation?.source,r?.split?.source,r?.split?.free_allocation?.source].filter(sourceOK);
+    const sources=[exact?.reported_total?.source,...(exact?.returns||[]).flatMap(x=>[x.source,x.prior_source]),r?.allocation?.source,r?.split?.source,r?.split?.free_allocation?.source].filter(sourceOK);
     const links=[...new Map(sources.map(s=>[s.url,s])).values()].map(sourceLink).join(' · ');
-    return head+'<p class="hint">'+esc(scope)+' · valgt '+periodLabel(selected)+'</p></div><span class="ip-period">'+(stale?'Fordeling per '+date:'Per '+date)+'</span></div>'+
+    return head+'<p class="hint">'+esc(scope)+' · valgt '+periodLabel(selected)+'</p></div><span class="ip-period">'+(stale?'Fordeling per '+date:'Beholdning per '+date)+'</span></div>'+
       (stale?'<p class="ip-warning">Ny aktivaklassefordeling er ikke verifisert for '+periodLabel(selected)+'. Diagrammet viser siste kildebelagte fordeling per '+date+'.</p>':'')+
       (exact?.reported_total?'<div class="ip-current-total"><span>'+esc(exact.reported_total.label)+' per '+endDate(selected)+'</span><strong>'+amount(exact.reported_total.value,exact.currency)+'</strong></div>':'')+
-      returnsHtml(exact,selected)+
-      (a?(r.split?splitBar(r.split,a,c):'')+
+      returnsHtml(exact,selected,!!r?.split)+
+      (a?(r.split?splitBar(r.split,a,c,date):'')+
         '<div class="ip-charts'+(r.split?' ip-charts-dual':'')+'">'+
-        pie(a,a.coverage==='partial'?'Total portefølje · begrenset spesifikasjon':'Total investeringsportefølje',c,'total',stale?date:null)+
-        (r.split?pie(r.split.free_allocation,'Friportefølje · aktivaklasser',c,'free',stale?date:null):'')+'</div>':
+        pie(a,'Total investeringsportefølje',c,'total',date,stale)+
+        (r.split?pie(r.split.free_allocation,'Friportefølje · aktivaklasser',c,'free',date,stale):'')+'</div>':
         '<p class="ip-muted">Ingen kildeverifisert aktivaklassefordeling tilgjengelig.</p>')+
       (!r?.split?'<p class="ip-muted">Ingen separat, kildeverifisert match-/friportefølje for denne rapporteringen.</p>':'')+
       (r?.note||exact?.note?'<p class="ip-note">'+esc(exact?.note||r.note)+(exact&&r&&exact!==r&&r.note?' '+esc(r.note):'')+'</p>':'')+

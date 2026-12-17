@@ -33,3 +33,9 @@ Visningen har et tydelig datastatusfelt. Q3 er ikke komplett og alle KPI-er er i
 Ved ny rapport: legg til en ny perioderad fra originalrapporten, med kilde til tabell/note, eventuelt rapportert match/fri og avkastning. Oppdater ikke gammel rad til ny dato. Uspesifiserte aktivaklasser skal ikke gjettes. Avkastning HIÅ skal ikke føres som isolert kvartal. Der ny fordeling mangler, vises siste tidligere fordeling med faktisk dato; avkastning vises kun for valgt kvartal. Registeret er foreløpig manuelt kildeavstemt og holdes separat fra automatiske KPI-importer. Det er ikke en automatisk parser for investeringsnoter.
 
 Valider med `python -m unittest discover -s tests -p 'test_investment_portfolios.py' -v` (inkluderer Node-rendererens regresjonstester).
+
+### Automatisk investeringsportefølje
+
+Samme finansworkflow (`.github/workflows/update.yml`) kjører `scripts/import_investment_portfolios.py` etter godkjent kvartalsimport, validerer sum og perioder, og overfører JSON i den låste finanspubliseringen. Kildene er rapporter med verifisert issuer/periodetilhørighet fra finansimporten eller de offisielle datterselskapsarkivene. Etterstående perioder importeres bare dersom de er eksplisitt identifisert; ukjent rapportformat logges og siste kildebelagte fordeling beholdes datomerket. Isolerte avkastningstall og eksplisitte sammenligningskolonner beholdes separat fra beholdningen på balansedatoen; prosentavkastning beregnes ikke fra kvartalsinntekt og sluttbalanse. Ved nye rapportformater kan tilpasning være nødvendig.
+
+`python scripts/import_investment_portfolios.py --replay` er en skrivebeskyttet gjennomgang av Q3 2026-kildene. `python -m unittest discover -s tests -p 'test_investment_portfolio_import.py'` tester de ni issuer-layoutene, avvisning av feil periode og sum, og kvartalsrullering.

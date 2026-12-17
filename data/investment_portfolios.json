@@ -88,13 +88,25 @@
             "title": "Gjensidige – Q3 2026, avkastning per aktivaklasse, s. 23",
             "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=24"
           },
-          "note": "Før forsikringsfinans"
+          "note": "Før forsikringsfinans",
+          "prior_value": 0.8,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Gjensidige – Q3 2026, avkastning per aktivaklasse, s. 23",
+            "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=24"
+          }
         },
         {
           "label": "Friportefølje",
           "value": 0,
           "unit": "percent",
           "source": {
+            "title": "Gjensidige – Q3 2026, avkastning per aktivaklasse, s. 23",
+            "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=24"
+          },
+          "prior_value": 1.1,
+          "prior_period": "2025-Q3",
+          "prior_source": {
             "title": "Gjensidige – Q3 2026, avkastning per aktivaklasse, s. 23",
             "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=24"
           }
@@ -107,7 +119,13 @@
             "title": "Gjensidige – Q3 2026, avkastning per aktivaklasse, s. 23",
             "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=24"
           },
-          "note": "Før forsikringsfinans"
+          "note": "Før forsikringsfinans",
+          "prior_value": 0.6,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Gjensidige – Q3 2026, avkastning per aktivaklasse, s. 23",
+            "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=24"
+          }
         },
         {
           "label": "Total etter forsikringsfinans",
@@ -116,6 +134,28 @@
           "source": {
             "title": "Gjensidige – Q3 2026, avkastning per aktivaklasse, s. 23",
             "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=24"
+          },
+          "prior_value": 0.7,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Gjensidige – Q3 2026, avkastning per aktivaklasse, s. 23",
+            "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=24"
+          }
+        },
+        {
+          "label": "Netto investeringsresultat",
+          "value": -24.6,
+          "unit": "amount_m",
+          "source": {
+            "title": "Gjensidige – Q3 2026, investeringsportefølje, s. 22",
+            "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=23"
+          },
+          "note": "Netto finansresultat investeringsportefølje etter forsikringsfinans",
+          "prior_value": 440.8,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Gjensidige – Q3 2026, investeringsportefølje, s. 22",
+            "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=23"
           }
         }
       ],
@@ -184,7 +224,13 @@
             "title": "Tryg – Q1–Q3 2026, Investment activities, s. 12",
             "url": "https://attachment.news.eu.nasdaq.com/a43872b6ebf83b3f2e6e25abb98b16226#page=12"
           },
-          "note": "Bruttoavkastning"
+          "note": "Bruttoavkastning",
+          "prior_value": 0.6,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Tryg – Q1–Q3 2026, Investment activities, s. 12",
+            "url": "https://attachment.news.eu.nasdaq.com/a43872b6ebf83b3f2e6e25abb98b16226#page=12"
+          }
         },
         {
           "label": "Netto investeringsresultat",
@@ -194,7 +240,13 @@
             "title": "Tryg – Q1–Q3 2026, Investment activities, s. 12",
             "url": "https://attachment.news.eu.nasdaq.com/a43872b6ebf83b3f2e6e25abb98b16226#page=12"
           },
-          "note": "Inkl. match og øvrige finansposter"
+          "note": "Inkl. match og øvrige finansposter",
+          "prior_value": 177,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Tryg – Q1–Q3 2026, Investment activities, s. 12",
+            "url": "https://attachment.news.eu.nasdaq.com/a43872b6ebf83b3f2e6e25abb98b16226#page=12"
+          }
         }
       ],
       "note": "Matchporteføljen er rentepapirer med lav risiko. Friporteføljens rentepapirer består av OMF (11 054 MDKK) og statsobligasjoner (749 MDKK)."
@@ -273,7 +325,13 @@
             "title": "Alm. Brand Group – Q3 2026, Investment return, s. 10",
             "url": "https://s29.q4cdn.com/228553818/files/content_files/AB-GROUP-3Q-2026.pdf#page=10"
           },
-          "note": "Før kostnader"
+          "note": "Før kostnader",
+          "prior_value": 1.2,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Alm. Brand Group – Q3 2026, Investment return, s. 10",
+            "url": "https://s29.q4cdn.com/228553818/files/content_files/AB-GROUP-3Q-2026.pdf#page=10"
+          }
         },
         {
           "label": "Netto investeringsresultat",
@@ -283,7 +341,13 @@
             "title": "Alm. Brand Group – Q3 2026, Investment return, s. 10",
             "url": "https://s29.q4cdn.com/228553818/files/content_files/AB-GROUP-3Q-2026.pdf#page=10"
           },
-          "note": "Etter rente på forsikringsavsetninger, kapital- og adm.kostnader"
+          "note": "Etter rente på forsikringsavsetninger, kapital- og adm.kostnader",
+          "prior_value": 66,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Alm. Brand Group – Q3 2026, Investment return, s. 10",
+            "url": "https://s29.q4cdn.com/228553818/files/content_files/AB-GROUP-3Q-2026.pdf#page=10"
+          }
         }
       ],
       "note": "Hedgeporteføljen er oppgitt som ett beløp uten detaljert aktivaklassefordeling i investeringstabellen. Derfor vises hedge separat i totaldiagrammet; den er ikke antatt å være 100 % obligasjoner."
@@ -332,13 +396,25 @@
             "title": "Protector – Q3 2026, Investments",
             "url": "https://protector.wrep.it/2026-interim-report-q3/sec/2"
           },
-          "note": "Rapportert investeringsavkastning på forvaltede midler"
+          "note": "Rapportert investeringsavkastning på forvaltede midler",
+          "prior_value": 0.4,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Protector – Q3 2026, Investments",
+            "url": "https://protector.wrep.it/2026-interim-report-q3/sec/2"
+          }
         },
         {
           "label": "Netto investeringsinntekt",
           "value": 378,
           "unit": "amount_m",
           "source": {
+            "title": "Protector – Q3 2026, Investments",
+            "url": "https://protector.wrep.it/2026-interim-report-q3/sec/2"
+          },
+          "prior_value": 117,
+          "prior_period": "2025-Q3",
+          "prior_source": {
             "title": "Protector – Q3 2026, Investments",
             "url": "https://protector.wrep.it/2026-interim-report-q3/sec/2"
           }
@@ -404,6 +480,12 @@
           "source": {
             "title": "Fremtind Holding – Q3 2026, styrets beretning, s. 9",
             "url": "https://cdn.sanity.io/files/rppnrdtw/production/059194f99b1c2494b6958f02ec1ae4ae40657aeb.pdf#page=9"
+          },
+          "prior_value": 341,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Fremtind Holding – Q3 2026, styrets beretning, s. 9",
+            "url": "https://cdn.sanity.io/files/rppnrdtw/production/059194f99b1c2494b6958f02ec1ae4ae40657aeb.pdf#page=9"
           }
         }
       ],
@@ -466,7 +548,13 @@
             "title": "Frende Skadeforsikring – Q3 2026, resultatregnskap",
             "url": "https://frende.wrep.it/q3-2026-frende-skadeforsikring-as"
           },
-          "note": "Kvartalets inntekt; ikke prosentavkastning"
+          "note": "Kvartalets inntekt; ikke prosentavkastning",
+          "prior_value": 45.333,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Frende Skadeforsikring – Q3 2026, resultatregnskap",
+            "url": "https://frende.wrep.it/q3-2026-frende-skadeforsikring-as"
+          }
         }
       ],
       "note": "Kvartalsrapporten oppgir finansielle eiendeler samlet, men ikke ny aktivaklassefordeling. Diagrammet viser siste bekreftede årsfordeling, ikke Q3-fordeling."
@@ -513,6 +601,12 @@
           "source": {
             "title": "KLP Skadeforsikring – Q3 2026, Finans, s. 4",
             "url": "https://www.klp.no/om-klp/finans-og-ir/rapporter-og-presentasjoner/_/attachment/inline/5cb8c82f-0a98-4979-923f-8218bf7d595e%3Ae02c7725c404a37ed7b7924daefa3e1cfe83f37d/Kvartalsrapport%20KLP%20Skadeforsikring%20AS%203.kvartal%202026.pdf#page=5"
+          },
+          "prior_value": 1.8,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "KLP Skadeforsikring – Q3 2025, Finans, s. 5",
+            "url": "https://www.klp.no/om-klp/finans-og-ir/rapporter-og-presentasjoner/_/attachment/inline/5ba3161b-43de-432d-8d64-725933aeb985%3A6ca5329017a74d7c16342beb87cd5fc1a6da74cb/Q3_2025-KLPSkadeforsikring.pdf#page=5"
           }
         },
         {
@@ -523,7 +617,13 @@
             "title": "KLP konsern – Q3 2026, resultat for Skadeforsikring, s. 6",
             "url": "https://www.klp.no/artikler/resultater-for-tredje-kvartal-2026/_/attachment/inline/9dd0f162-a1b0-4431-92de-107e620313ba%3A3acefb59118292887c77c2b778917f3a72dbd15d/Kvartalsrapport%20NOR%202026.pdf#page=7"
           },
-          "note": "Isolert kvartal; ikke prosentavkastning"
+          "note": "Isolert kvartal; ikke prosentavkastning",
+          "prior_value": 123,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "KLP konsern – Q3 2026, resultat for Skadeforsikring, s. 6",
+            "url": "https://www.klp.no/artikler/resultater-for-tredje-kvartal-2026/_/attachment/inline/9dd0f162-a1b0-4431-92de-107e620313ba%3A3acefb59118292887c77c2b778917f3a72dbd15d/Kvartalsrapport%20NOR%202026.pdf#page=7"
+          }
         }
       ],
       "note": "Obligasjoner og rentefond er samlet. Diagrammet bruker bokført verdi i note 6. Kvartalsavkastningen på 0,6 % er eksplisitt oppgitt i delårsrapportens finansavsnitt."
@@ -565,6 +665,12 @@
           "value": -0.4,
           "unit": "percent",
           "source": {
+            "title": "Sampo Group – Q3 2026, Net financial result and other items, s. 17",
+            "url": "https://www.sampo.com/globalassets/investors/quarterly-reporting/2026/q3/interim-statement_q3_2026.pdf#page=17"
+          },
+          "prior_value": 3.5,
+          "prior_period": "2025-Q3",
+          "prior_source": {
             "title": "Sampo Group – Q3 2026, Net financial result and other items, s. 17",
             "url": "https://www.sampo.com/globalassets/investors/quarterly-reporting/2026/q3/interim-statement_q3_2026.pdf#page=17"
           }
@@ -619,7 +725,13 @@
             "title": "Storebrand Forsikring AS – Q3 2026, delårsrapport, s. 2",
             "url": "https://www.storebrand.com/welcome/investor-relations/quarterly-reporting/storebrand-forsikring-as/_/attachment/inline/23398999-428e-4a65-a8b5-de39951d8c91%3Aa810b9dd07f7766edb7e148b27a4961f6a93746d/2026-3q-interim-report-storebrand-forsikring.pdf#page=2"
           },
-          "note": "Storebrand Forsikring AS"
+          "note": "Storebrand Forsikring AS",
+          "prior_value": 37.8,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Storebrand Forsikring AS – Q3 2026, delårsrapport, s. 2",
+            "url": "https://www.storebrand.com/welcome/investor-relations/quarterly-reporting/storebrand-forsikring-as/_/attachment/inline/23398999-428e-4a65-a8b5-de39951d8c91%3Aa810b9dd07f7766edb7e148b27a4961f6a93746d/2026-3q-interim-report-storebrand-forsikring.pdf#page=2"
+          }
         },
         {
           "label": "Avkastning – Insurance-segmentet",

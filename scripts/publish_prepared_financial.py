@@ -46,6 +46,7 @@ FILES = (
     'data/frende_skade_reports.json',
     'data/frende_skade_financials.json',
     'data/all_financial_source_evidence.json',
+    'data/investment_portfolios.json',
 )
 REQUIRED = {'data/verified_financial_feed.json', 'data/financial_observations.json',
             'data/financial_audit.json', 'data/live.json'}

@@ -27,11 +27,15 @@ test('Gjensidige displays reported quarterly return, match/free and total',()=>{
   assert.match(html,/68,3 mrd. NOK/);
   assert.match(html,/[-−]0,3\s*%/);
   assert.match(html,/0,0\s*%/);
+  assert.match(html,/data-ip-prior="2025-Q3"/);
+  assert.match(html,/data-yoy-direction="down"/);
 });
 test('historic and missing quarters never leak later allocation or stale returns',()=>{
   const older=api.html('Gjensidige',{year:2025,quarter:3});
   assert.doesNotMatch(older,/data-ip-chart/);
+  api.setData({...data,records:data.records.filter(r=>r.period<='2026-Q3')});
   const future=api.html('Gjensidige',{year:2026,quarter:4});
+  api.setData(data);
   assert.match(future,/30\.09\.2026/);
   assert.match(future,/ikke verifisert for Q4 2026/);
   assert.doesNotMatch(future,/[-−]0,3\s*%/);
@@ -50,6 +54,24 @@ test('partial allocation is identified rather than silently assigned to bonds',(
   assert.match(sb,/30\.09\.2026/);
   assert.match(sb,/Obligasjonsfond/);
   assert.match(sb,/Bredere segment enn Storebrand Forsikring AS/);
+});
+test('match/free companies share title order, dated holdings and prior arrows',()=>{
+  for(const c of ['Gjensidige','Tryg','Alm. Brand']){
+    const h=api.html(c,quarter);
+    assert.match(h,/ip-return-grid-standard/);
+    assert.match(h,/Beholdning per 30\.09\.2026/);
+    assert.match(h,/Total investeringsportefølje/);
+    assert.match(h,/data-ip-prior="2025-Q3"/);
+    assert.match(h,/data-yoy-direction="down"/);
+    const labels=['Total portefølje','Friportefølje','Matchportefølje','Netto investeringsresultat'];
+    const start=h.indexOf('ip-return-grid-standard');
+    let prev=start;
+    for(const label of labels){const i=h.indexOf(label,prev);assert.ok(i>prev,c+' '+label);prev=i}
+  }
+  const tryg=api.html('Tryg',quarter);
+  assert.match(tryg,/0,6\s*%/);
+  const alm=api.html('Alm. Brand',quarter);
+  assert.match(alm,/Ikke verifisert som prosent/);
 });
 test('bad amounts, malformed sources and duplicate period records rejected',()=>{
   const bad=structuredClone(data);
