@@ -1,0 +1,76 @@
+name: Company layout consistency check (read only)
+on:
+  push:
+    branches: [diagnostics/company-layout-20261217]
+permissions:
+  contents: read
+jobs:
+  view:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright
+      - name: Compare investment panels at desktop and phone widths
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/layout-http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 2
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const names=['Gjensidige','Tryg','Alm. Brand','Protector','Fremtind','Frende','KLP Skadeforsikring','Sampo','Storebrand'];
+          const counts=[4,2,2,2,2,1,2,1,2];
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+            let checks=0;
+            try{
+              for(const width of [320,390,430,1024,1363,1600]){
+                const page=await browser.newPage({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,deviceScaleFactor:1});
+                const errors=[];page.on('pageerror',e=>errors.push(e.message));
+                await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+                await page.waitForFunction(()=>window.FBInvestmentPortfolios?.select('Gjensidige',{year:2026,quarter:3})?.allocation,null,{timeout:30000});
+                for(const [i,name] of names.entries()){
+                  await page.evaluate(c=>show(c,true),name);
+                  for(const type of ['Q3','H3']){
+                    await page.locator('.company-period-actions select').selectOption(type);
+                    const panel=page.locator('.investment-portfolio-panel');
+                    await panel.waitFor();
+                    const r=await panel.evaluate(el=>{
+                      const q=s=>Array.from(el.querySelectorAll(s));
+                      const fits=e=>e.scrollWidth<=e.clientWidth+2;
+                      const cards=q('.ip-return-item');
+                      const grid=el.querySelector('.ip-return-grid');
+                      const next=document.querySelector('.stock-news-section')||document.querySelector('.stock-section')||document.querySelector('.company-media-news');
+                      return {company:el.dataset.investmentCompany,selected:window.FBQuarterly.period,
+                        cards:cards.map(c=>({label:c.querySelector('span')?.textContent,number:c.querySelector('strong')?.textContent,width:Math.round(c.getBoundingClientRect().width),fit:fits(c)})),
+                        missing:q('.ip-return-missing').length,charts:q('[data-ip-chart]').length,split:q('[data-ip-split]').length,source:q('.ip-source a').length,
+                        prior:q('[data-ip-prior]').length,fit:fits(el)&&q('figure').every(fits)&&(!grid||fits(grid)),
+                        order:!next||Boolean(el.compareDocumentPosition(next)&Node.DOCUMENT_POSITION_FOLLOWING),
+                        pageFit:document.documentElement.scrollWidth<=innerWidth+2};
+                    });
+                    assert.equal(r.company,name);
+                    assert.equal(r.selected.year,2026);assert.equal(r.selected.quarter,3);
+                    assert.equal(r.cards.length,counts[i],JSON.stringify(r));
+                    assert.equal(r.missing,0);assert.ok(r.cards.every(c=>c.number&&c.number!=='–'&&c.fit),JSON.stringify(r));
+                    assert.equal(r.charts,i<3?2:1);assert.equal(r.split,i<3?1:0);
+                    assert.ok(r.prior&&r.source&&r.fit&&r.order&&r.pageFit,JSON.stringify(r));
+                    if(type==='Q3')console.log('LAYOUT_OK',width,name,JSON.stringify(r.cards));
+                    checks++;
+                  }
+                }
+                assert.equal(errors.length,0,errors.join('; '));
+                await page.close();
+              }
+              console.log('LAYOUT_AUDIT_PASS',checks,'company/mode/viewport combinations');
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - name: Verify existing full mobile site regression suite
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/layout-http2.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 2
+          BAROMETER_URL=http://127.0.0.1:8765/ node tests/mobile_browser_e2e.cjs
