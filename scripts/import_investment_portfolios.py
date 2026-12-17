@@ -225,6 +225,8 @@ def tryg(pages,r,y,q,src):
             get=lambda label:row(investment,label,count={5,6,7})
             f=get('Free portfolio,? gross return')[-2];m=get('Match portfolio')[-2]
             net=get('Net investment result');total=net[-2]
+            free_header=bool(comparison_header(free_section,y,q) or re.search(rf'Q{q}\s+Q{q}\s+Q{q}\s+Q{q}[^\n]*\n\s*DKKm\s+{y}\s+{y}\s*\(%\)\s+{y-1}\s+{y-1}\s*\(%\)',free_section,re.I))
+            require(free_header and date_order(free_section,y,q),'free portfolio column headers not verified')
             free_get=lambda label:row(free_section,label,count={6,8,10})
             covered=free_get('Covered Bonds')[-2];government=free_get('Government Bonds')[-2];estate=free_get('Real Estate')[-2]
             fr=free_get('Total');require(near(fr[-2],f),'free reported total mismatch')
@@ -595,6 +597,41 @@ def atomic_json(path,data):
         json.dump(data,f,ensure_ascii=False,indent=2,allow_nan=False);f.write('\n');tmp=Path(f.name)
     os.replace(tmp,path)
 
+def check_baseline(expected,actual):
+    """Compare the parsed PDF values to the independently vetted public snapshot."""
+    if not expected:return False
+    def equal(a,b):return isinstance(a,(int,float)) and isinstance(b,(int,float)) and abs(a-b)<.011
+    def same_alloc(a,b):
+        return (bool(a and b) and a['unit']==b['unit'] and equal(a['total'],b['total']) and
+                {x['asset'] for x in a['items']}=={x['asset'] for x in b['items']} and
+                all(equal(x['value'],next(z['value'] for z in b['items'] if z['asset']==x['asset'])) for x in a['items']))
+    if expected.get('allocation') and not same_alloc(expected['allocation'],actual.get('allocation')):return False
+    if expected.get('reported_total') and not equal(expected['reported_total']['value'],actual.get('reported_total',{}).get('value')):return False
+    if expected.get('split'):
+        sp=actual.get('split',{})
+        if not all(equal(expected['split'][k],sp.get(k)) for k in ('match','free')):return False
+        if not same_alloc(expected['split']['free_allocation'],sp.get('free_allocation')):return False
+    # Check every machine-extracted current and prior value against the
+    # manual baseline when available, and require an actual return metric.
+    ret={(x['label'],x['unit']):x for x in expected.get('returns',[])}
+    extracted=actual.get('returns',[])
+    if not extracted:return False
+    for x in extracted:
+        old=ret.get((x['label'],x['unit']))
+        if old is None or not equal(x['value'],old['value']):return False
+        if 'prior_value' in x and 'prior_value' in old and not equal(x['prior_value'],old['prior_value']):return False
+    return True
+
+def fill_prior(rec,prior):
+    if not prior or any(prior.get(k)!=rec.get(k) for k in ('company','scope','currency')):return
+    y=int(rec['period'][:4]);q=rec['period'][-1]
+    if prior.get('period')!=f'{y-1}-Q{q}':return
+    candidates={(x['label'],x['unit']):x for x in prior.get('returns',[])}
+    for x in rec.get('returns',[]):
+        val=candidates.get((x['label'],x['unit']))
+        if 'prior_value' not in x and val:
+            x.update(prior_value=val['value'],prior_period=prior['period'],prior_source=val['source'])
+
 def run(root=ROOT,replay=False,fetch=download,extractor=extract,source_rows=None):
     path=root/'data'/'investment_portfolios.json';state=json.loads(path.read_text())
     records=state['records'];index={(r['company'],r['period']):r for r in records}
@@ -627,6 +664,19 @@ def run(root=ROOT,replay=False,fetch=download,extractor=extract,source_rows=None
             except Exception as e:errors.append(str(e)[:140])
         if accepted:
             if not replay:
+                # Fall back to the original same-quarter report only when the
+                # current disclosure lacks the comparator. Never compute yield
+                # from income/closing assets, and never use YTD comparators.
+                fill_prior(accepted,index.get((c,period(y-1,q))))
+                if any('prior_value' not in x for x in accepted.get('returns',[])):
+                    for prior_url,prior_sha in dict.fromkeys(sources.get((c,y-1,q),[])):
+                        prior_url=urldefrag(prior_url)[0]
+                        if not approved(c,prior_url):continue
+                        try:
+                            prior_rec=extractor(c,y-1,q,prior_url,fetch(c,prior_url),prior_sha)
+                            fill_prior(accepted,prior_rec)
+                            if all('prior_value' in x for x in accepted.get('returns',[])):break
+                        except Exception:continue
                 merged={**(old or {}),**accepted}
                 if old and old.get('returns'):
                     merged['returns']=list({x['label']:x for x in [*old['returns'],*accepted.get('returns',[])]}.values())
@@ -636,6 +686,10 @@ def run(root=ROOT,replay=False,fetch=download,extractor=extract,source_rows=None
                 if merged.get('allocation'):merged.pop('reported_total',None)
                 if old!=merged:index[(c,p)]=merged;updated+=1
             report.append({'company':c,'period':p,'status':'verified' if accepted.get('allocation') else 'partial_verified','allocation':bool(accepted.get('allocation')),'returns':bool(accepted.get('returns'))})
+            if replay:
+                report[-1]['baseline_values_match']=check_baseline(old,accepted)
+                if not report[-1]['baseline_values_match']:
+                    print('::warning::INVESTMENT_BASELINE_REPLAY_MISMATCH',c,p,flush=True)
         else:
             report.append({'company':c,'period':p,'status':'unverified','reason':'; '.join(errors)[:240] or 'no approved PDF'})
             print('::warning::INVESTMENT_PORTFOLIO_NOT_VERIFIED',c,p,report[-1]['reason'],flush=True)

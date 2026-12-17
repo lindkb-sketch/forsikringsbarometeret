@@ -741,7 +741,13 @@
             "title": "Storebrand Group – Q3 2026, Insurance, s. 8–9",
             "url": "https://www.storebrand.com/welcome/investor-relations/quarterly-reporting/storebrand-asa/2026/_/attachment/inline/9c2f25dd-292b-4a7d-b5d4-a7076b893ea2%3Af67589352de19c1f9b3970552d60fc01981d3635/2026-q3-interim-report-storebrand-asa.pdf#page=8"
           },
-          "note": "Bredere segment enn Storebrand Forsikring AS; ikke avkastning på diagrammets portefølje"
+          "note": "Bredere segment enn Storebrand Forsikring AS; ikke avkastning på diagrammets portefølje",
+          "prior_value": 1.1,
+          "prior_period": "2025-Q3",
+          "prior_source": {
+            "title": "Storebrand Group – Q3 2025, Insurance, s. 7",
+            "url": "https://www.storebrand.com/welcome/investor-relations/quarterly-reporting/storebrand-asa/2025/_/attachment/inline/d6d61aaf-ead8-4578-bfa6-20eca01ce1ae%3Ae573ec41189ee1b2434899dde429cd729a0fabcd/2025-3q-interim-report-sttorebrand-asa-2.pdf#page=7"
+          }
         }
       ],
       "note": "Kvartalsrapporten gir ikke ny aktivaklassefordeling. Totalen er summen av finansielle eiendeler, bank og tilknyttet selskap; diagrammet viser siste detaljerte årsfordeling. Avkastningen for Insurance-segmentet er separat og gjelder et bredere omfang.",
