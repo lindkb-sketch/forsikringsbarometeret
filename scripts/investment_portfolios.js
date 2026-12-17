@@ -150,12 +150,17 @@
       return '<div class="ip-return-item"><span>'+esc(r.label)+'</span><strong class="'+(r.value<0?'ip-negative':r.value>0?'ip-positive':'')+'">'+esc(value)+'</strong>'+
         priorMarkup(r,exact.currency)+(r.note?'<small>'+esc(r.note)+'</small>':'')+'</div>';
     };
-    const standard=hasSplit?core.map(([label,match,unit])=>{
+    // Omit undisclosed metrics completely. A reported zero is a real
+    // number and remains visible, as does a current value without a comparator.
+    let shown=hasSplit?core.flatMap(([,match,unit])=>{
       const r=exact.returns.find(x=>x.label===match&&x.unit===unit);
-      if(r){used.add(r);return item(r);}
-      return '<div class="ip-return-item ip-return-missing"><span>'+esc(label)+'</span><strong>–</strong><small>Ikke verifisert'+(unit==='percent'?' som prosent':'')+'</small></div>';
-    }).join(''):exact.returns.map(item).join('');
-    const extra=hasSplit?exact.returns.filter(r=>!used.has(r)):[];
+      if(!r)return [];
+      used.add(r);
+      return [r];
+    }):exact.returns;
+    const extra=hasSplit&&shown.length?exact.returns.filter(r=>!used.has(r)):[];
+    if(!shown.length)shown=exact.returns;
+    const standard=shown.map(item).join('');
     return '<div class="ip-return-block"><h3>Investeringsavkastning og resultat · '+periodLabel(selected)+' (isolert kvartal)</h3>'+
       '<div class="ip-return-grid'+(hasSplit?' ip-return-grid-standard':'')+'">'+standard+'</div>'+
       (extra.length?'<div class="ip-return-extra">'+extra.map(r=>'<span><b>'+esc(r.label)+':</b> '+esc((r.value>0?'+':'')+(r.unit==='percent'?pct(r.value):money(r.value,exact.currency)))+' '+priorMarkup(r,exact.currency)+(r.note?' · '+esc(r.note):'')+'</span>').join('')+'</div>':'')+

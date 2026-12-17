@@ -63,15 +63,26 @@ test('match/free companies share title order, dated holdings and prior arrows',(
     assert.match(h,/Total investeringsportefølje/);
     assert.match(h,/data-ip-prior="2025-Q3"/);
     assert.match(h,/data-yoy-direction="down"/);
-    const labels=['Total portefølje','Friportefølje','Matchportefølje','Netto investeringsresultat'];
-    const start=h.indexOf('ip-return-grid-standard');
-    let prev=start;
-    for(const label of labels){const i=h.indexOf(label,prev);assert.ok(i>prev,c+' '+label);prev=i}
+    const labels=c==='Gjensidige'?['Total portefølje','Friportefølje','Matchportefølje','Netto investeringsresultat']:['Friportefølje','Netto investeringsresultat'];
+    const actual=[...h.matchAll(/<div class="ip-return-item"><span>([^<]+)<\/span>/g)].map(m=>m[1]);
+    assert.deepEqual(actual,labels,c+' reported cards');
+    assert.doesNotMatch(h,/ip-return-missing|Ikke verifisert som prosent/);
   }
   const tryg=api.html('Tryg',quarter);
   assert.match(tryg,/0,6\s*%/);
   const alm=api.html('Alm. Brand',quarter);
-  assert.match(alm,/Ikke verifisert som prosent/);
+  assert.doesNotMatch(alm,/ip-return-missing|Ikke verifisert som prosent/);
+});
+test('available values are displayed on all nine pages without placeholder cards',()=>{
+  const counts={'Gjensidige':4,'Tryg':2,'Alm. Brand':2,'Protector':2,'Fremtind':2,'Frende':1,'KLP Skadeforsikring':2,'Sampo':1,'Storebrand':2};
+  for(const [company,count] of Object.entries(counts)){
+    const html=api.html(company,quarter);
+    assert.equal([...html.matchAll(/<div class="ip-return-item">/g)].length,count,company);
+    assert.doesNotMatch(html,/ip-return-missing/);
+  }
+  assert.match(api.html('Gjensidige',quarter),/Friportefølje<\/span><strong[^>]*>0,0 %<\/strong>/);
+  assert.match(api.html('Fremtind',quarter),/Fjorårstall ikke verifisert/);
+  assert.match(api.html('Storebrand',quarter),/data-yoy-direction="flat"/);
 });
 test('bad amounts, malformed sources and duplicate period records rejected',()=>{
   const bad=structuredClone(data);

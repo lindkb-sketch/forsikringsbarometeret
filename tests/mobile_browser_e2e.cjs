@@ -87,13 +87,15 @@ async function main(){
        return {order:!next||Boolean(panel.compareDocumentPosition(next)&Node.DOCUMENT_POSITION_FOLLOWING),
          fit:panel.scrollWidth<=panel.clientWidth+2,
          period:window.FBQuarterly.period,charts:panel.querySelectorAll('[data-ip-chart]').length,
-         split:!!panel.querySelector('[data-ip-split]'),standard:panel.querySelectorAll('.ip-return-grid-standard .ip-return-item').length,prior:panel.querySelectorAll('[data-ip-prior]').length,sources:panel.querySelectorAll('.ip-source a').length};
+         split:!!panel.querySelector('[data-ip-split]'),standard:panel.querySelectorAll('.ip-return-grid-standard .ip-return-item').length,missing:panel.querySelectorAll('.ip-return-missing').length,cards:panel.querySelectorAll('.ip-return-item').length,prior:panel.querySelectorAll('[data-ip-prior]').length,sources:panel.querySelectorAll('.ip-source a').length};
      });
      verify(investmentLayout.order&&investmentLayout.fit,title+' investment panel before stock/news and fits',JSON.stringify(investmentLayout));
      if(investmentLayout.period.year===2026&&investmentLayout.period.quarter===3){
        const split=['Gjensidige','Tryg','Alm. Brand'].includes(company);
        verify(investmentLayout.charts===(split?2:1)&&investmentLayout.split===split&&investmentLayout.sources>0,title+' source-backed investment charts',JSON.stringify(investmentLayout));
-       if(split)verify(investmentLayout.standard===4&&investmentLayout.prior>0,title+' standardized match/free return cards and prior-year comparison',JSON.stringify(investmentLayout));
+       const expectedCards={'Gjensidige':4,'Tryg':2,'Alm. Brand':2,'Protector':2,'Fremtind':2,'Frende':1,'KLP Skadeforsikring':2,'Sampo':1,'Storebrand':2}[company];
+       verify(investmentLayout.cards===expectedCards&&investmentLayout.missing===0,title+' reported investment return cards only',JSON.stringify(investmentLayout));
+       if(split)verify(investmentLayout.standard===expectedCards&&investmentLayout.prior>0,title+' standardized match/free return cards and prior-year comparison',JSON.stringify(investmentLayout));
      }
      verify(await page.locator('.company-profitability .profit-quarter').count()===5,title+' has five historical quarters');
      verify((await page.locator('.company-profitability h2').innerText()).includes('Gruppe/konsern'),title+' has explicit group scope');
