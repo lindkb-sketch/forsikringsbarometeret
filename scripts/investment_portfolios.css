@@ -58,9 +58,10 @@
 @media(max-width:850px){.ip-charts-dual .ip-pie-card figcaption {min-height:0}}
 @media(max-width:350px){.ip-return-grid {grid-template-columns:minmax(0,1fr)}}
 
-.ip-return-item {position:relative}
-.ip-return-item .ip-yoy {position:absolute;right:12px;top:38px}
-.ip-return-item:has(.ip-yoy) strong {padding-right:24px}
+.ip-return-item>span:first-child {min-height:2.7em;overflow-wrap:anywhere}
+.ip-return-value {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.ip-return-value strong {min-width:0;overflow-wrap:anywhere}
+.ip-return-item .ip-yoy {position:static;flex:0 0 auto;margin:3px 0 0!important}
 .ip-prior {color:#526a77;font-weight:600}
 .ip-return-extra .ip-prior {display:inline;margin-left:4px}
 .ip-return-extra .ip-yoy {position:static}
