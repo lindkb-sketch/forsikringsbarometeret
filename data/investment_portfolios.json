@@ -507,6 +507,15 @@
       },
       "returns": [
         {
+          "label": "Total portefølje",
+          "value": 0.6,
+          "unit": "percent",
+          "source": {
+            "title": "KLP Skadeforsikring – Q3 2026, Finans, s. 4",
+            "url": "https://www.klp.no/om-klp/finans-og-ir/rapporter-og-presentasjoner/_/attachment/inline/5cb8c82f-0a98-4979-923f-8218bf7d595e%3Ae02c7725c404a37ed7b7924daefa3e1cfe83f37d/Kvartalsrapport%20KLP%20Skadeforsikring%20AS%203.kvartal%202026.pdf#page=5"
+          }
+        },
+        {
           "label": "Finansinntekter",
           "value": 60,
           "unit": "amount_m",
@@ -517,7 +526,7 @@
           "note": "Isolert kvartal; ikke prosentavkastning"
         }
       ],
-      "note": "Obligasjoner og rentefond er samlet. Kvartalsprosent er ikke verifisert; akkumulert avkastning brukes ikke som kvartalsavkastning."
+      "note": "Obligasjoner og rentefond er samlet. Diagrammet bruker bokført verdi i note 6. Kvartalsavkastningen på 0,6 % er eksplisitt oppgitt i delårsrapportens finansavsnitt."
     },
     {
       "company": "Sampo",
