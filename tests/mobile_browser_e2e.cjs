@@ -84,8 +84,14 @@ async function main(){
      const investmentLayout=await page.evaluate(()=>{
        const panel=document.querySelector('.investment-portfolio-panel');
        const next=document.querySelector('.stock-news-section')||document.querySelector('.stock-section')||document.querySelector('.company-media-news');
+       const returnCardsFit=[...panel.querySelectorAll('.ip-return-item')].every(card=>{
+         const label=card.querySelector(':scope > span'),value=card.querySelector('.ip-return-value strong'),arrow=card.querySelector('.ip-yoy');
+         if(!label||!value||card.scrollWidth>card.clientWidth+2)return false;
+         const lb=label.getBoundingClientRect(),vb=value.getBoundingClientRect(),ab=arrow?.getBoundingClientRect();
+         return vb.top>=lb.bottom-1&&(!ab||ab.left>=vb.right-1);
+       });
        return {order:!next||Boolean(panel.compareDocumentPosition(next)&Node.DOCUMENT_POSITION_FOLLOWING),
-         fit:panel.scrollWidth<=panel.clientWidth+2,
+         fit:panel.scrollWidth<=panel.clientWidth+2&&returnCardsFit,
          period:window.FBQuarterly.period,charts:panel.querySelectorAll('[data-ip-chart]').length,
          split:!!panel.querySelector('[data-ip-split]'),standard:panel.querySelectorAll('.ip-return-grid-standard .ip-return-item').length,missing:panel.querySelectorAll('.ip-return-missing').length,cards:panel.querySelectorAll('.ip-return-item').length,prior:panel.querySelectorAll('[data-ip-prior]').length,sources:panel.querySelectorAll('.ip-source a').length};
      });
