@@ -201,23 +201,36 @@ def gjensidige(pages,r,y,q,src):
         except Unverified:continue
     return rr
 
+def tryg_comparison_header(t,y,q):
+    if comparison_header(t,y,q):return True
+    # In the actual interim reports, quarter and year are printed on two
+    # separate header lines. Require the exact opening columns in both lines.
+    lines=normalize(t).splitlines()
+    for a,b in zip(lines,lines[1:]):
+        if re.match(rf'\s*Q{q}\s+Q{q}\s+(?:Q1-Q{q}|Full Year)',a,re.I) and re.match(rf'\s*DKKm\s+{y}\s+{y-1}\s+',b,re.I) and dated(b,y,q):
+            return True
+    return False
+
 def tryg(pages,r,y,q,src):
     matches=[]
     for i,t in enumerate(pages,1):
         flat=compact(t)
-        if not re.search(r'Return\s*-\s*Investments',flat,re.I) or not re.search(r'Return\s*-\s*free portfolio',flat,re.I) or not date_order(t,y,q) or not comparison_header(t,y,q):continue
+        if not re.search(r'Return\s*-\s*Investments',flat,re.I) or not re.search(r'Return\s*-\s*free portfolio',flat,re.I) or not date_order(t,y,q) or not tryg_comparison_header(t,y,q):continue
         try:
             # Two distinct table layouts. Current market value is the
             # penultimate cell; use the final two explicitly dated columns.
-            get=lambda label:row(t,label,count={5,6,7})
+            investment=re.split(r'Return\s*-\s*Investments',t,flags=re.I)[1]
+            investment=re.split(r'Return\s*-\s*free portfolio',investment,flags=re.I)[0]
+            free_section=re.split(r'Return\s*-\s*free portfolio',t,flags=re.I)[1]
+            get=lambda label:row(investment,label,count={5,6,7})
             f=get('Free portfolio,? gross return')[-2];m=get('Match portfolio')[-2]
             net=get('Net investment result');total=net[-2]
-            free_get=lambda label:row(t,label,count={6,8,10})
+            free_get=lambda label:row(free_section,label,count={6,8,10})
             covered=free_get('Covered Bonds')[-2];government=free_get('Government Bonds')[-2];estate=free_get('Real Estate')[-2]
             fr=free_get('Total');require(near(fr[-2],f),'free reported total mismatch')
             # The text must actually describe the match portfolio as fixed
             # income; do not classify every hedging portfolio by analogy.
-            require(re.search(r'match portfolio.{0,180}(?:fixed income securities|fixed-income securities)',flat,re.I),'match asset class not stated')
+            require(re.search(r'match portfolio.{0,280}(?:fixed income securities|fixed-income securities)',flat,re.I),'match asset class not stated')
             rr=split_record(dict(r),total,m,f,[item('fixed_income',covered+government,'OMF og statsobligasjoner'),item('real_estate',estate)],src(i,'Return – Investments'),note='Matchporteføljen består av renteinstrumenter; friporteføljens obligasjoner er OMF og statsobligasjoner.')
             rr['returns']=[result('Friportefølje',fr[1],src(i,'Return – free portfolio'),note='Bruttoavkastning',prior=fr[3]),result('Netto investeringsresultat',net[0],src(i,'Return – Investments'),'amount_m','Inkl. match og øvrige finansposter',net[1])]
             matches.append(rr)
@@ -451,8 +464,32 @@ def extract(company,y,q,url,blob,expected_sha=None):
     failures=[];parsed=[]
     with pdfplumber.open(io.BytesIO(blob)) as pdf:
         require(0<len(pdf.pages)<=450,'unexpected page count')
-        for layout in (False,True):
-            pages=[p.extract_text(layout=layout) or '' for p in pdf.pages]
+        for layout,cropped in ((False,False),(True,False),(False,True),(True,True)):
+            pages=[]
+            for page in pdf.pages:
+                full=page.extract_text(layout=layout) or ''
+                if cropped:
+                    # Crop only the known issuer table on a matching page.
+                    # Preserve full opening pages and the physical PDF indices.
+                    def crop(x1,x2):
+                        return page.crop((page.width*x1,0,page.width*x2,page.height)).extract_text(layout=layout) or ''
+                    if company=='Gjensidige' and ('Closing balance' in full or 'Return per asset class' in full):
+                        full=crop(0,.51)
+                    elif company=='Tryg' and 'Return - Investments' in full:
+                        # The tables span the page; the prose justifying the
+                        # match assets is printed in four narrower columns.
+                        full+='\n'+crop(.25,.5)
+                    elif company=='Alm. Brand' and re.search(r'Investment return',full,re.I) and 'Market value' in full:
+                        # The dated balance commentary is in the right column.
+                        full+='\n'+crop(.66,1)
+                    elif company=='Fremtind':
+                        if re.search(r'Note\s*7\s+Derivater',compact(full),re.I):
+                            full=crop(0,.485)
+                        elif re.search(r'Note\s*6\s+Finansielle eiendeler',compact(full),re.I):
+                            full=crop(0,.51)
+                        elif 'investeringsporteføljen' in full.lower() and 'Styrets beretning' in full:
+                            full+='\n'+crop(.333,.666)
+                pages.append(full)
             try:
                 rec=extract_pages(company,y,q,url,sha,pages)
                 if rec.get('allocation') and rec.get('returns'):return rec

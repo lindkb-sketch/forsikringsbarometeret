@@ -7,47 +7,41 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: pip install pdfplumber
-      - name: Read investment table headers and financial rows from original official reports
+      - name: Test updated extractors against actual issuer PDF bytes
+        env:
+          PORTFOLIO_DEBUG: '1'
         run: |
           python - <<'PY'
-          import json, sys, re, io
+          import json, sys, re, io, traceback
           from urllib.parse import urldefrag
           sys.path.insert(0,'scripts')
-          from import_investment_portfolios import download, collect_sources
-          import pdfplumber
-          from pathlib import Path
-          records=json.load(open('data/investment_portfolios.json'))['records']
-          sources=collect_sources(Path('.'),records,True)
-          wanted={'Gjensidige':[23,24],'Tryg':[12],'Alm. Brand':[10],'Fremtind':[9,15,38,39],'Frende':[2,3,4,5,6]}
-          labels=re.compile(r'closing balance|market value|return per asset|Q[1-4] 20|30[./]0?9[./]|31[./]12[./]|30 September|free portfolio|match portfolio|investment portfolio|fixed income|global investment|global high yield|other bonds|listed equities|PE funds|property|^\s*other\s+|net financial result|return.*investment|covered bonds|government bonds|real estate|bonds etc|equity investments|hedge portfolio|^\s*total\s+|NOK 1 ?000|Fremtind Holding konsern|Balanse|Kasse, bank|Finansielle eiendeler|felleskontrollert|Investeringseiendom|Eiendomsfond|Private Equity|Infrastruktur|andre finansielle|Note [67]|sum aksjer|sum obligasjoner|sum andre finansielle|sum finansielle|investeringsporteføljen|Netto inntekt|finansielle derivater|Aksjefond|Plasseringsmidler|Obligasjoner|Rentefond|31\.12|3\. kvartal',re.I)
-          for c,pgs in wanted.items():
-            rows=sources.get((c,2026,3),[])
-            record=next((r for r in records if r['company']==c and r['period']=='2026-Q3'),{})
-            s=record.get('allocation',{}).get('source',{})
-            u=urldefrag(s.get('url',''))[0]
-            urls=[u]+[x[0] for x in rows]
-            for url in list(dict.fromkeys(urls)):
-              if not url:continue
-              try:
-                blob=download(c,url)
-                with pdfplumber.open(io.BytesIO(blob)) as pdf:
-                  print('REPORT',c,url,'pages',len(pdf.pages),flush=True)
-                  for j in pgs:
-                    if j>len(pdf.pages):continue
-                    p=pdf.pages[j-1]
-                    variants=[('plain',p),('left',p.crop((0,0,p.width*.51,p.height))),('right',p.crop((p.width*.49,0,p.width,p.height)))]
-                    if c=='Fremtind' and j==9:variants.extend((f'column{k+1}',p.crop((p.width*k/3,0,p.width*(k+1)/3,p.height))) for k in range(3))
-                    for tag,page in variants:
-                      lines=(page.extract_text() or '').splitlines()
-                      found=[ln for ln in lines if labels.search(ln)]
-                      if found:print('PAGE',j,tag,'\n'+'\n'.join(found),flush=True)
-                break
-              except Exception as e:print('ERROR',c,str(e)[:150],flush=True)
+          from import_investment_portfolios import *
+          data=json.load(open('data/investment_portfolios.json'))
+          sources=collect_sources(Path('.'),data['records'],True)
+          for c in ('Gjensidige','Tryg','Alm. Brand','Fremtind'):
+            baseline=next(r for r in data['records'] if r['company']==c and r['period']=='2026-Q3')
+            u=urldefrag(baseline['allocation']['source']['url'])[0]
+            print('REPORT',c,u,flush=True)
+            try:
+              blob=download(c,u)
+              rec=extract(c,2026,3,u,blob)
+              print('ACTUAL',json.dumps(rec,ensure_ascii=False),flush=True)
+            except Exception as e:
+              print('FAIL',c,str(e),flush=True)
+              with pdfplumber.open(io.BytesIO(blob)) as pdf:
+                pgs={'Gjensidige':[23,24],'Tryg':[12],'Alm. Brand':[10],'Fremtind':[9,15,38,39]}[c]
+                for j in pgs:
+                  p=pdf.pages[j-1]
+                  variants=[('plain',p),('layout',p),('left',p.crop((0,0,p.width*.485,p.height))),('right-third',p.crop((p.width*.66,0,p.width,p.height))),('col2',p.crop((p.width*.25,0,p.width*.5,p.height)))]
+                  for tag,page in variants:
+                    lines=(page.extract_text(layout=tag=='layout') or '').splitlines()
+                    found=[ln for ln in lines if re.search(r'Closing balance|Market value|Return per asset|Q3 2026|Q3 Q3|30.09.2026|30 September|September 2026|free portfolio|match portfolio|investment portfolio|fixed.income|other bonds|listed equities|PE funds|property|^\\s*other[¹²³* ]|net financial result|net investment result|investment return|covered bonds|government bonds|real estate|bonds etc|equity investments|hedge portfolio|^\\s*total\\s+|NOK 1 ?000|Fremtind Holding konsern|Kasse, bank|Finansielle eiendeler|felleskontrollert|Investeringseiendom|Eiendomsfond|Private Equity|Infrastruktur|andre finansielle|Note [67]|sum aksjer|sum obligasjoner|sum andre finansielle|sum finansielle|investeringsporteføljen|Netto inntekt|finansielle derivater|isolert sett',ln,re.I)]
+                    if found:print('PAGE',j,tag,'\\n'+'\\n'.join(found),flush=True)
           PY
