@@ -576,19 +576,19 @@
       "company": "Storebrand",
       "scope": "Storebrand Forsikring AS (skadeforsikring)",
       "currency": "NOK",
-      "period": "2026-Q3",
+      "period": "2025-Q4",
       "allocation": {
-        "total": 5043.6,
+        "total": 4119.9,
         "unit": "amount_m",
         "items": [
           {
-            "asset": "unallocated",
-            "value": 4847.4,
-            "label": "Finansielle eiendeler – ikke aktivaklassefordelt"
+            "asset": "fixed_income",
+            "value": 3906.2,
+            "label": "Obligasjonsfond"
           },
           {
             "asset": "cash",
-            "value": 177.9
+            "value": 195.4
           },
           {
             "asset": "other",
@@ -597,12 +597,19 @@
           }
         ],
         "source": {
-          "title": "Storebrand Forsikring AS – Q3 2026, balanse, s. 5",
-          "url": "https://www.storebrand.com/welcome/investor-relations/quarterly-reporting/storebrand-forsikring-as/_/attachment/inline/23398999-428e-4a65-a8b5-de39951d8c91%3Aa810b9dd07f7766edb7e148b27a4961f6a93746d/2026-3q-interim-report-storebrand-forsikring.pdf#page=5"
+          "title": "Storebrand Forsikring – årsrapport 2025, note 21, s. 26 og balanse",
+          "url": "https://www.storebrand.no/om-storebrand/eierstyring-og-selskapsledelse/arsrapporter/_/attachment/inline/94965820-618c-4b82-a3bb-d156dda61bda%3A89b5a13eaa17e3f8414fb7c91abdca3b9925d91d/2025-arsrapport-storebrand-forsikring.pdf#page=26"
         },
-        "basis": "Balanse: finansielle eiendeler, bank og tilknyttet selskap",
-        "coverage": "partial"
+        "basis": "Balanse og note 21: obligasjonsfond, bank og tilknyttet selskap",
+        "coverage": "asset_classes"
       },
+      "note": "Årsrapportens aktivaklassefordeling, inkludert bankinnskudd og tilknyttet selskap."
+    },
+    {
+      "company": "Storebrand",
+      "scope": "Storebrand Forsikring AS (skadeforsikring)",
+      "currency": "NOK",
+      "period": "2026-Q3",
       "returns": [
         {
           "label": "Netto inntekter fra investeringer",
@@ -625,7 +632,15 @@
           "note": "Bredere segment enn Storebrand Forsikring AS; ikke avkastning på diagrammets portefølje"
         }
       ],
-      "note": "Skadeforsikringsselskapets delårsrapport spesifiserer ikke underliggende aktivaklasser i finansielle eiendeler. Diagrammet viser kun offentlig balansefordeling; større Insurance-segmentets avkastning merkes separat."
+      "note": "Kvartalsrapporten gir ikke ny aktivaklassefordeling. Totalen er summen av finansielle eiendeler, bank og tilknyttet selskap; diagrammet viser siste detaljerte årsfordeling. Avkastningen for Insurance-segmentet er separat og gjelder et bredere omfang.",
+      "reported_total": {
+        "value": 5043.6,
+        "label": "Balansebasert investeringstotal",
+        "source": {
+          "title": "Storebrand Forsikring AS – Q3 2026, balanse, s. 5",
+          "url": "https://www.storebrand.com/welcome/investor-relations/quarterly-reporting/storebrand-forsikring-as/_/attachment/inline/23398999-428e-4a65-a8b5-de39951d8c91%3Aa810b9dd07f7766edb7e148b27a4961f6a93746d/2026-3q-interim-report-storebrand-forsikring.pdf#page=5"
+        }
+      }
     }
   ]
 }

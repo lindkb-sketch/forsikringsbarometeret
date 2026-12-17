@@ -46,8 +46,9 @@ test('historic and missing quarters never leak later allocation or stale returns
 test('partial allocation is identified rather than silently assigned to bonds',()=>{
   assert.match(api.html('Alm. Brand',quarter),/Hedge · ikke aktivaklassefordelt/);
   const sb=api.html('Storebrand',quarter);
-  assert.match(sb,/begrenset spesifikasjon/);
-  assert.match(sb,/ikke aktivaklassefordelt/);
+  assert.match(sb,/31\.12\.2025/);
+  assert.match(sb,/30\.09\.2026/);
+  assert.match(sb,/Obligasjonsfond/);
   assert.match(sb,/Bredere segment enn Storebrand Forsikring AS/);
 });
 test('bad amounts, malformed sources and duplicate period records rejected',()=>{
