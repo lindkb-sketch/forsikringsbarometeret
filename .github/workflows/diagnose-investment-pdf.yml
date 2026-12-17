@@ -25,7 +25,7 @@ jobs:
           from import_investment_portfolios import *
           data=json.load(open('data/investment_portfolios.json'))
           sources=collect_sources(Path('.'),data['records'],True)
-          for c in ('Gjensidige','Tryg','Alm. Brand','Fremtind'):
+          for c in ('Fremtind',):
             baseline=next(r for r in data['records'] if r['company']==c and r['period']=='2026-Q3')
             u=urldefrag(baseline['allocation']['source']['url'])[0]
             print('REPORT',c,u,flush=True)
@@ -33,15 +33,29 @@ jobs:
               blob=download(c,u)
               rec=extract(c,2026,3,u,blob)
               print('ACTUAL',json.dumps(rec,ensure_ascii=False),flush=True)
+              if not rec.get('allocation'):raise ValueError('allocation incomplete')
             except Exception as e:
               print('FAIL',c,str(e),flush=True)
               with pdfplumber.open(io.BytesIO(blob)) as pdf:
                 pgs={'Gjensidige':[23,24],'Tryg':[12],'Alm. Brand':[10],'Fremtind':[9,15,38,39]}[c]
                 for j in pgs:
                   p=pdf.pages[j-1]
-                  variants=[('plain',p),('layout',p),('left',p.crop((0,0,p.width*.485,p.height))),('right-third',p.crop((p.width*.66,0,p.width,p.height))),('col2',p.crop((p.width*.25,0,p.width*.5,p.height)))]
+                  variants=[('plain',p),('layout',p),('left',p.crop((0,0,p.width*.485,p.height))),('left-layout',p.crop((0,0,p.width*.485,p.height))),('right-third',p.crop((p.width*.66,0,p.width,p.height))),('col2',p.crop((p.width*.25,0,p.width*.5,p.height)))]
                   for tag,page in variants:
-                    lines=(page.extract_text(layout=tag=='layout') or '').splitlines()
+                    lines=(page.extract_text(layout='layout' in tag) or '').splitlines()
                     found=[ln for ln in lines if re.search(r'Closing balance|Market value|Return per asset|Q3 2026|Q3 Q3|30.09.2026|30 September|September 2026|free portfolio|match portfolio|investment portfolio|fixed.income|other bonds|listed equities|PE funds|property|^\\s*other[¹²³* ]|net financial result|net investment result|investment return|covered bonds|government bonds|real estate|bonds etc|equity investments|hedge portfolio|^\\s*total\\s+|NOK 1 ?000|Fremtind Holding konsern|Kasse, bank|Finansielle eiendeler|felleskontrollert|Investeringseiendom|Eiendomsfond|Private Equity|Infrastruktur|andre finansielle|Note [67]|sum aksjer|sum obligasjoner|sum andre finansielle|sum finansielle|investeringsporteføljen|Netto inntekt|finansielle derivater|isolert sett',ln,re.I)]
                     if found:print('PAGE',j,tag,'\\n'+'\\n'.join(found),flush=True)
+          # Prior same-quarter report is an official Euronext issuer filing.
+          import urllib.request
+          prior_url='https://live.euronext.com/sites/default/files/company_press_releases/attachments_oslo/2025/10/22/657658_Fremtind%20Holding%20del%C3%A5rsrapport%203.%20kvartal%202025.pdf'
+          try:
+            with urllib.request.urlopen(urllib.request.Request(prior_url,headers={'User-Agent':'Forsikringsbarometeret/1.0'}),timeout=20) as resp: prior=resp.read(35000001)
+            print('PRIOR_SHA',hashlib.sha256(prior).hexdigest())
+            with pdfplumber.open(io.BytesIO(prior)) as pdf:
+              for j,p in enumerate(pdf.pages,1):
+                for k in range(3):
+                  s=compact(p.crop((p.width*k/3,0,p.width*(k+1)/3,p.height)).extract_text() or '')
+                  m=re.search(r'avkastning på\\s*(-?\\d+(?:,\\d+)?)\\s*prosent for investeringsporteføljen i tredje kvartal isolert sett',s,re.I)
+                  if m: print('PRIOR_FREMTIND',j,m[0],flush=True)
+          except Exception as e:print('PRIOR_UNAVAILABLE',str(e))
           PY
