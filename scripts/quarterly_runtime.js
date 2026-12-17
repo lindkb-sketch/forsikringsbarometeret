@@ -504,7 +504,7 @@
       '<div class="section-head"><div><h2 style="margin:0;font-size:16px">'+companyEsc(c)+' | Resultatoversikt</h2></div>'+companyBasisSelector()+'</div>'+quarterComment(c)+
       '<div class="kpi-seven dynamic-kpis">'+cards+marketShare+'</div><section class="panel company-profitability" aria-label="Lønnsomhetsutvikling for '+companyEsc(c)+' · Gruppe/konsern">'+chart+'</section>'+segmentTable+
       (row?'<p class="notice">Kildeverifiserte tall: <a href="'+companyEsc(row.source_url)+'" target="_blank" rel="noopener noreferrer">Åpne offisiell kvartalsrapport ↗</a></p>':'<p class="notice">Kildeverifiserte rapporttall for denne perioden er ennå ikke tilgjengelige.</p>')+
-      '<section class="panel broker-summary-panel" id="broker-commentary-panel" hidden></section>'+stockMarketSection(c)+companyMediaNews(c);
+      '<section class="panel broker-summary-panel" id="broker-commentary-panel" hidden></section>'+(window.FBInvestmentPortfolios?.html(c,p)||'')+stockMarketSection(c)+companyMediaNews(c);
   }
   function companyWithVerifiedKpis(c){
     if(EXTENDED_NAMES.includes(c))return extendedCompany(c);
@@ -805,6 +805,14 @@
         const html=renderGroupSegmentPanel(c,group,type);
         if(html)segmentPanel.insertAdjacentHTML('afterend',html);
       }
+    }
+    // Insert after legacy relabeling, so portfolio dates and source titles
+    // are never rewritten by the financial quarter/year label adapter.
+    const investment=window.FBInvestmentPortfolios?.html(c,selection);
+    const investmentAnchor=fragment.querySelector('.stock-news-section')||fragment.querySelector('.stock-section')||fragment.querySelector('.company-media-news');
+    if(investment){
+      if(investmentAnchor)investmentAnchor.insertAdjacentHTML('beforebegin',investment);
+      else fragment.insertAdjacentHTML('beforeend',investment);
     }
     return fragment.innerHTML;
   }

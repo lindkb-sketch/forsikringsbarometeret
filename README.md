@@ -25,3 +25,11 @@ Test: `python -m unittest discover -s tests -v`
 
 ## Kvalitetsstatus
 Visningen har et tydelig datastatusfelt. Q3 er ikke komplett og alle KPI-er er ikke ferdig kildeverifisert. Automatisk finansiell rapporttolkning er ikke implementert.
+
+## Investeringsportefølje på selskapssidene
+
+`data/investment_portfolios.json` er et separat, periodisert register over rapporterte investeringsporteføljer. Kildegrunnlaget er offisielle kvartalsrapporter, investor­presentasjoner og årsrapporter. Hver rad angir selskap, juridisk omfang, valuta, rapporteringskvartal, originalkilde og eventuelle isolerte kvartalsavkastninger. Beløp lagres i millioner lokal valuta; andeler beregnes fra beløp eller oppgis som rapportert prosent. Ulike rapporteringsgrunnlag (APM, balansekategorier, ubrutt hedgeandel) merkes i panelene.
+
+Ved ny rapport: legg til en ny perioderad fra originalrapporten, med kilde til tabell/note, eventuelt rapportert match/fri og avkastning. Oppdater ikke gammel rad til ny dato. Uspesifiserte aktivaklasser skal ikke gjettes. Avkastning HIÅ skal ikke føres som isolert kvartal. Der ny fordeling mangler, vises siste tidligere fordeling med faktisk dato; avkastning vises kun for valgt kvartal. Registeret er foreløpig manuelt kildeavstemt og holdes separat fra automatiske KPI-importer. Det er ikke en automatisk parser for investeringsnoter.
+
+Valider med `python -m unittest discover -s tests -p 'test_investment_portfolios.py' -v` (inkluderer Node-rendererens regresjonstester).

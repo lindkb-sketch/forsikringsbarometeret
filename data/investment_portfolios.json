@@ -1,0 +1,622 @@
+{
+  "schema_version": 1,
+  "description": "Kildebaserte kvartalsvise porteføljesnapshot. Tall i millioner lokal valuta med mindre eksplisitt angitt. Uten kildebelagt match/fri vises ingen slik split. Prosentandel beregnes fra beløp; rapporterte prosenter brukes uendret.",
+  "records": [
+    {
+      "company": "Gjensidige",
+      "scope": "Gjensidige Forsikring konsern · rapportert investeringsportefølje",
+      "currency": "NOK",
+      "period": "2026-Q3",
+      "allocation": {
+        "total": 68338.4,
+        "unit": "amount_m",
+        "items": [
+          {
+            "asset": "fixed_income",
+            "value": 63987.7
+          },
+          {
+            "asset": "equity",
+            "value": 645.5
+          },
+          {
+            "asset": "private_equity",
+            "value": 690.7
+          },
+          {
+            "asset": "real_estate",
+            "value": 2693.2
+          },
+          {
+            "asset": "other",
+            "value": 321.2
+          }
+        ],
+        "source": {
+          "title": "Gjensidige – Q3 2026, investeringsportefølje, s. 22",
+          "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=23"
+        },
+        "basis": "Rapportert investeringsportefølje",
+        "coverage": "asset_classes"
+      },
+      "split": {
+        "match": 40695.3,
+        "free": 27643,
+        "source": {
+          "title": "Gjensidige – Q3 2026, investeringsportefølje, s. 22",
+          "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=23"
+        },
+        "free_allocation": {
+          "total": 27643,
+          "unit": "amount_m",
+          "items": [
+            {
+              "asset": "fixed_income",
+              "value": 23292.4
+            },
+            {
+              "asset": "equity",
+              "value": 645.5
+            },
+            {
+              "asset": "private_equity",
+              "value": 690.7
+            },
+            {
+              "asset": "real_estate",
+              "value": 2693.2
+            },
+            {
+              "asset": "other",
+              "value": 321.2
+            }
+          ],
+          "source": {
+            "title": "Gjensidige – Q3 2026, investeringsportefølje, s. 22",
+            "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=23"
+          },
+          "basis": "Andeler av friporteføljen",
+          "coverage": "asset_classes"
+        }
+      },
+      "returns": [
+        {
+          "label": "Total portefølje",
+          "value": -0.3,
+          "unit": "percent",
+          "source": {
+            "title": "Gjensidige – Q3 2026, avkastning per aktivaklasse, s. 23",
+            "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=24"
+          },
+          "note": "Før forsikringsfinans"
+        },
+        {
+          "label": "Friportefølje",
+          "value": 0,
+          "unit": "percent",
+          "source": {
+            "title": "Gjensidige – Q3 2026, avkastning per aktivaklasse, s. 23",
+            "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=24"
+          }
+        },
+        {
+          "label": "Matchportefølje",
+          "value": -0.4,
+          "unit": "percent",
+          "source": {
+            "title": "Gjensidige – Q3 2026, avkastning per aktivaklasse, s. 23",
+            "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=24"
+          },
+          "note": "Før forsikringsfinans"
+        },
+        {
+          "label": "Total etter forsikringsfinans",
+          "value": 0,
+          "unit": "percent",
+          "source": {
+            "title": "Gjensidige – Q3 2026, avkastning per aktivaklasse, s. 23",
+            "url": "https://www.gjensidige.se/_/attachment/inline/df8661d2-0b84-4033-9da2-d2cb845ee1dc%3Ae3e83dae2f956d5795b1e6f36c7b201536c7b43b/Resultatrapport%20Q3%202026.pdf#page=24"
+          }
+        }
+      ],
+      "note": "Matchporteføljen består av renteinstrumenter. Rentekategorien inkluderer kort durasjon, IG, HY og øvrige obligasjoner. Avrunding i originaltabellen kan gi små summeringsavvik."
+    },
+    {
+      "company": "Tryg",
+      "scope": "Tryg A/S konsern",
+      "currency": "DKK",
+      "period": "2026-Q3",
+      "allocation": {
+        "total": 58492,
+        "unit": "amount_m",
+        "items": [
+          {
+            "asset": "fixed_income",
+            "value": 56605
+          },
+          {
+            "asset": "real_estate",
+            "value": 1887
+          }
+        ],
+        "source": {
+          "title": "Tryg – Q1–Q3 2026, Investment activities, s. 12",
+          "url": "https://attachment.news.eu.nasdaq.com/a43872b6ebf83b3f2e6e25abb98b16226#page=12"
+        },
+        "basis": "Rapportert investeringsportefølje",
+        "coverage": "asset_classes"
+      },
+      "split": {
+        "match": 44802,
+        "free": 13690,
+        "source": {
+          "title": "Tryg – Q1–Q3 2026, Investment activities, s. 12",
+          "url": "https://attachment.news.eu.nasdaq.com/a43872b6ebf83b3f2e6e25abb98b16226#page=12"
+        },
+        "free_allocation": {
+          "total": 13690,
+          "unit": "amount_m",
+          "items": [
+            {
+              "asset": "fixed_income",
+              "value": 11803,
+              "label": "OMF og statsobligasjoner"
+            },
+            {
+              "asset": "real_estate",
+              "value": 1887
+            }
+          ],
+          "source": {
+            "title": "Tryg – Q1–Q3 2026, Investment activities, s. 12",
+            "url": "https://attachment.news.eu.nasdaq.com/a43872b6ebf83b3f2e6e25abb98b16226#page=12"
+          },
+          "basis": "Andeler av friporteføljen",
+          "coverage": "asset_classes"
+        }
+      },
+      "returns": [
+        {
+          "label": "Friportefølje",
+          "value": -0.4,
+          "unit": "percent",
+          "source": {
+            "title": "Tryg – Q1–Q3 2026, Investment activities, s. 12",
+            "url": "https://attachment.news.eu.nasdaq.com/a43872b6ebf83b3f2e6e25abb98b16226#page=12"
+          },
+          "note": "Bruttoavkastning"
+        },
+        {
+          "label": "Netto investeringsresultat",
+          "value": 42,
+          "unit": "amount_m",
+          "source": {
+            "title": "Tryg – Q1–Q3 2026, Investment activities, s. 12",
+            "url": "https://attachment.news.eu.nasdaq.com/a43872b6ebf83b3f2e6e25abb98b16226#page=12"
+          },
+          "note": "Inkl. match og øvrige finansposter"
+        }
+      ],
+      "note": "Matchporteføljen er rentepapirer med lav risiko. Friporteføljens rentepapirer består av OMF (11 054 MDKK) og statsobligasjoner (749 MDKK)."
+    },
+    {
+      "company": "Alm. Brand",
+      "scope": "Alm. Brand Group · skadeforsikring",
+      "currency": "DKK",
+      "period": "2026-Q3",
+      "allocation": {
+        "total": 20426,
+        "unit": "amount_m",
+        "items": [
+          {
+            "asset": "unallocated_hedge",
+            "value": 13509
+          },
+          {
+            "asset": "fixed_income",
+            "value": 5759
+          },
+          {
+            "asset": "equity",
+            "value": 793
+          },
+          {
+            "asset": "real_estate",
+            "value": 365
+          }
+        ],
+        "source": {
+          "title": "Alm. Brand Group – Q3 2026, Investment return, s. 10",
+          "url": "https://s29.q4cdn.com/228553818/files/content_files/AB-GROUP-3Q-2026.pdf#page=10"
+        },
+        "basis": "Rapportert investeringstabell",
+        "coverage": "partial"
+      },
+      "split": {
+        "match": 13509,
+        "free": 6917,
+        "source": {
+          "title": "Alm. Brand Group – Q3 2026, Investment return, s. 10",
+          "url": "https://s29.q4cdn.com/228553818/files/content_files/AB-GROUP-3Q-2026.pdf#page=10"
+        },
+        "free_allocation": {
+          "total": 6917,
+          "unit": "amount_m",
+          "items": [
+            {
+              "asset": "fixed_income",
+              "value": 5759
+            },
+            {
+              "asset": "equity",
+              "value": 793
+            },
+            {
+              "asset": "real_estate",
+              "value": 365
+            }
+          ],
+          "source": {
+            "title": "Alm. Brand Group – Q3 2026, Investment return, s. 10",
+            "url": "https://s29.q4cdn.com/228553818/files/content_files/AB-GROUP-3Q-2026.pdf#page=10"
+          },
+          "basis": "Andeler av friporteføljen",
+          "coverage": "asset_classes"
+        }
+      },
+      "returns": [
+        {
+          "label": "Friportefølje",
+          "value": -0.5,
+          "unit": "percent",
+          "source": {
+            "title": "Alm. Brand Group – Q3 2026, Investment return, s. 10",
+            "url": "https://s29.q4cdn.com/228553818/files/content_files/AB-GROUP-3Q-2026.pdf#page=10"
+          },
+          "note": "Før kostnader"
+        },
+        {
+          "label": "Netto investeringsresultat",
+          "value": -76,
+          "unit": "amount_m",
+          "source": {
+            "title": "Alm. Brand Group – Q3 2026, Investment return, s. 10",
+            "url": "https://s29.q4cdn.com/228553818/files/content_files/AB-GROUP-3Q-2026.pdf#page=10"
+          },
+          "note": "Etter rente på forsikringsavsetninger, kapital- og adm.kostnader"
+        }
+      ],
+      "note": "Hedgeporteføljen er oppgitt som ett beløp uten detaljert aktivaklassefordeling i investeringstabellen. Derfor vises hedge separat i totaldiagrammet; den er ikke antatt å være 100 % obligasjoner."
+    },
+    {
+      "company": "Protector",
+      "scope": "Protector Forsikring konsern",
+      "currency": "NOK",
+      "period": "2026-Q3",
+      "allocation": {
+        "total": 27512,
+        "unit": "amount_m",
+        "items": [
+          {
+            "asset": "fixed_income",
+            "value": 22489,
+            "label": "Obligasjoner, rentepapirer og utlån"
+          },
+          {
+            "asset": "equity",
+            "value": 4100
+          },
+          {
+            "asset": "cash",
+            "value": 611
+          },
+          {
+            "asset": "other",
+            "value": 312,
+            "label": "Finansielle derivater (eiendeler)"
+          }
+        ],
+        "source": {
+          "title": "Protector – Q3 2026, Statement of financial position",
+          "url": "https://protector.wrep.it/2026-interim-report-q3/sec/3"
+        },
+        "basis": "Balanse: finansielle eiendeler i investeringsporteføljen",
+        "coverage": "asset_classes"
+      },
+      "returns": [
+        {
+          "label": "Total portefølje",
+          "value": 1.4,
+          "unit": "percent",
+          "source": {
+            "title": "Protector – Q3 2026, Investments",
+            "url": "https://protector.wrep.it/2026-interim-report-q3/sec/2"
+          },
+          "note": "Rapportert investeringsavkastning på forvaltede midler"
+        },
+        {
+          "label": "Netto investeringsinntekt",
+          "value": 378,
+          "unit": "amount_m",
+          "source": {
+            "title": "Protector – Q3 2026, Investments",
+            "url": "https://protector.wrep.it/2026-interim-report-q3/sec/2"
+          }
+        }
+      ],
+      "note": "Diagrammet bruker brutto balanseverdier i investeringstabellen (27,512 mrd. NOK). Rapportert AUM er 27,2 mrd. NOK; AUM-begrepet avviker fra balansegrunnlaget."
+    },
+    {
+      "company": "Fremtind",
+      "scope": "Fremtind Holding konsern (inkl. livsforsikringsvirksomhet)",
+      "currency": "NOK",
+      "period": "2026-Q3",
+      "allocation": {
+        "total": 36752.948,
+        "unit": "amount_m",
+        "items": [
+          {
+            "asset": "fixed_income",
+            "value": 30003.979
+          },
+          {
+            "asset": "equity",
+            "value": 3095.336
+          },
+          {
+            "asset": "real_estate",
+            "value": 2207.123
+          },
+          {
+            "asset": "private_equity",
+            "value": 319.959
+          },
+          {
+            "asset": "cash",
+            "value": 725.042
+          },
+          {
+            "asset": "other",
+            "value": 401.509
+          }
+        ],
+        "source": {
+          "title": "Fremtind Holding – Q3 2026, balanse (s. 15), noter 5–7 (s. 36–39)",
+          "url": "https://cdn.sanity.io/files/rppnrdtw/production/059194f99b1c2494b6958f02ec1ae4ae40657aeb.pdf#page=15"
+        },
+        "basis": "Balanse og note 6–7: finansielle eiendeler, investerings­eiendom, bank og tilknyttede foretak",
+        "coverage": "asset_classes"
+      },
+      "returns": [
+        {
+          "label": "Total portefølje",
+          "value": 0.3,
+          "unit": "percent",
+          "source": {
+            "title": "Fremtind Holding – Q3 2026, styrets beretning, s. 9",
+            "url": "https://cdn.sanity.io/files/rppnrdtw/production/059194f99b1c2494b6958f02ec1ae4ae40657aeb.pdf#page=9"
+          }
+        },
+        {
+          "label": "Netto inntekter fra investeringer",
+          "value": 113,
+          "unit": "amount_m",
+          "source": {
+            "title": "Fremtind Holding – Q3 2026, styrets beretning, s. 9",
+            "url": "https://cdn.sanity.io/files/rppnrdtw/production/059194f99b1c2494b6958f02ec1ae4ae40657aeb.pdf#page=9"
+          }
+        }
+      ],
+      "note": "Beregnet total fra rapporterte balanseposter. Eierbenyttet eiendom er ekskludert. Eiendom omfatter investerings­eiendommer og eiendomsfond; øvrig omfatter infrastruktur, derivater, andre finansielle eiendeler og tilknyttede foretak."
+    },
+    {
+      "company": "Frende",
+      "scope": "Frende Skadeforsikring AS",
+      "currency": "NOK",
+      "period": "2025-Q4",
+      "allocation": {
+        "total": 4493.386,
+        "unit": "amount_m",
+        "items": [
+          {
+            "asset": "fixed_income",
+            "value": 3346.896
+          },
+          {
+            "asset": "equity",
+            "value": 490.363
+          },
+          {
+            "asset": "real_estate",
+            "value": 645.206
+          },
+          {
+            "asset": "cash",
+            "value": 10.922
+          }
+        ],
+        "source": {
+          "title": "Frende Skadeforsikring – årsrapport 2025, note 6",
+          "url": "https://frende.wrep.it/arsrapport-2025-frende-skadeforsikring-as/sec/7"
+        },
+        "basis": "Finansielle eiendeler, note 6",
+        "coverage": "asset_classes"
+      },
+      "note": "Årsrapportens klassifisering av finansielle eiendeler."
+    },
+    {
+      "company": "Frende",
+      "scope": "Frende Skadeforsikring AS",
+      "currency": "NOK",
+      "period": "2026-Q3",
+      "reported_total": {
+        "value": 4721.329,
+        "label": "Finansielle eiendeler",
+        "source": {
+          "title": "Frende Skadeforsikring – Q3 2026, balanse og resultat",
+          "url": "https://frende.wrep.it/q3-2026-frende-skadeforsikring-as/sec/2"
+        }
+      },
+      "returns": [
+        {
+          "label": "Netto inntekter fra investeringer",
+          "value": 26.701,
+          "unit": "amount_m",
+          "source": {
+            "title": "Frende Skadeforsikring – Q3 2026, resultatregnskap",
+            "url": "https://frende.wrep.it/q3-2026-frende-skadeforsikring-as"
+          },
+          "note": "Kvartalets inntekt; ikke prosentavkastning"
+        }
+      ],
+      "note": "Kvartalsrapporten oppgir finansielle eiendeler samlet, men ikke ny aktivaklassefordeling. Diagrammet viser siste bekreftede årsfordeling, ikke Q3-fordeling."
+    },
+    {
+      "company": "KLP Skadeforsikring",
+      "scope": "KLP Skadeforsikring AS",
+      "currency": "NOK",
+      "period": "2026-Q3",
+      "allocation": {
+        "total": 8472.7,
+        "unit": "amount_m",
+        "items": [
+          {
+            "asset": "fixed_income",
+            "value": 6770.8
+          },
+          {
+            "asset": "equity",
+            "value": 875.2,
+            "label": "Aksjefond"
+          },
+          {
+            "asset": "real_estate",
+            "value": 798
+          },
+          {
+            "asset": "other",
+            "value": 28.7
+          }
+        ],
+        "source": {
+          "title": "KLP Skadeforsikring – Q3 2026, note 6 (s. 12)",
+          "url": "https://www.klp.no/om-klp/finans-og-ir/rapporter-og-presentasjoner/_/attachment/inline/5cb8c82f-0a98-4979-923f-8218bf7d595e%3Ae02c7725c404a37ed7b7924daefa3e1cfe83f37d/Kvartalsrapport%20KLP%20Skadeforsikring%20AS%203.kvartal%202026.pdf#page=13"
+        },
+        "basis": "Note 6: bokført verdi av investeringer",
+        "coverage": "asset_classes"
+      },
+      "returns": [
+        {
+          "label": "Finansinntekter",
+          "value": 60,
+          "unit": "amount_m",
+          "source": {
+            "title": "KLP konsern – Q3 2026, resultat for Skadeforsikring, s. 6",
+            "url": "https://www.klp.no/artikler/resultater-for-tredje-kvartal-2026/_/attachment/inline/9dd0f162-a1b0-4431-92de-107e620313ba%3A3acefb59118292887c77c2b778917f3a72dbd15d/Kvartalsrapport%20NOR%202026.pdf#page=7"
+          },
+          "note": "Isolert kvartal; ikke prosentavkastning"
+        }
+      ],
+      "note": "Obligasjoner og rentefond er samlet. Kvartalsprosent er ikke verifisert; akkumulert avkastning brukes ikke som kvartalsavkastning."
+    },
+    {
+      "company": "Sampo",
+      "scope": "Sampo Group (inkl. If og øvrig skadeforsikring)",
+      "currency": "EUR",
+      "period": "2026-Q3",
+      "allocation": {
+        "total": 18400,
+        "unit": "percent",
+        "items": [
+          {
+            "asset": "fixed_income",
+            "value": 89,
+            "label": "Renteinvesteringer inkl. pengemarked/kontanter"
+          },
+          {
+            "asset": "equity",
+            "value": 10
+          },
+          {
+            "asset": "other",
+            "value": 1,
+            "label": "Alternative investeringer"
+          }
+        ],
+        "source": {
+          "title": "Sampo Group – Q3 2026, Net financial result and other items, s. 17",
+          "url": "https://www.sampo.com/globalassets/investors/quarterly-reporting/2026/q3/interim-statement_q3_2026.pdf#page=17"
+        },
+        "basis": "Selskapets rapporterte aktivaklasseandeler",
+        "coverage": "asset_classes"
+      },
+      "returns": [
+        {
+          "label": "Total portefølje",
+          "value": -0.4,
+          "unit": "percent",
+          "source": {
+            "title": "Sampo Group – Q3 2026, Net financial result and other items, s. 17",
+            "url": "https://www.sampo.com/globalassets/investors/quarterly-reporting/2026/q3/interim-statement_q3_2026.pdf#page=17"
+          }
+        }
+      ],
+      "note": "Sampo rapporterer andelene avrundet til hele prosent; investeringsporteføljen er rapportert til 18,4 mrd. EUR. Omfatter også andre deler av konsernet enn If."
+    },
+    {
+      "company": "Storebrand",
+      "scope": "Storebrand Forsikring AS (skadeforsikring)",
+      "currency": "NOK",
+      "period": "2026-Q3",
+      "allocation": {
+        "total": 5043.6,
+        "unit": "amount_m",
+        "items": [
+          {
+            "asset": "unallocated",
+            "value": 4847.4,
+            "label": "Finansielle eiendeler – ikke aktivaklassefordelt"
+          },
+          {
+            "asset": "cash",
+            "value": 177.9
+          },
+          {
+            "asset": "other",
+            "value": 18.3,
+            "label": "Investering i tilknyttet selskap"
+          }
+        ],
+        "source": {
+          "title": "Storebrand Forsikring AS – Q3 2026, balanse, s. 5",
+          "url": "https://www.storebrand.com/welcome/investor-relations/quarterly-reporting/storebrand-forsikring-as/_/attachment/inline/23398999-428e-4a65-a8b5-de39951d8c91%3Aa810b9dd07f7766edb7e148b27a4961f6a93746d/2026-3q-interim-report-storebrand-forsikring.pdf#page=5"
+        },
+        "basis": "Balanse: finansielle eiendeler, bank og tilknyttet selskap",
+        "coverage": "partial"
+      },
+      "returns": [
+        {
+          "label": "Netto inntekter fra investeringer",
+          "value": 48.8,
+          "unit": "amount_m",
+          "source": {
+            "title": "Storebrand Forsikring AS – Q3 2026, delårsrapport, s. 2",
+            "url": "https://www.storebrand.com/welcome/investor-relations/quarterly-reporting/storebrand-forsikring-as/_/attachment/inline/23398999-428e-4a65-a8b5-de39951d8c91%3Aa810b9dd07f7766edb7e148b27a4961f6a93746d/2026-3q-interim-report-storebrand-forsikring.pdf#page=2"
+          },
+          "note": "Storebrand Forsikring AS"
+        },
+        {
+          "label": "Avkastning – Insurance-segmentet",
+          "value": 1.1,
+          "unit": "percent",
+          "source": {
+            "title": "Storebrand Group – Q3 2026, Insurance, s. 8–9",
+            "url": "https://www.storebrand.com/welcome/investor-relations/quarterly-reporting/storebrand-asa/2026/_/attachment/inline/9c2f25dd-292b-4a7d-b5d4-a7076b893ea2%3Af67589352de19c1f9b3970552d60fc01981d3635/2026-q3-interim-report-storebrand-asa.pdf#page=8"
+          },
+          "note": "Bredere segment enn Storebrand Forsikring AS; ikke avkastning på diagrammets portefølje"
+        }
+      ],
+      "note": "Skadeforsikringsselskapets delårsrapport spesifiserer ikke underliggende aktivaklasser i finansielle eiendeler. Diagrammet viser kun offentlig balansefordeling; større Insurance-segmentets avkastning merkes separat."
+    }
+  ]
+}

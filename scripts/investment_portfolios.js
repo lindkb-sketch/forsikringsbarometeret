@@ -1,0 +1,160 @@
+/* Source-backed investment portfolio panel. Amounts and period evidence live
+ * in data/investment_portfolios.json, not in the renderer. */
+(function(root,factory){
+  const api=factory();
+  if(typeof module==='object'&&module.exports){module.exports=api;return;}
+  root.FBInvestmentPortfolios=api;
+  let pending=false;
+  async function refresh(){
+    if(pending)return;
+    pending=true;
+    try{
+      const res=await fetch('data/investment_portfolios.json',{cache:'no-store'});
+      if(!res.ok)throw Error('HTTP '+res.status);
+      const data=await res.json();
+      const changed=api.setData(data);
+      if(changed&&typeof show==='function'&&typeof current!=='undefined'&&api.hasCompany(current))
+        show(current,true);
+    }catch(err){console.warn('[Forsikringsbarometeret] Investeringsdata utilgjengelig',err);}
+    finally{pending=false;}
+  }
+  refresh();
+  setInterval(refresh,300000);
+})(typeof window!=='undefined'?window:globalThis,function(){
+  'use strict';
+  const CLASSES={
+    fixed_income:['Rentepapirer / obligasjoner','#245c7b'],
+    equity:['Aksjer / aksjefond','#0b8886'],
+    private_equity:['Private equity','#9466aa'],
+    real_estate:['Eiendom','#d39948'],
+    cash:['Bank / kontanter','#8eb8d1'],
+    other:['Øvrige investeringer','#798795'],
+    unallocated_hedge:['Hedge · ikke aktivaklassefordelt','#596270'],
+    unallocated:['Ikke aktivaklassefordelt','#a4a9b0']
+  };
+  const COMPANIES=new Set(['Gjensidige','Tryg','Alm. Brand','Fremtind','Protector','Frende','KLP Skadeforsikring','Sampo','Storebrand']);
+  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const num=(n,d=1)=>Number(n).toLocaleString('nb-NO',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const pct=n=>num(n,1)+' %';
+  const amount=(n,c)=>num(n/1000,1)+' mrd. '+c;
+  const money=(n,c)=>num(n,Math.abs(n)%1>0?1:0)+' mill. '+c;
+  const sourceOK=s=>s&&typeof s.title==='string'&&s.title.trim()&&typeof s.url==='string'&&/^https:\/\/[^\s<>"']+$/.test(s.url);
+  const sourceLink=s=>sourceOK(s)?'<a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.title)+' ↗</a>':'';
+  const periodOK=s=>typeof s==='string'&&/^20\d{2}-Q[1-4]$/.test(s);
+  const periodLabel=s=>'Q'+s.slice(-1)+' '+s.slice(0,4);
+  const endDate=s=>['31.03.','30.06.','30.09.','31.12.'][Number(s.slice(-1))-1]+s.slice(0,4);
+  const key=p=>p&&Number.isInteger(p.year)&&Number.isInteger(p.quarter)&&p.quarter>=1&&p.quarter<=4?p.year+'-Q'+p.quarter:null;
+  const sum=items=>items.reduce((a,b)=>a+b.value,0);
+  const near=(a,b)=>Math.abs(a-b)<=Math.max(.11,Math.abs(b)*.00001);
+  const finite=n=>typeof n==='number'&&Number.isFinite(n);
+  const positive=n=>finite(n)&&n>0;
+  let records=[],stamp='';
+  function validAllocation(a){
+    return a&&positive(a.total)&&['amount_m','percent'].includes(a.unit)&&
+      ['asset_classes','partial'].includes(a.coverage)&&typeof a.basis==='string'&&sourceOK(a.source)&&
+      Array.isArray(a.items)&&a.items.length>0&&a.items.every(i=>Object.hasOwn(CLASSES,i.asset)&&positive(i.value))&&
+      new Set(a.items.map(i=>i.asset)).size===a.items.length&&
+      near(sum(a.items),a.unit==='percent'?100:a.total);
+  }
+  function validRecord(r){
+    if(!r||!COMPANIES.has(r.company)||!periodOK(r.period)||!['NOK','DKK','EUR','SEK'].includes(r.currency)||
+        typeof r.scope!=='string'||!r.scope||(!r.allocation&&!r.reported_total&&!(r.returns||[]).length))return false;
+    if(r.allocation&&!validAllocation(r.allocation))return false;
+    if(r.split){
+      const s=r.split;
+      if(!r.allocation||!positive(s.match)||!positive(s.free)||!sourceOK(s.source)||
+        !near(s.match+s.free,r.allocation.total)||!validAllocation(s.free_allocation)||
+        s.free_allocation.unit!=='amount_m'||!near(s.free_allocation.total,s.free))return false;
+    }
+    if(r.reported_total&&(!positive(r.reported_total.value)||!sourceOK(r.reported_total.source)||typeof r.reported_total.label!=='string'))return false;
+    return (r.returns===undefined||Array.isArray(r.returns)&&r.returns.every(x=>x&&finite(x.value)&&
+      ['percent','amount_m'].includes(x.unit)&&typeof x.label==='string'&&sourceOK(x.source)));
+  }
+  function setData(data){
+    if(!data||data.schema_version!==1||!Array.isArray(data.records)||!data.records.every(validRecord))
+      throw Error('Ugyldig kildegrunnlag for investeringsportefølje');
+    const keys=data.records.map(r=>r.company+'|'+r.period);
+    if(new Set(keys).size!==keys.length)throw Error('Duplisert porteføljeperiode');
+    const digest=JSON.stringify(data.records);
+    if(digest===stamp)return false;
+    records=data.records.slice();stamp=digest;return true;
+  }
+  function select(company,period){
+    const selected=key(period);
+    if(!selected||!COMPANIES.has(company))return null;
+    const eligible=records.filter(r=>r.company===company&&r.period<=selected).sort((a,b)=>b.period.localeCompare(a.period));
+    const exact=eligible.find(r=>r.period===selected)||null;
+    // Never use a future allocation or apply stale returns to a selected period.
+    // An older allocation is explicitly dated, and cannot be combined with a
+    // newer total or a changed entity/currency.
+    const allocation=eligible.find(r=>r.allocation&&(!exact||(r.scope===exact.scope&&r.currency===exact.currency)))||null;
+    return {selected,exact,allocation};
+  }
+  function pie(a,title,c,identity,stale){
+    const denom=a.unit==='percent'?100:a.total;
+    const angleTotal=sum(a.items);
+    let end=0;
+    const sectors=a.items.map((item,index)=>{
+      const start=end;
+      end=index===a.items.length-1?100:end+item.value/angleTotal*100;
+      const [label,color]=CLASSES[item.asset];
+      const share=item.value/denom*100;
+      return {label:item.label||label,color,share,value:item.value,start,end};
+    });
+    const gradient=sectors.map(s=>s.color+' '+s.start+'% '+s.end+'%').join(', ');
+    const legend=sectors.map(s=>'<li><span class="ip-dot" style="background:'+s.color+'"></span><span>'+esc(s.label)+'</span><strong>'+pct(s.share)+'</strong>'+
+      (a.unit==='amount_m'?'<small>'+money(s.value,c)+'</small>':'')+'</li>').join('');
+    return '<figure class="ip-pie-card" data-ip-chart="'+identity+'"><figcaption><h3>'+esc(title)+'</h3><strong class="ip-chart-total">'+amount(a.total,c)+'</strong>'+
+      (stale?'<span class="ip-stale">'+esc(stale)+'</span>':'')+'</figcaption>'+
+      '<div class="ip-pie-body"><div class="ip-pie" aria-hidden="true" style="background:conic-gradient('+gradient+')"></div>'+
+      '<ul class="ip-legend" aria-label="Porteføljeandeler">'+legend+'</ul></div>'+
+      '<p class="ip-chart-basis">'+esc(a.basis)+'</p></figure>';
+  }
+  function splitBar(s,a,c){
+    const m=s.match/(s.match+s.free)*100,f=100-m;
+    return '<div class="ip-split" data-ip-split="true"><div class="ip-split-top"><h3>Match / fri portefølje</h3><span>Samlet portefølje: <strong>'+amount(a.total,c)+'</strong></span></div>'+
+      '<div class="ip-split-labels"><span><i class="ip-dot ip-match-bg"></i>Match / hedge</span><span><i class="ip-dot ip-free-bg"></i>Friportefølje</span></div>'+
+      '<div class="ip-split-bar" role="img" aria-label="Match / hedge '+pct(m)+', '+amount(s.match,c)+'. Friportefølje '+pct(f)+', '+amount(s.free,c)+'">'+
+      '<div class="ip-match-bg" style="width:'+m+'%"><b>'+pct(m)+'</b><small>'+amount(s.match,c)+'</small></div>'+
+      '<div class="ip-free-bg" style="width:'+f+'%"><b>'+pct(f)+'</b><small>'+amount(s.free,c)+'</small></div></div>'+
+      '<div class="ip-split-mobile"><span>Match / hedge: '+pct(m)+' · '+amount(s.match,c)+'</span><span>Friportefølje: '+pct(f)+' · '+amount(s.free,c)+'</span></div></div>';
+  }
+  function returnsHtml(exact,selected){
+    if(!exact||!exact.returns?.length)return '<p class="ip-muted">Ingen kildeverifisert isolert kvartalsavkastning for '+periodLabel(selected)+'.</p>';
+    const rates=exact.returns.filter(r=>r.unit==='percent');
+    return '<div class="ip-return-block"><h3>'+(!rates.length?'Finansinntekter / investeringsresultat':'Investeringsavkastning og resultat')+' · '+periodLabel(selected)+' (isolert kvartal)</h3>'+
+      '<div class="ip-return-grid">'+exact.returns.map(r=>{
+        const value=(r.value>0?'+':'')+(r.unit==='percent'?pct(r.value):money(r.value,exact.currency));
+        return '<div class="ip-return-item"><span>'+esc(r.label)+'</span><strong class="'+(r.value<0?'ip-negative':r.value>0?'ip-positive':'')+'">'+esc(value)+'</strong>'+
+          (r.note?'<small>'+esc(r.note)+'</small>':'')+'</div>';
+      }).join('')+'</div>'+(!rates.length?'<p class="ip-muted">Prosentavkastning for kvartalet er ikke verifisert. Beløp vist i lokal valuta.</p>':'')+'</div>';
+  }
+  function html(company,period){
+    if(!COMPANIES.has(company))return '';
+    const result=select(company,period);
+    const head='<section class="panel investment-portfolio-panel" aria-label="Investeringsportefølje for '+esc(company)+'" data-investment-company="'+esc(company)+'"><div class="section-head ip-head"><div><h2>Investeringsportefølje</h2>';
+    if(!result||(!result.exact&&!result.allocation)){
+      return head+'</div></div><p class="ip-muted">'+(!stamp?'Laster kildebaserte investeringsdata …':'Ingen kildeverifisert porteføljedata for valgt kvartal eller tidligere perioder.')+'</p></section>';
+    }
+    const {selected,exact,allocation:r}=result;
+    const scope=exact?.scope||r?.scope;
+    const stale=r&&r.period!==selected;
+    const a=r?.allocation,c=r?.currency||exact.currency;
+    const date=r?endDate(r.period):endDate(selected);
+    const sources=[exact?.reported_total?.source,...(exact?.returns||[]).map(x=>x.source),r?.allocation?.source,r?.split?.source,r?.split?.free_allocation?.source].filter(sourceOK);
+    const links=[...new Map(sources.map(s=>[s.url,s])).values()].map(sourceLink).join(' · ');
+    return head+'<p class="hint">'+esc(scope)+' · valgt '+periodLabel(selected)+'</p></div><span class="ip-period">'+(stale?'Fordeling per '+date:'Per '+date)+'</span></div>'+
+      (stale?'<p class="ip-warning">Ny aktivaklassefordeling er ikke verifisert for '+periodLabel(selected)+'. Diagrammet viser siste kildebelagte fordeling per '+date+'.</p>':'')+
+      (exact?.reported_total?'<div class="ip-current-total"><span>'+esc(exact.reported_total.label)+' per '+endDate(selected)+'</span><strong>'+amount(exact.reported_total.value,exact.currency)+'</strong></div>':'')+
+      returnsHtml(exact,selected)+
+      (a?(r.split?splitBar(r.split,a,c):'')+
+        '<div class="ip-charts'+(r.split?' ip-charts-dual':'')+'">'+
+        pie(a,a.coverage==='partial'?'Total portefølje · begrenset spesifikasjon':'Total investeringsportefølje',c,'total',stale?date:null)+
+        (r.split?pie(r.split.free_allocation,'Friportefølje · aktivaklasser',c,'free',stale?date:null):'')+'</div>':
+        '<p class="ip-muted">Ingen kildeverifisert aktivaklassefordeling tilgjengelig.</p>')+
+      (!r?.split?'<p class="ip-muted">Ingen separat, kildeverifisert match-/friportefølje for denne rapporteringen.</p>':'')+
+      (r?.note||exact?.note?'<p class="ip-note">'+esc(exact?.note||r.note)+(exact&&r&&exact!==r&&r.note?' '+esc(r.note):'')+'</p>':'')+
+      '<p class="ip-source"><strong>Kilder:</strong> '+links+'</p></section>';
+  }
+  return {html,select,setData,validRecord,validAllocation,hasCompany:c=>COMPANIES.has(c)};
+});

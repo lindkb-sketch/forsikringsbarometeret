@@ -77,7 +77,23 @@ async function main(){
     for(const type of ['Q3','H3']){
      await page.locator('.company-period-actions select').selectOption(type);
      const title=company+' '+type+' '+width;
+     await page.waitForFunction(()=>window.FBInvestmentPortfolios?.select('Gjensidige',{year:2026,quarter:3})?.allocation,null,{timeout:30000});
      await viewport(page,title);
+     const investment=page.locator('.investment-portfolio-panel');
+     verify(await investment.count()===1,title+' one investment panel');
+     const investmentLayout=await page.evaluate(()=>{
+       const panel=document.querySelector('.investment-portfolio-panel');
+       const next=document.querySelector('.stock-news-section')||document.querySelector('.stock-section')||document.querySelector('.company-media-news');
+       return {order:!next||Boolean(panel.compareDocumentPosition(next)&Node.DOCUMENT_POSITION_FOLLOWING),
+         fit:panel.scrollWidth<=panel.clientWidth+2,
+         period:window.FBQuarterly.period,charts:panel.querySelectorAll('[data-ip-chart]').length,
+         split:!!panel.querySelector('[data-ip-split]'),sources:panel.querySelectorAll('.ip-source a').length};
+     });
+     verify(investmentLayout.order&&investmentLayout.fit,title+' investment panel before stock/news and fits',JSON.stringify(investmentLayout));
+     if(investmentLayout.period.year===2026&&investmentLayout.period.quarter===3){
+       const split=['Gjensidige','Tryg','Alm. Brand'].includes(company);
+       verify(investmentLayout.charts===(split?2:1)&&investmentLayout.split===split&&investmentLayout.sources>0,title+' source-backed investment charts',JSON.stringify(investmentLayout));
+     }
      verify(await page.locator('.company-profitability .profit-quarter').count()===5,title+' has five historical quarters');
      verify((await page.locator('.company-profitability h2').innerText()).includes('Gruppe/konsern'),title+' has explicit group scope');
      verify(await page.locator('.company-profitability select').count()===0,title+' chart is issuer locked');

@@ -1,0 +1,47 @@
+/* The investment section follows the existing company-panel layout. */
+.investment-portfolio-panel {margin: 20px 0; min-width: 0;}
+.investment-portfolio-panel .ip-head {align-items: flex-start;gap: 10px;flex-wrap:wrap}
+.investment-portfolio-panel h2 {margin:0}
+.investment-portfolio-panel h3 {margin:0;font-size:15px;line-height:1.3;color:#253e4e}
+.ip-period {font-size:12px;color:#4c6572;font-weight:600;white-space:nowrap}
+.ip-return-block {margin: 14px 0 20px}
+.ip-return-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:10px;margin-top:10px}
+.ip-return-item,.ip-current-total {border:1px solid #dce6e9;background:#f8fafb;border-radius:9px;padding:12px 14px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.ip-return-item span,.ip-current-total span {font-size:12px;font-weight:600;color:#425b6a;line-height:1.35}
+.ip-return-item strong,.ip-current-total strong {font-size:24px;font-variant-numeric:tabular-nums;line-height:1.2;color:#1e3c50}
+.ip-return-item strong.ip-negative {color:#a12b36}
+.ip-return-item strong.ip-positive {color:#137969}
+.ip-return-item small {font-size:11px;color:#526571;line-height:1.4}
+.ip-current-total {margin: 12px 0; max-width:380px}
+.ip-split {border-top:1px solid #dce6e9;padding:16px 0 10px;margin:12px 0}
+.ip-split-top {display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.ip-split-top>span {font-size:12px;color:#425b6a}
+.ip-split-labels {display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 7px;font-size:12px;color:#405b6a}
+.ip-split-labels>span {display:inline-flex;align-items:center;gap:6px}
+.ip-dot {width:11px;height:11px;display:inline-block;flex-shrink:0;border-radius:2px}
+.ip-match-bg {background:#245c7b}
+.ip-free-bg {background:#078582}
+.ip-split-bar {display:flex;min-height:60px;overflow:hidden;border-radius:5px}
+.ip-split-bar>div {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0;color:white;padding:6px 0;white-space:nowrap}
+.ip-split-bar b {font-size:17px;font-variant-numeric:tabular-nums}
+.ip-split-bar small {font-size:12px;font-weight:600}
+.ip-split-mobile {display:none}
+.ip-charts {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:16px 0}
+.ip-charts-dual {grid-template-columns:repeat(2,minmax(0,1fr))}
+.ip-pie-card {margin:0;border:1px solid #dce6e9;border-radius:10px;padding:16px 18px;min-width:0;background:#fff}
+.ip-pie-card figcaption {display:flex;flex-direction:column;gap:6px;margin:0 0 16px}
+.ip-chart-total {font-size:22px;line-height:1.2;color:#1e3c50}
+.ip-pie-body {display:flex;align-items:center;gap:24px;min-width:0}
+.ip-charts-dual .ip-pie-body {flex-wrap:wrap;justify-content:center;gap:16px}
+.ip-pie {aspect-ratio:1;width:min(180px,48vw);height:auto;flex:0 0 auto;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
+.ip-legend {list-style:none!important;min-width:0;flex:1 1 230px;display:flex;flex-direction:column;gap:8px;margin:0!important;padding:0!important}
+.ip-legend li {display:grid;grid-template-columns:11px minmax(0,1fr) auto;align-items:center;gap:4px 8px;font-size:13px;line-height:1.35;color:#2e4755}
+.ip-legend li strong {font-variant-numeric:tabular-nums;white-space:nowrap}
+.ip-legend li small {grid-column:2/4;color:#607783;font-size:11px}
+.ip-chart-basis {font-size:11px;color:#607783;margin:14px 0 0;line-height:1.5}
+.ip-muted,.ip-note,.ip-source,.ip-warning {font-size:12px;line-height:1.55;margin:10px 0;color:#526a77;overflow-wrap:anywhere}
+.ip-warning {background:#fff8e9;border:1px solid #e9d6a0;padding:9px 12px;border-radius:6px;color:#705719}
+.ip-stale {font-size:12px;color:#705719;font-weight:600}
+.ip-source a {color:#245c7b;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:850px){.ip-charts-dual {grid-template-columns:minmax(0,1fr)} .ip-charts-dual .ip-pie-body {flex-wrap:nowrap;justify-content:flex-start}}
+@media(max-width:540px){.ip-pie-card {padding:14px}.ip-pie-body,.ip-charts-dual .ip-pie-body{flex-wrap:wrap;justify-content:center;gap:14px}.ip-legend {flex-basis:100%}.ip-split-bar small{display:none}.ip-split-bar{min-height:38px}.ip-split-bar b{font-size:13px}.ip-split-mobile{display:flex;flex-wrap:wrap;gap:7px 14px;color:#425b6a;font-size:11px;margin-top:8px}.ip-return-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.ip-return-item strong{font-size:20px}}
