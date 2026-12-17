@@ -132,13 +132,42 @@
       return previous?{...r,prior_value:previous.value,prior_source:previous.source,prior_period:priorPeriod}:r;
     })};
   }
-  function priorMarkup(r,c){
-    if(!finite(r.prior_value))return '<small class="ip-prior">Fjorårstall ikke verifisert</small>';
+  function priorMarkup(r,c,part='both'){
+    if(!finite(r.prior_value))return part==='arrow'?'':'<small class="ip-prior">Fjorårstall ikke verifisert</small>';
     const d=r.value-r.prior_value;
     const dir=Math.abs(d)<1e-7?'flat':d>0?'up':'down';
     const symbol=dir==='up'?'▲':dir==='down'?'▼':'–';
-    return '<small class="ip-prior" data-ip-prior="'+esc(r.prior_period)+'">('+esc(r.unit==='percent'?pct(r.prior_value):money(r.prior_value,c))+') · '+esc(periodLabel(r.prior_period))+'</small>'+
-      '<span class="qoq '+(dir==='up'?'good':dir==='down'?'bad':'flat')+' ip-yoy" data-yoy-direction="'+dir+'" aria-label="Sammenlignet med tilsvarende kvartal i fjor">'+symbol+'</span>';
+    const prior='<small class="ip-prior" data-ip-prior="'+esc(r.prior_period)+'">('+esc(r.unit==='percent'?pct(r.prior_value):money(r.prior_value,c))+') · '+esc(periodLabel(r.prior_period))+'</small>';
+    const arrow='<span class="qoq '+(dir==='up'?'good':dir==='down'?'bad':'flat')+' ip-yoy" data-yoy-direction="'+dir+'" aria-label="Sammenlignet med tilsvarende kvartal i fjor">'+symbol+'</span>';
+    return part==='arrow'?arrow:part==='prior'?prior:prior+arrow;
+  }
+  // Canonical report labels remain stable for imports and prior-year matching.
+  // Presentation labels make the measure, portfolio scope and reported basis
+  // explicit; do not equate insurers' differently defined net results.
+  function returnPresentation(company,r){
+    const rateLabels={
+      'Total portefølje':'Totalportefølje · avkastning',
+      'Friportefølje':'Friportefølje · avkastning',
+      'Matchportefølje':'Matchportefølje · avkastning',
+      'Total etter forsikringsfinans':'Totalportefølje · avkastning etter forsikringsfinans',
+      'Avkastning – Insurance-segmentet':'Insurance-segmentet · avkastning'
+    };
+    const amountLabels={
+      Protector:'Netto investeringsinntekt · konsern',
+      Fremtind:'Netto investeringsinntekter · konsern',
+      Frende:'Netto investeringsinntekter · Frende Skade',
+      Storebrand:'Netto investeringsinntekter · Storebrand Forsikring AS',
+      'KLP Skadeforsikring':'Finansinntekter · KLP Skadeforsikring'
+    };
+    const note=r.note||'';
+    if(r.unit==='percent')return {label:rateLabels[r.label]||r.label,note};
+    if(r.label==='Netto investeringsresultat'){
+      if(company==='Gjensidige')return {label:'Totalportefølje · netto investeringsresultat',note:/forsikringsfinans/i.test(note)?'Etter forsikringsfinans':note};
+      if(company==='Tryg')return {label:'Samlet netto investeringsresultat',note:/øvrige finansposter/i.test(note)?'Fri- og matchportefølje samt øvrige finansposter':note};
+      if(company==='Alm. Brand')return {label:'Samlet investeringsresultat',note:'Fri- og hedgeportefølje'+(note?' · '+note:'')};
+    }
+    if(['Netto investeringsinntekt','Netto inntekter fra investeringer','Finansinntekter'].includes(r.label))return {label:amountLabels[company]||r.label,note};
+    return {label:r.label,note};
   }
   function returnsHtml(exact,selected,hasSplit){
     if(!exact||!exact.returns?.length)return '<p class="ip-muted">Ingen kildeverifisert isolert kvartalsavkastning for '+periodLabel(selected)+'.</p>';
@@ -147,8 +176,9 @@
     const used=new Set();
     const item=r=>{
       const value=(r.value>0?'+':'')+(r.unit==='percent'?pct(r.value):money(r.value,exact.currency));
-      return '<div class="ip-return-item"><span>'+esc(r.label)+'</span><strong class="'+(r.value<0?'ip-negative':r.value>0?'ip-positive':'')+'">'+esc(value)+'</strong>'+
-        priorMarkup(r,exact.currency)+(r.note?'<small>'+esc(r.note)+'</small>':'')+'</div>';
+      const display=returnPresentation(exact.company,r);
+      return '<div class="ip-return-item"><span>'+esc(display.label)+'</span><div class="ip-return-value"><strong class="'+(r.value<0?'ip-negative':r.value>0?'ip-positive':'')+'">'+esc(value)+'</strong>'+priorMarkup(r,exact.currency,'arrow')+'</div>'+
+        priorMarkup(r,exact.currency,'prior')+(display.note?'<small>'+esc(display.note)+'</small>':'')+'</div>';
     };
     // Omit undisclosed metrics completely. A reported zero is a real
     // number and remains visible, as does a current value without a comparator.
@@ -163,7 +193,7 @@
     const standard=shown.map(item).join('');
     return '<div class="ip-return-block"><h3>Investeringsavkastning og resultat · '+periodLabel(selected)+' (isolert kvartal)</h3>'+
       '<div class="ip-return-grid'+(hasSplit?' ip-return-grid-standard':'')+'">'+standard+'</div>'+
-      (extra.length?'<div class="ip-return-extra">'+extra.map(r=>'<span><b>'+esc(r.label)+':</b> '+esc((r.value>0?'+':'')+(r.unit==='percent'?pct(r.value):money(r.value,exact.currency)))+' '+priorMarkup(r,exact.currency)+(r.note?' · '+esc(r.note):'')+'</span>').join('')+'</div>':'')+
+      (extra.length?'<div class="ip-return-extra">'+extra.map(r=>{const display=returnPresentation(exact.company,r);return '<span><b>'+esc(display.label)+':</b> '+esc((r.value>0?'+':'')+(r.unit==='percent'?pct(r.value):money(r.value,exact.currency)))+' '+priorMarkup(r,exact.currency)+(display.note?' · '+esc(display.note):'')+'</span>'}).join('')+'</div>':'')+
       (!rates.length?'<p class="ip-muted">Prosentavkastning for kvartalet er ikke verifisert. Beløp vist i lokal valuta.</p>':'')+'</div>';
   }
 

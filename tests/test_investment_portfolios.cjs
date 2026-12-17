@@ -63,7 +63,7 @@ test('match/free companies share title order, dated holdings and prior arrows',(
     assert.match(h,/Total investeringsportefølje/);
     assert.match(h,/data-ip-prior="2025-Q3"/);
     assert.match(h,/data-yoy-direction="down"/);
-    const labels=c==='Gjensidige'?['Total portefølje','Friportefølje','Matchportefølje','Netto investeringsresultat']:['Friportefølje','Netto investeringsresultat'];
+    const labels=c==='Gjensidige'?['Totalportefølje · avkastning','Friportefølje · avkastning','Matchportefølje · avkastning','Totalportefølje · netto investeringsresultat']:['Friportefølje · avkastning',c==='Tryg'?'Samlet netto investeringsresultat':'Samlet investeringsresultat'];
     const actual=[...h.matchAll(/<div class="ip-return-item"><span>([^<]+)<\/span>/g)].map(m=>m[1]);
     assert.deepEqual(actual,labels,c+' reported cards');
     assert.doesNotMatch(h,/ip-return-missing|Ikke verifisert som prosent/);
@@ -80,9 +80,31 @@ test('available values are displayed on all nine pages without placeholder cards
     assert.equal([...html.matchAll(/<div class="ip-return-item">/g)].length,count,company);
     assert.doesNotMatch(html,/ip-return-missing/);
   }
-  assert.match(api.html('Gjensidige',quarter),/Friportefølje<\/span><strong[^>]*>0,0 %<\/strong>/);
+  assert.match(api.html('Gjensidige',quarter),/Friportefølje · avkastning<\/span><div class="ip-return-value"><strong[^>]*>0,0 %<\/strong>/);
   assert.match(api.html('Fremtind',quarter),/Fjorårstall ikke verifisert/);
   assert.match(api.html('Storebrand',quarter),/data-yoy-direction="flat"/);
+});
+test('each amount card identifies the correct scope and calculation basis',()=>{
+  const expected={
+    Gjensidige:['Totalportefølje · netto investeringsresultat','Etter forsikringsfinans'],
+    Tryg:['Samlet netto investeringsresultat','Fri- og matchportefølje samt øvrige finansposter'],
+    'Alm. Brand':['Samlet investeringsresultat','Fri- og hedgeportefølje · Etter rente på forsikringsavsetninger'],
+    Protector:['Netto investeringsinntekt · konsern'],
+    Fremtind:['Netto investeringsinntekter · konsern'],
+    Frende:['Netto investeringsinntekter · Frende Skade'],
+    'KLP Skadeforsikring':['Finansinntekter · KLP Skadeforsikring'],
+    Storebrand:['Netto investeringsinntekter · Storebrand Forsikring AS']
+  };
+  for(const [company,[label,basis]] of Object.entries(expected)){
+    const html=api.html(company,quarter);
+    const card=html.split('<div class="ip-return-item"><span>'+label+'</span>')[1]?.split('<div class="ip-return-item">')[0]?.split('<div class="ip-return-extra">')[0];
+    assert.ok(card,company+' explicit scope in card');
+    if(basis)assert.ok(card.includes(basis),company+' calculation basis in same card');
+  }
+  assert.match(api.html('Gjensidige',quarter),/Totalportefølje · avkastning etter forsikringsfinans/);
+  assert.match(api.html('Storebrand',quarter),/Insurance-segmentet · avkastning/);
+  assert.match(api.html('Storebrand',quarter),/ikke avkastning på diagrammets portefølje/);
+  assert.match(api.html('Sampo',quarter),/Totalportefølje · avkastning/);
 });
 test('bad amounts, malformed sources and duplicate period records rejected',()=>{
   const bad=structuredClone(data);
