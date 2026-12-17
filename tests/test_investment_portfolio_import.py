@@ -147,6 +147,13 @@ class InvestmentImportTest(unittest.TestCase):
   with self.assertRaises(Unverified):extract_pages('Tryg',2026,4,URLS['Tryg'],SHA,[TRYG])
   with self.assertRaises(Unverified):extract_pages('Tryg',2026,3,'https://example.com/report.pdf',SHA,[TRYG])
   with self.assertRaises(Unverified):extract_pages('Alm. Brand',2026,3,URLS['Alm. Brand'],SHA,[ALM.replace('6,917','7,000')])
+ def test_tryg_two_line_actual_header(self):
+  t=TRYG.replace('DKKm Q3 2026 Q3 2025 Q1-Q3 2026 Q1-Q3 2025 Full Year 2025 Market value\n30.09.2026 31.12.2025','Q3 Q3 Q1-Q3 Q1-Q3 Full Year Market value\nDKKm 2026 2025 2026 2025 2025 30.09.2026 31.12.2025')
+  t=t.replace('DKKm Q3 2026 Q3 2026 (%) Q3 2025 Q3 2025 (%) Q1-Q3 2026 Q1-Q3 2026 (%) Q1-Q3 2025 Q1-Q3 2025 (%) Market value\n30.09.2026 31.12.2025','Q3 Q3 Q3 Q3 Q1-Q3 Q1-Q3 Q1-Q3 Q1-Q3 Market value\nDKKm 2026 2026 (%) 2025 2025 (%) 2026 2026 (%) 2025 2025 (%) 30.09.2026 31.12.2025')
+  d=extract_pages('Tryg',2026,3,URLS['Tryg'],SHA,[t])
+  self.assertEqual(d['split']['match'],44802)
+  self.assertEqual(d['returns'][0]['prior_value'],.6)
+  with self.assertRaises(Unverified):extract_pages('Tryg',2026,3,URLS['Tryg'],SHA,[t.replace('DKKm 2026 2025 2026 2025 2025','DKKm 2025 2026 2026 2025 2025')])
  def test_alm_hedge_not_reclassified(self):
   d=extract_pages('Alm. Brand',2026,3,URLS['Alm. Brand'],SHA,[ALM])
   self.assertEqual(d['allocation']['coverage'],'partial')

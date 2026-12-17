@@ -187,7 +187,7 @@
         (r.split?pie(r.split.free_allocation,'Friportefølje · aktivaklasser',c,'free',date,stale):'')+'</div>':
         '<p class="ip-muted">Ingen kildeverifisert aktivaklassefordeling tilgjengelig.</p>')+
       (!r?.split?'<p class="ip-muted">Ingen separat, kildeverifisert match-/friportefølje for denne rapporteringen.</p>':'')+
-      (r?.note||exact?.note?'<p class="ip-note">'+esc(exact?.note||r.note)+(exact&&r&&exact!==r&&r.note?' '+esc(r.note):'')+'</p>':'')+
+      (r?.note||exact?.note?'<p class="ip-note">'+esc(exact?.note||r.note)+(exact&&r&&exact.note!==r.note&&r.note?' '+esc(r.note):'')+'</p>':'')+
       '<p class="ip-source"><strong>Kilder:</strong> '+links+'</p></section>';
   }
   return {html,select,setData,validRecord,validAllocation,hasCompany:c=>COMPANIES.has(c)};
