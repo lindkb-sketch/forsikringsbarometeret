@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-18T07:47:34.695513+00:00",
+  "updated_at": "2026-12-18T08:02:34.784073+00:00",
   "prices": {
     "Gjensidige": {
       "symbol": "GJF.OL",
@@ -13,10 +13,6 @@
       "previous_close": 284.8,
       "previous_close_date": "2026-12-15",
       "history": [
-        {
-          "date": "2025-12-17",
-          "price": 291.6
-        },
         {
           "date": "2025-12-18",
           "price": 296.0
@@ -1031,10 +1027,6 @@
       "previous_close_date": "2026-12-15",
       "history": [
         {
-          "date": "2025-12-17",
-          "price": 519.0
-        },
-        {
           "date": "2025-12-18",
           "price": 515.0
         },
@@ -2048,10 +2040,6 @@
       "previous_close_date": "2026-12-15",
       "history": [
         {
-          "date": "2025-12-17",
-          "price": 169.0
-        },
-        {
           "date": "2025-12-18",
           "price": 170.3
         },
@@ -3056,18 +3044,14 @@
       "symbol": "TRYG.CO",
       "exchange": "Nasdaq Copenhagen",
       "currency": "DKK",
-      "close": 170.1,
-      "trading_date": "2026-12-16",
-      "observed_at": "2026-12-17T15:59:39+00:00",
-      "price_type": "delayed_daily_close",
-      "provisional": false,
-      "previous_close": 168.3,
-      "previous_close_date": "2026-12-15",
+      "close": 170.7,
+      "trading_date": "2026-12-18",
+      "observed_at": "2026-12-18T08:02:26+00:00",
+      "price_type": "delayed_daily_observation",
+      "provisional": true,
+      "previous_close": 170.1,
+      "previous_close_date": "2026-12-16",
       "history": [
-        {
-          "date": "2025-12-17",
-          "price": 159.3
-        },
         {
           "date": "2025-12-18",
           "price": 161.1
@@ -4055,6 +4039,10 @@
         {
           "date": "2026-12-16",
           "price": 170.1
+        },
+        {
+          "date": "2026-12-18",
+          "price": 170.7
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/TRYG.CO",
@@ -4065,18 +4053,14 @@
       "symbol": "SAMPO.HE",
       "exchange": "Nasdaq Helsinki",
       "currency": "EUR",
-      "close": 10.17,
-      "trading_date": "2026-12-16",
-      "observed_at": "2026-12-17T16:29:44+00:00",
-      "price_type": "delayed_daily_close",
-      "provisional": false,
-      "previous_close": 10.15,
-      "previous_close_date": "2026-12-15",
+      "close": 10.195,
+      "trading_date": "2026-12-18",
+      "observed_at": "2026-12-18T08:02:31+00:00",
+      "price_type": "delayed_daily_observation",
+      "provisional": true,
+      "previous_close": 10.17,
+      "previous_close_date": "2026-12-16",
       "history": [
-        {
-          "date": "2025-12-17",
-          "price": 10.135
-        },
         {
           "date": "2025-12-18",
           "price": 10.215
@@ -5072,6 +5056,10 @@
         {
           "date": "2026-12-16",
           "price": 10.17
+        },
+        {
+          "date": "2026-12-18",
+          "price": 10.195
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/SAMPO.HE",
@@ -5082,18 +5070,14 @@
       "symbol": "ALMB.CO",
       "exchange": "Nasdaq Copenhagen",
       "currency": "DKK",
-      "close": 18.38,
-      "trading_date": "2026-12-16",
-      "observed_at": "2026-12-17T15:59:57+00:00",
-      "price_type": "delayed_daily_close",
-      "provisional": false,
-      "previous_close": 18.19,
-      "previous_close_date": "2026-12-15",
+      "close": 18.53,
+      "trading_date": "2026-12-18",
+      "observed_at": "2026-12-18T08:00:03+00:00",
+      "price_type": "delayed_daily_observation",
+      "provisional": true,
+      "previous_close": 18.38,
+      "previous_close_date": "2026-12-16",
       "history": [
-        {
-          "date": "2025-12-17",
-          "price": 17.93
-        },
         {
           "date": "2025-12-18",
           "price": 17.96
@@ -6081,6 +6065,10 @@
         {
           "date": "2026-12-16",
           "price": 18.38
+        },
+        {
+          "date": "2026-12-18",
+          "price": 18.53
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/ALMB.CO",
