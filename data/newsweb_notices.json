@@ -1,6 +1,6 @@
 {
   "source": "NewsWeb",
-  "updated_at": "2026-12-16T19:59:57.941466+00:00",
+  "updated_at": "2026-12-18T13:58:52.479765+00:00",
   "notices": {
     "Fremtind": [
       {
@@ -18,10 +18,10 @@
     "Gjensidige": [
       {
         "source": "NewsWeb",
-        "id": "689140",
+        "id": "689419",
         "title": "Rentefastsettelse",
-        "url": "https://newsweb.oslobors.no/message/689140",
-        "published_at": "2026-12-16T12:46:27.828000+00:00",
+        "url": "https://newsweb.oslobors.no/message/689419",
+        "published_at": "2026-12-18T13:02:53.987000+00:00",
         "issuer_id": 11217,
         "issuer_sign": "GJF",
         "issuer_name": "Gjensidige Forsikring ASA",
