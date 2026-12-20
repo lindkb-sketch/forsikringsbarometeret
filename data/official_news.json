@@ -1,6 +1,20 @@
 {
   "items": [
     {
+      "id": "010f5b7d62a636ae2718",
+      "headline": "Tryg slår hyttealarm: 27 prosent flere vannskader",
+      "publisher": "NTB Kommunikasjon",
+      "published_at": "2026-12-20T06:45:00+00:00",
+      "source_url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxObTVXYV9xUlJ5MXRTOTQ0OGtHTFJmQ2JNVHdtLTNnSmVlNGc0OWZRUFZWTjZ2RjFiM2RsYmtKNWZUV2J4WWgyT0xYdUFQZDFIUUYyWnViZ3ZCMm50NGU3bllvQVVCWU9vNXAxOEhSWWhtVWhLNF9HVkNvVzRnN05fVDlhR0RtdHVLQzU0T1FmUzhzblNyWnFFcVVpalJMekxOdEZ5M01sRlFEbW1aZU5KZndDUmc1M3Uyak1FeVVsV0RkTTRDdmhnMw?oc=5",
+      "approved": true,
+      "publisher_domain": "kommunikasjon.ntb.no",
+      "source_type": "press_release_channel",
+      "companies": [
+        "Tryg"
+      ],
+      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
+    },
+    {
       "id": "6f5807a99b40ecc6f5a4",
       "headline": "Over 100 000 skal fly i dag: Tryg advarer mot julegavetabber",
       "publisher": "NTB Kommunikasjon",
@@ -167,13 +181,15 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-20T06:45:44.477011+00:00",
-  "latest_headline_at": "2026-12-18T06:15:00+00:00",
+  "last_checked_at": "2026-12-20T07:00:46.885604+00:00",
+  "latest_headline_at": "2026-12-20T06:45:00+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
     "queries": 8,
-    "successful": 8,
-    "failed_queries": []
+    "successful": 7,
+    "failed_queries": [
+      8
+    ]
   },
   "last_full_check_at": "2026-12-20T06:45:44.477011+00:00"
 }
