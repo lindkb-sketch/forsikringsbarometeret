@@ -1,6 +1,6 @@
 {
   "source": "NewsWeb",
-  "updated_at": "2026-12-18T18:52:27.147093+00:00",
+  "updated_at": "2026-12-21T12:30:08.509659+00:00",
   "notices": {
     "Fremtind": [
       {
@@ -18,10 +18,10 @@
     "Gjensidige": [
       {
         "source": "NewsWeb",
-        "id": "689419",
-        "title": "Rentefastsettelse",
-        "url": "https://newsweb.oslobors.no/message/689419",
-        "published_at": "2026-12-18T13:02:53.987000+00:00",
+        "id": "689503",
+        "title": "Share savings scheme 2027 for employees of the Gjensidige Group and subscription from primary insider employees",
+        "url": "https://newsweb.oslobors.no/message/689503",
+        "published_at": "2026-12-21T11:06:04.897000+00:00",
         "issuer_id": 11217,
         "issuer_sign": "GJF",
         "issuer_name": "Gjensidige Forsikring ASA",
