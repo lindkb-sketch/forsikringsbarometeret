@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22T16:06:40.842609+00:00",
+  "updated_at": "2026-12-22T16:21:59.847877+00:00",
   "prices": {
     "Gjensidige": {
       "symbol": "GJF.OL",
@@ -4081,9 +4081,9 @@
       "symbol": "SAMPO.HE",
       "exchange": "Nasdaq Helsinki",
       "currency": "EUR",
-      "close": 10.43,
+      "close": 10.435,
       "trading_date": "2026-12-22",
-      "observed_at": "2026-12-22T16:05:22+00:00",
+      "observed_at": "2026-12-22T16:21:03+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 10.3,
@@ -5091,7 +5091,7 @@
         },
         {
           "date": "2026-12-22",
-          "price": 10.43
+          "price": 10.435
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/SAMPO.HE",
