@@ -158,30 +158,15 @@
       "source_url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNcFlTNVlaTWNkaEtiNDh0dUpnT1hKcjZzRGVoQ2IwTXB0N3QwbTNVbEl1UnU5M1M5X3FzVFN4bnRTUXpyZlM4OE56ZkxuMlA3UzJIWFJUbzN2ZGJfalFLZGlwcW5Xc0VfYkJfemczUVB0RjJWc1FmbFQ1ZkZ4cERSVXM2Sk1HNG1QakVfN3V6cVRrb0lZVUFNSHhQTzhDSGpiQm4tcExDQmZaS2RyQTJjQmpTT19WR1ViX0hXcg?oc=5",
       "approved": true,
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
-    },
-    {
-      "id": "f86932680fc1d9f23302",
-      "headline": "Forsikringsmeglere: Frykter at prisøkninger kamufleres",
-      "publisher": "Finansavisen",
-      "published_at": "2026-12-06T17:10:04+00:00",
-      "source_url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOYURNbllsdEpra0RuNjZ0eV9mcG0ydm9wZnB5QWdaQUNlcENLYkhCblRQb3R4WG9tTkhBdkp2d0pGSUdtdHY3X0Z6UmtXWUlkOElJeW5RYTlkdU1fQUlZZVUxUkRrcFE3QlZ5QWN4ME9DdTNSTzlVdEMyWEZWQVNyWnRWSHBfdGRJb0gwVlE0MGlwc3RySDNfalBjS1FxUTBGaTFhdnp0SjBMWUE?oc=5",
-      "approved": true,
-      "publisher_domain": "finansavisen.no",
-      "source_type": "editorial_media",
-      "companies": [],
-      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-27T17:01:36.721880+00:00",
+  "last_checked_at": "2026-12-27T17:16:38.598031+00:00",
   "latest_headline_at": "2026-12-20T06:45:00+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
     "queries": 8,
-    "successful": 6,
-    "failed_queries": [
-      1,
-      2
-    ]
+    "successful": 8,
+    "failed_queries": []
   },
-  "last_full_check_at": "2026-12-27T16:16:35.995126+00:00"
+  "last_full_check_at": "2026-12-27T17:16:38.598031+00:00"
 }
