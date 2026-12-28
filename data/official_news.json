@@ -149,18 +149,9 @@
         "Storebrand"
       ],
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
-    },
-    {
-      "id": "ce383d8f4be4d412abed",
-      "headline": "Tryg advarer: – Styr unna julelys fra Temu",
-      "publisher": "NTB Kommunikasjon",
-      "published_at": "2026-12-07T06:36:39+00:00",
-      "source_url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNcFlTNVlaTWNkaEtiNDh0dUpnT1hKcjZzRGVoQ2IwTXB0N3QwbTNVbEl1UnU5M1M5X3FzVFN4bnRTUXpyZlM4OE56ZkxuMlA3UzJIWFJUbzN2ZGJfalFLZGlwcW5Xc0VfYkJfemczUVB0RjJWc1FmbFQ1ZkZ4cERSVXM2Sk1HNG1QakVfN3V6cVRrb0lZVUFNSHhQTzhDSGpiQm4tcExDQmZaS2RyQTJjQmpTT19WR1ViX0hXcg?oc=5",
-      "approved": true,
-      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-28T06:17:48.532248+00:00",
+  "last_checked_at": "2026-12-28T06:47:55.070664+00:00",
   "latest_headline_at": "2026-12-20T06:45:00+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
@@ -168,5 +159,5 @@
     "successful": 8,
     "failed_queries": []
   },
-  "last_full_check_at": "2026-12-28T06:17:48.532248+00:00"
+  "last_full_check_at": "2026-12-28T06:47:55.070664+00:00"
 }
