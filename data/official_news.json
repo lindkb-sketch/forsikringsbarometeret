@@ -95,21 +95,9 @@
         "Storebrand"
       ],
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
-    },
-    {
-      "id": "0e775b9f50992ddbf038",
-      "headline": "Forsikringsmeglerne mener bransjen tåkelegger prisøkninger",
-      "publisher": "FinansWatch",
-      "published_at": "2026-12-07T09:59:12+00:00",
-      "source_url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE82eVdwUXVTempGZElISUZ2bkZ4TzZYX3doT0VEQmhuT0pOX3RoUWpXUVVkMDktaVBfNkJZd3BMZTA0bGdSSzJuZEFhSHM5UEw4cWVzeHZhTFFXVGNfMWNJZHdJRHhwVlJHVW50Z2ZR?oc=5",
-      "approved": true,
-      "publisher_domain": "finanswatch.no",
-      "source_type": "editorial_media",
-      "companies": [],
-      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-28T09:18:03.008074+00:00",
+  "last_checked_at": "2026-12-28T10:03:07.343695+00:00",
   "latest_headline_at": "2026-12-20T06:45:00+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
@@ -117,5 +105,5 @@
     "successful": 8,
     "failed_queries": []
   },
-  "last_full_check_at": "2026-12-28T09:18:03.008074+00:00"
+  "last_full_check_at": "2026-12-28T10:03:07.343695+00:00"
 }
