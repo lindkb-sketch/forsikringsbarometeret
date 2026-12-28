@@ -157,14 +157,14 @@
     },
     {
       "company": "Tryg",
-      "trading_date": "2026-12-23",
-      "calendar_days_old": 5,
+      "trading_date": "2026-12-28",
+      "calendar_days_old": 0,
       "status": "dated_delayed_close"
     },
     {
       "company": "Sampo / If",
-      "trading_date": "2026-12-23",
-      "calendar_days_old": 5,
+      "trading_date": "2026-12-28",
+      "calendar_days_old": 0,
       "status": "dated_delayed_close"
     }
   ],
