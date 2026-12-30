@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30T16:19:58.318383+00:00",
+  "updated_at": "2026-12-30T16:37:03.764160+00:00",
   "prices": {
     "Gjensidige": {
       "symbol": "GJF.OL",
@@ -1024,7 +1024,8 @@
       ],
       "source_url": "https://finance.yahoo.com/quote/GJF.OL",
       "data_delay": "provider-dependent; NOT guaranteed real-time",
-      "availability": "available"
+      "availability": "stale",
+      "stale_reason": "The read operation timed out"
     },
     "Protector": {
       "symbol": "PROT.OL",
@@ -4097,9 +4098,9 @@
       "symbol": "SAMPO.HE",
       "exchange": "Nasdaq Helsinki",
       "currency": "EUR",
-      "close": 10.56,
+      "close": 10.57,
       "trading_date": "2026-12-30",
-      "observed_at": "2026-12-30T16:18:18+00:00",
+      "observed_at": "2026-12-30T16:29:59+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 10.555,
@@ -5111,7 +5112,7 @@
         },
         {
           "date": "2026-12-30",
-          "price": 10.56
+          "price": 10.57
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/SAMPO.HE",
@@ -6140,6 +6141,8 @@
     "Fremtind",
     "Frende"
   ],
-  "errors": {},
+  "errors": {
+    "Gjensidige": "The read operation timed out"
+  },
   "source": "Best-effort Yahoo Finance daily chart; delayed, non-licensed demonstration feed. Not real-time or certified for investment use."
 }
