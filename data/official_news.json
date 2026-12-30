@@ -53,23 +53,9 @@
         "Sampo"
       ],
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
-    },
-    {
-      "id": "6464ccf57e75f32b3694",
-      "headline": "Fremtind: Finanstilsynet kan ikke kontrollere «urimelig høye premier»",
-      "publisher": "FinansWatch",
-      "published_at": "2026-12-09T13:31:44+00:00",
-      "source_url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5BVmtQWm85SU4tZTQ4OXUzWTd4N1N2TV9NZ3dCMHp0Y3Z3M1d2bDNMaGo4dGZfOGxsQ0MxVS1IVjJoaDd6c0RINm1tQjRPclpvZDltUnRGajhhckZIa2RQM1RjcDhNWTBGQ0xvcWx3?oc=5",
-      "approved": true,
-      "publisher_domain": "finanswatch.no",
-      "source_type": "editorial_media",
-      "companies": [
-        "Fremtind"
-      ],
-      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-30T13:27:43.950890+00:00",
+  "last_checked_at": "2026-12-30T13:42:36.396988+00:00",
   "latest_headline_at": "2026-12-20T06:45:00+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
@@ -77,5 +63,5 @@
     "successful": 8,
     "failed_queries": []
   },
-  "last_full_check_at": "2026-12-30T13:27:43.950890+00:00"
+  "last_full_check_at": "2026-12-30T13:42:36.396988+00:00"
 }
