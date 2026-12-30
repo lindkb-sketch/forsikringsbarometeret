@@ -55,17 +55,14 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-30T22:01:20.900499+00:00",
+  "last_checked_at": "2026-12-30T22:16:37.867613+00:00",
   "latest_headline_at": "2026-12-20T06:45:00+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
     "queries": 8,
-    "successful": 4,
+    "successful": 7,
     "failed_queries": [
-      1,
-      4,
-      6,
-      7
+      8
     ]
   },
   "last_full_check_at": "2026-12-30T21:46:24.737922+00:00"
