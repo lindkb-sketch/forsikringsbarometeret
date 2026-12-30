@@ -67,23 +67,9 @@
         "Fremtind"
       ],
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
-    },
-    {
-      "id": "50022a597b1bc142a75a",
-      "headline": "If lanserer tjeneste i ChatGPT",
-      "publisher": "FinansWatch",
-      "published_at": "2026-12-09T08:24:05+00:00",
-      "source_url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9Ic3lkY3lvZWI4MFI2SlhweEVubzZ6NEk4azUwbmljeUxVbk9KVmJYY2cwN1NFT0czcUI4cG45Tmt4YTBvT3hYUjJfZnBMbU9scmU4SlZxVnE2WS1ONkR0VnM0d04wcmlRVnJjY1F3?oc=5",
-      "approved": true,
-      "publisher_domain": "finanswatch.no",
-      "source_type": "editorial_media",
-      "companies": [
-        "Sampo"
-      ],
-      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-30T07:57:05.550955+00:00",
+  "last_checked_at": "2026-12-30T08:27:05.781432+00:00",
   "latest_headline_at": "2026-12-20T06:45:00+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
@@ -91,5 +77,5 @@
     "successful": 8,
     "failed_queries": []
   },
-  "last_full_check_at": "2026-12-30T07:57:05.550955+00:00"
+  "last_full_check_at": "2026-12-30T08:27:05.781432+00:00"
 }
