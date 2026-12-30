@@ -1,13 +1,13 @@
 {
-  "updated_at": "2026-12-30T10:30:23.897289+00:00",
+  "updated_at": "2026-12-30T10:45:24.942982+00:00",
   "prices": {
     "Gjensidige": {
       "symbol": "GJF.OL",
       "exchange": "Oslo Børs",
       "currency": "NOK",
-      "close": 294.0,
+      "close": 293.8,
       "trading_date": "2026-12-30",
-      "observed_at": "2026-12-30T10:14:28+00:00",
+      "observed_at": "2026-12-30T10:26:11+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 296.2,
@@ -1019,7 +1019,7 @@
         },
         {
           "date": "2026-12-30",
-          "price": 294.0
+          "price": 293.8
         }
       ],
       "source_url": "https://finance.yahoo.com/quote/GJF.OL",
@@ -1032,7 +1032,7 @@
       "currency": "NOK",
       "close": 525.5,
       "trading_date": "2026-12-30",
-      "observed_at": "2026-12-30T10:08:02+00:00",
+      "observed_at": "2026-12-30T10:27:59+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 525.5,
@@ -2057,7 +2057,7 @@
       "currency": "NOK",
       "close": 209.0,
       "trading_date": "2026-12-30",
-      "observed_at": "2026-12-30T10:14:36+00:00",
+      "observed_at": "2026-12-30T10:26:14+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 209.4,
@@ -3082,7 +3082,7 @@
       "currency": "DKK",
       "close": 174.8,
       "trading_date": "2026-12-30",
-      "observed_at": "2026-12-30T10:28:49+00:00",
+      "observed_at": "2026-12-30T10:44:47+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 174.7,
@@ -4099,7 +4099,7 @@
       "currency": "EUR",
       "close": 10.555,
       "trading_date": "2026-12-30",
-      "observed_at": "2026-12-30T10:28:50+00:00",
+      "observed_at": "2026-12-30T10:44:45+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 10.555,
@@ -5124,7 +5124,7 @@
       "currency": "DKK",
       "close": 19.24,
       "trading_date": "2026-12-30",
-      "observed_at": "2026-12-30T10:28:49+00:00",
+      "observed_at": "2026-12-30T10:37:46+00:00",
       "price_type": "delayed_daily_observation",
       "provisional": true,
       "previous_close": 19.21,
