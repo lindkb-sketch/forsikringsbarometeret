@@ -1,6 +1,20 @@
 {
   "items": [
     {
+      "id": "2a144ee19a75d8784f6f",
+      "headline": "34 personer skadet av fyrverkeri sist nyttår: Tryg advarer før nyttårsfeiringen",
+      "publisher": "NTB Kommunikasjon",
+      "published_at": "2026-12-31T07:01:20+00:00",
+      "source_url": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxOdDRiNGx3anBDNUJKSlVXNWthaWNhQmZ0eFA1Y0FULUJFOE5RMEw0VGtPa1UyWjY3SHdnMTlQYnE3NkRickw2RXhwcENFWF8zLXdwUTd4MHpiRVJxY2czUVVYTmZTd2ZOR3BGQ3hPaFBETG1PU0kwTEZ1cmtVZkt1TjlkVEN4WEZlTll3SUZLYkttbkZoZUFWbG05cTNQcFRzVTVFSllsdVZNZG1QM0p2UFVmNGRJeVRmN1A5U0t5Y253UnFPWnpweWxIaHN6ak5MdzliWHJiMTRGWlN4UVVaMjRyNndEN29Bckw0aDE5c2s?oc=5",
+      "approved": true,
+      "publisher_domain": "kommunikasjon.ntb.no",
+      "source_type": "press_release_channel",
+      "companies": [
+        "Tryg"
+      ],
+      "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
+    },
+    {
       "id": "010f5b7d62a636ae2718",
       "headline": "Tryg slår hyttealarm: 27 prosent flere vannskader",
       "publisher": "NTB Kommunikasjon",
@@ -55,16 +69,13 @@
       "provenance": "Google News RSS, attributed publisher headline only; full article not verified"
     }
   ],
-  "last_checked_at": "2026-12-31T07:01:44.245660+00:00",
-  "latest_headline_at": "2026-12-20T06:45:00+00:00",
+  "last_checked_at": "2026-12-31T07:16:42.951561+00:00",
+  "latest_headline_at": "2026-12-31T07:01:20+00:00",
   "source_policy": "Independent publisher-attributed media headlines, deduplicated across publishers; not quarterly reports",
   "source_status": {
     "queries": 8,
-    "successful": 6,
-    "failed_queries": [
-      5,
-      8
-    ]
+    "successful": 8,
+    "failed_queries": []
   },
-  "last_full_check_at": "2026-12-31T06:46:39.386379+00:00"
+  "last_full_check_at": "2026-12-31T07:16:42.951561+00:00"
 }
